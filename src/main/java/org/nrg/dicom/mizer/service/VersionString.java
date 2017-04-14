@@ -42,6 +42,16 @@ public class VersionString implements Comparable<VersionString> {
         }
     }
 
+    public boolean matches( String s) {
+        try {
+            VersionString that = new VersionString( s);
+            return this.equals(that);
+        }
+        catch( IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

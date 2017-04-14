@@ -3,12 +3,11 @@ package org.nrg.dicom.mizer.service.impl;
 import org.nrg.dicom.dicomedit.ScriptApplicator;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.AnonException;
+import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.dicom.mizer.service.VersionString;
 import org.springframework.stereotype.Component;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.text.MessageFormat;
 import java.util.*;
 
@@ -56,13 +55,27 @@ public class DE6Mizer extends AbstractMizer {
     }
 
     @Override
-    public boolean understands(String script, Properties anonContext) throws AnonException {
-        return true;
+    public boolean understands(String scriptAsString, Properties anonContext) throws AnonException {
+        try {
+            DEScript script = new DEScript(scriptAsString);
+            String scriptVersion = script.getVersionString();
+            if( scriptVersion != null) {
+                for( VersionString supportedVersion: supportedVersions) {
+                    if( supportedVersion.matches( scriptVersion)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        catch (IOException e) {
+            throw new AnonException( e);
+        }
     }
 
     @Override
     public boolean understands( Properties anonContext) throws AnonException {
-        return true;
+        return false;
     }
 
 }

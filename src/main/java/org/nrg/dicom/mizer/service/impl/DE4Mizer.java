@@ -6,6 +6,7 @@ import org.nrg.dcm.edit.ScriptEvaluationException;
 import org.nrg.dcm.edit.Variable;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.AnonException;
+import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.dicom.mizer.service.VersionString;
 import org.springframework.stereotype.Component;
 
@@ -70,8 +71,25 @@ public class DE4Mizer extends AbstractMizer {
     }
 
     @Override
-    public boolean understands(String script, Properties anonContext) throws AnonException {
-        return true;
+    public boolean understands(String scriptAsString, Properties anonContext) throws AnonException {
+        try {
+            DEScript script = new DEScript(scriptAsString);
+            String scriptVersion = script.getVersionString();
+            if( scriptVersion == null) {
+                return true;
+            }
+            else {
+                for( VersionString supportedVersion: supportedVersions) {
+                    if( supportedVersion.matches( scriptVersion)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        catch (IOException e) {
+            throw new AnonException( e);
+        }
     }
 
     @Override
