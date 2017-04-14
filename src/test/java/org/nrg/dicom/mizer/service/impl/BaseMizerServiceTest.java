@@ -44,6 +44,7 @@ public class BaseMizerServiceTest {
 
     }
 
+
     private static final String S_USE_VAR = "(0008,103e) := studyDescription\nstudyDescription := project\n";
 
     private static final String S_INIT_VAR = "studyDescription := \"var init\"\n";

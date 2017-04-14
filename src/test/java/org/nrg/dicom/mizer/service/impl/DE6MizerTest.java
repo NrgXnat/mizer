@@ -69,4 +69,46 @@ public class DE6MizerTest {
         }
     }
 
+    @Test
+    public void understandsV6script() {
+        DE6Mizer mizer = new DE6Mizer();
+        Properties anonContext = new Properties();
+        String script  = "version \"6.0\"\n- (0008,103e)\n";
+
+        try {
+            assertTrue( mizer.understands( script, anonContext));
+        } catch ( AnonException ae) {
+            fail( "Unexpected exception: " + ae);
+        }
+
+    }
+
+    @Test
+    public void doesNotUnderstandsV4script() {
+        DE6Mizer mizer = new DE6Mizer();
+        Properties anonContext = new Properties();
+        String script  = "- (0008,103e)\n";
+
+        try {
+            assertFalse( mizer.understands( script, anonContext));
+        } catch ( AnonException ae) {
+            fail( "Unexpected exception: " + ae);
+        }
+
+    }
+
+    @Test
+    public void doesNotUnderstandsV12script() {
+        DE6Mizer mizer = new DE6Mizer();
+        Properties anonContext = new Properties();
+        String script  = "version \"12.0\"\n- (0008,103e)\n";
+
+        try {
+            assertFalse( mizer.understands( script, anonContext));
+        } catch ( AnonException ae) {
+            fail( "Unexpected exception: " + ae);
+        }
+
+    }
+
 }
