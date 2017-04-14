@@ -55,8 +55,9 @@ public class DEScript {
         String versionString = null;
         for( String statement: statements) {
             if( statement.startsWith("version")) {
-                String[] tokens = statement.split("\t ");
+                String[] tokens = statement.split("\\s");
                 versionString = tokens[1];
+                versionString = versionString.replaceAll("\"", "");
                 break;
             }
         }

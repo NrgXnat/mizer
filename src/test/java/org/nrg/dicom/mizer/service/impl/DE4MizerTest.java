@@ -12,8 +12,8 @@ import java.io.IOException;
 import java.net.URISyntaxException;
 import java.util.Properties;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.Assert.*;
+import static org.junit.Assert.assertFalse;
 
 /**
  * Created by davidmaffitt on 4/13/17.
@@ -69,5 +69,48 @@ public class DE4MizerTest {
             fail( "Unexpected excepttion: " + ae);
         }
     }
+
+    @Test
+    public void understandsV4script() {
+        DE4Mizer mizer = new DE4Mizer();
+        Properties anonContext = new Properties();
+        String script  = "- (0008,103e)\n";
+
+        try {
+            assertTrue( mizer.understands( script, anonContext));
+        } catch ( AnonException ae) {
+            fail( "Unexpected exception: " + ae);
+        }
+
+    }
+
+    @Test
+    public void doesNotUnderstandsV6script() {
+        DE4Mizer mizer = new DE4Mizer();
+        Properties anonContext = new Properties();
+        String script  = "version \"6.0\"\n- (0008,103e)\n";
+
+        try {
+            assertFalse( mizer.understands( script, anonContext));
+        } catch ( AnonException ae) {
+            fail( "Unexpected exception: " + ae);
+        }
+
+    }
+
+    @Test
+    public void doesNotUnderstandsV12script() {
+        DE4Mizer mizer = new DE4Mizer();
+        Properties anonContext = new Properties();
+        String script  = "version \"12.0\"\n- (0008,103e)\n";
+
+        try {
+            assertFalse( mizer.understands( script, anonContext));
+        } catch ( AnonException ae) {
+            fail( "Unexpected exception: " + ae);
+        }
+
+    }
+
 
 }
