@@ -17,6 +17,7 @@ import java.util.*;
  */
 @Component
 public class DE6Mizer extends AbstractMizer {
+    private DEScript script;
 
     private static final List<VersionString> supportedVersions = Arrays.asList( new VersionString("6.0"));
 
@@ -26,12 +27,7 @@ public class DE6Mizer extends AbstractMizer {
 
     @Override
     public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException {
-        return null;
-    }
-
-    @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext, String script) throws AnonException {
-        try (InputStream is = new ByteArrayInputStream(script.getBytes("UTF-8"))) {
+        try (InputStream is = script.getInputStream()) {
             DicomObjectI result = null;
 
             ScriptApplicator sa = new ScriptApplicator(is);
@@ -54,27 +50,30 @@ public class DE6Mizer extends AbstractMizer {
         }
     }
 
+    /**
+     * TODO ignoring anonContext.
+     *
+     * @param script
+     * @param anonContext
+     * @return
+     * @throws AnonException
+     */
     @Override
-    public boolean understands(String scriptAsString, Properties anonContext) throws AnonException {
-        try {
-            DEScript script = new DEScript(scriptAsString);
-            String scriptVersion = script.getVersionString();
-            if( scriptVersion != null) {
-                for( VersionString supportedVersion: supportedVersions) {
-                    if( supportedVersion.matches( scriptVersion)) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-        catch (IOException e) {
-            throw new AnonException( e);
-        }
+    public boolean understands(DEScript script, Properties anonContext) throws AnonException {
+        return understands( script);
     }
 
     @Override
-    public boolean understands( Properties anonContext) throws AnonException {
+    public boolean understands( DEScript script) throws AnonException {
+        String scriptVersion = script.getVersionString();
+        if( scriptVersion != null) {
+            for( VersionString supportedVersion: supportedVersions) {
+                if( supportedVersion.matches( scriptVersion)) {
+                    this.script = script;
+                    return true;
+                }
+            }
+        }
         return false;
     }
 

@@ -1,12 +1,18 @@
 package org.nrg.dicom.mizer.service.impl;
 
 import org.nrg.dicom.mizer.service.AnonException;
+import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.transaction.RollbackException;
+import org.nrg.transaction.Run;
+import org.nrg.transaction.TransactionException;
+import org.nrg.transaction.operations.WorkOnCopyOp;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.*;
 import java.text.MessageFormat;
 import java.util.*;
 
@@ -35,33 +41,96 @@ public class BaseMizerService implements MizerService {
 
     @Override
     public void anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException {
-        boolean match = false;
-        for( Mizer mizer: mizers) {
-            if( mizer.understands( anonContext)) {
-                match = true;
-                mizer.anonymize( dobj, anonContext);
-                break;
-            }
+
+//        Mizer mizer = findMizer( dobj, anonContext);
+//
+//        if( mizer != null) {
+//            mizer.anonymize( dobj, anonContext);
+//        }
+//        else {
+//            String msg = MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", anonContext);
+//            throw new AnonException( msg);
+//        }
+    }
+
+    @Override
+    public void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws AnonException {
+
+        DEScript deScript = new DEScript( script);
+
+        Mizer mizer = findMizer( anonContext, deScript);
+
+        if( mizer != null) {
+            mizer.anonymize( dobj, anonContext);
         }
-        if( !match) {
+        else {
             String msg = MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", anonContext);
             throw new AnonException( msg);
         }
     }
 
+    /**
+     * Apply the script to the DICOM header.
+     *
+     * @param dicomFile The given dicom file on the filesystem
+     * @param project   Project name
+     * @param subject   Subject name
+     * @param session   Session name
+     * @param record    Boolean indicating if this edit be recorded in the DICOM header.
+     * @param scriptId  Unique identifier of the script in the database. Only necessary if the "record" flag is true.
+     * @param script    The anonymization script
+     * @throws IOException              When an error occurs reading or writing to a file.
+     * @throws IllegalArgumentException When an invalid argument is passed to the anonymizer.
+     */
+    // The dicom data is read from the given file, but the unchanged pixel data and
+    // changed headers are written to a temporary file in the system's temp directory under
+    // in the "anon_backup" directory. The given file is replaced with the
+    // temporary file if the anonymization process is successful. The "anon_backup" directory
+    // is left in place.
     @Override
-    public void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws AnonException {
-        boolean match = false;
-        for( Mizer mizer: mizers) {
-            if( mizer.understands( script, anonContext)) {
-                match = true;
-                mizer.anonymize( dobj, anonContext, script);
-                break;
-            }
-        }
-        if( !match) {
-            String msg = MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", anonContext);
-            throw new AnonException( msg);
+    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, InputStream script) throws IOException, IllegalArgumentException {
+
+        try {
+            DEScript deScript = new DEScript( script);
+
+            Properties anonContext = null;
+            Mizer mizer = findMizer( anonContext, deScript);
+
+            AnonymizeCallOnFile acof = new AnonymizeCallOnFile(dicomFile, project, subject, session, record, scriptId, mizer);
+            File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
+            WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, acof);
+            Run.runTransaction(anonymizeOp);
+        } catch (RollbackException | TransactionException | AnonException e) {
+            throw new IOException(e.getCause());
         }
     }
+
+    /**
+     * Find the first mizer that understands the anonymization context or throw error if none found.
+     *
+     * @param anonContext
+     * @param script
+     * @return the first mizer that understands the context or null if none found.
+     * @throws AnonException if there are no matching Mizers.
+     */
+    protected Mizer findMizer( Properties anonContext, DEScript script) throws AnonException {
+        for( Mizer m: mizers) {
+            if( m.understands( script, anonContext)) {
+                return m;
+            }
+        }
+        String msg = "Failed to find matching anon handler.";
+        throw new AnonException( msg);
+    }
+
+    protected Mizer findMizer( DEScript script) throws AnonException {
+        for( Mizer m: mizers) {
+            if( m.understands( script)) {
+                return m;
+            }
+        }
+        String msg = "Failed to find matching anon handler.";
+        throw new AnonException( msg);
+    }
+
 }

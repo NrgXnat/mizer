@@ -2,6 +2,7 @@ package org.nrg.dicom.mizer.service.impl;
 
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.AnonException;
+import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.dicom.mizer.service.VersionString;
 import org.springframework.stereotype.Component;
 
@@ -28,17 +29,12 @@ public class TestMizer extends AbstractMizer {
     }
 
     @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext, String script) throws AnonException {
-        return null;
-    }
-
-    @Override
-    public boolean understands(String script, Properties anonContext) throws AnonException {
+    public boolean understands(DEScript script, Properties anonContext) throws AnonException {
         return true;
     }
 
     @Override
-    public boolean understands( Properties anonContext) throws AnonException {
+    public boolean understands( DEScript script) throws AnonException {
         return true;
     }
 

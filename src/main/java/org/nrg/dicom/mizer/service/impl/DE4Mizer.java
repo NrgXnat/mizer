@@ -23,6 +23,7 @@ import java.util.*;
 @Component
 public class DE4Mizer extends AbstractMizer {
 
+    private DEScript script;
     private static final List<VersionString> supportedVersions = Arrays.asList( new VersionString("4.0"));
 
     public DE4Mizer() {
@@ -31,12 +32,7 @@ public class DE4Mizer extends AbstractMizer {
 
     @Override
     public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException {
-        return null;
-    }
-
-    @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext, String script) throws AnonException {
-        try (InputStream is = new ByteArrayInputStream(script.getBytes("UTF-8"))) {
+        try (InputStream is = script.getInputStream()) {
             DicomObjectI result = null;
 
             ScriptApplicator sa = new ScriptApplicator(is);
@@ -62,38 +58,27 @@ public class DE4Mizer extends AbstractMizer {
         }
     }
 
-    public String getProperty( Properties anonContext, String name) throws AnonException {
-        String property = anonContext.getProperty(name);
-        if( property == null) {
-            throw new AnonException(MessageFormat.format("Failed to find property '{0}' in anon context.",name));
-        }
-        return property;
+    // TODO ignoring anonContext
+    @Override
+    public boolean understands( DEScript deScript, Properties anonContext) throws AnonException {
+        return understands( deScript);
     }
 
     @Override
-    public boolean understands(String scriptAsString, Properties anonContext) throws AnonException {
-        try {
-            DEScript script = new DEScript(scriptAsString);
-            String scriptVersion = script.getVersionString();
-            if( scriptVersion == null) {
-                return true;
-            }
-            else {
-                for( VersionString supportedVersion: supportedVersions) {
-                    if( supportedVersion.matches( scriptVersion)) {
-                        return true;
-                    }
+    public boolean understands( DEScript script) throws AnonException {
+        String scriptVersion = script.getVersionString();
+        if( scriptVersion == null) {
+            this.script = script;
+            return true;
+        }
+        else {
+            for( VersionString supportedVersion: supportedVersions) {
+                if( supportedVersion.matches( scriptVersion)) {
+                    this.script = script;
+                    return true;
                 }
             }
-            return false;
         }
-        catch (IOException e) {
-            throw new AnonException( e);
-        }
-    }
-
-    @Override
-    public boolean understands( Properties anonContext) throws AnonException {
-        return true;
+        return false;
     }
 }

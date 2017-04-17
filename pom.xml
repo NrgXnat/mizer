@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ~ anonymize: pom.xml
+  ~ mizer: pom.xml
   ~ XNAT http://www.xnat.org
   ~ Copyright (c) 2017, Washington University School of Medicine
   ~ All Rights Reserved
@@ -50,6 +50,11 @@
     <dependencies>
         <!--BEGIN  NRG dependencies -->
         <dependency>
+            <groupId>org.nrg</groupId>
+            <artifactId>transaction</artifactId>
+            <version>1.7.3-SNAPSHOT</version>
+        </dependency>
+        <dependency>
             <groupId>org.nrg.dicom</groupId>
             <artifactId>dicom-edit4</artifactId>
             <version>1.0-SNAPSHOT</version>
@@ -77,18 +82,16 @@
             <groupId>org.springframework</groupId>
             <artifactId>spring-context</artifactId>
         </dependency>
-
-        <!-- BEGIN Test dependencies -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-simple</artifactId>
-            <scope>test</scope>
+            <artifactId>slf4j-log4j12</artifactId>
         </dependency>
+
+        <!-- BEGIN Test dependencies -->
         <dependency>
             <groupId>net.sf.ehcache</groupId>
             <artifactId>ehcache-core</artifactId>
@@ -108,6 +111,16 @@
     </dependencies>
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+                <!--<filtering>true</filtering>-->
+                <!--<includes>-->
+                    <!--<include>**/*.xml</include>-->
+                    <!--<include>**/*.properties</include>-->
+                <!--</includes>-->
+            </testResource>
+        </testResources>
         <finalName>nrg-mizer-${project.version}</finalName>
         <plugins>
             <plugin>

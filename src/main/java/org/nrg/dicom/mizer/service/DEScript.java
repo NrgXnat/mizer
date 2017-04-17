@@ -15,18 +15,34 @@ public class DEScript {
     private final List<String> statements;
     private final String versionString;
 
-    public DEScript( File f) throws IOException {
+    public DEScript( File f) throws AnonException {
         try (FileReader r = new FileReader(f)) {
             this.statements = readScript( r);
+            this.versionString = parseVersionString();
         }
-        this.versionString = parseVersionString();
+        catch( IOException e) {
+            throw new AnonException( e);
+        }
     }
 
-    public DEScript( String scriptAsString) throws IOException {
+    public DEScript( String scriptAsString) throws AnonException {
         try (StringReader r = new StringReader( scriptAsString)) {
             this.statements = readScript( r);
+            this.versionString = parseVersionString();
         }
-        this.versionString = parseVersionString();
+        catch( IOException e) {
+            throw new AnonException( e);
+        }
+    }
+
+    public DEScript( InputStream is) throws AnonException {
+        try (BufferedReader r = new BufferedReader( new InputStreamReader(is))) {
+            this.statements = readScript( r);
+            this.versionString = parseVersionString();
+        }
+        catch( IOException e) {
+            throw new AnonException( e);
+        }
     }
 
     public String getVersionString() {
@@ -34,10 +50,10 @@ public class DEScript {
     }
 
     protected List<String> readScript( Reader r) throws IOException {
-        BufferedReader br = new BufferedReader( r);
+        BufferedReader br = new BufferedReader(r);
         List<String> lines = new ArrayList<>();
         String line;
-        while( (line = br.readLine()) != null) {
+        while ((line = br.readLine()) != null) {
             lines.add(line);
         }
         return lines;
@@ -62,6 +78,18 @@ public class DEScript {
             }
         }
         return versionString;
+    }
+
+    public InputStream getInputStream() throws UnsupportedEncodingException {
+        return new ByteArrayInputStream( asString().getBytes("UTF-8"));
+    }
+
+    public String asString() {
+        StringBuilder sb = new StringBuilder();
+        for( String s: statements) {
+            sb.append(s).append("\n");
+        }
+        return sb.toString();
     }
 
 }
