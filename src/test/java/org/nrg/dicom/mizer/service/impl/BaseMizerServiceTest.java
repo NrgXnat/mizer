@@ -7,14 +7,13 @@ import org.junit.runner.RunWith;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.mizer.service.MizerServiceConfig;
+import org.nrg.test.workers.resources.ResourceManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
 import java.io.*;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.util.Collection;
 
 import static org.junit.Assert.assertEquals;
@@ -28,8 +27,7 @@ import static org.junit.Assert.fail;
 @ContextConfiguration(classes = MizerServiceConfig.class)
 public class BaseMizerServiceTest {
 
-//    private final String filePath = "dicom/1.MR.head_DHead.4.1.20061214.091206.156000.1632817982.dcm.gz";
-    private final String filePath = "dicom/1.MR.head_DHead.4.1.20061214.091206.156000.1632817982.dcm";
+    private final File TEST_FILE = ResourceManager.getInstance().getTestResourceFile("dicom/1.MR.head_DHead.4.1.20061214.091206.156000.1632817982.dcm");
 
     @Autowired
     private MizerService service;
@@ -65,9 +63,8 @@ public class BaseMizerServiceTest {
         String script = "- (0008,103e)\n";
 
         try (InputStream is = new ByteArrayInputStream(script.getBytes("UTF-8"))) {
-            File f = applicationContext.getResource( filePath).getFile();
             File anonTestFile = new File( "/tmp/anonTestFile");
-            FileUtils.copyFile( f, anonTestFile);
+            FileUtils.copyFile(TEST_FILE, anonTestFile);
             service.anonymize(anonTestFile, project, subject, session, record, scriptId, is);
         }
         catch( IOException e) {
@@ -86,9 +83,8 @@ public class BaseMizerServiceTest {
         String script = "version \"6.0\"\n- (0008,103e)\n";
 
         try (InputStream is = new ByteArrayInputStream(script.getBytes("UTF-8"))) {
-            File f = applicationContext.getResource( filePath).getFile();
             File anonTestFile = new File( "/tmp/anonTestFile");
-            FileUtils.copyFile( f, anonTestFile);
+            FileUtils.copyFile(TEST_FILE, anonTestFile);
             service.anonymize(anonTestFile, project, subject, session, record, scriptId, is);
         }
         catch( IOException e) {

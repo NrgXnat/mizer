@@ -7,10 +7,10 @@ import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject;
 import org.nrg.dicom.mizer.service.AnonException;
 import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.test.workers.resources.ResourceManager;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.util.Properties;
 
 import static org.junit.Assert.*;
@@ -23,7 +23,7 @@ public class DE6MizerTest {
 
     private static final String S_INIT_VAR = "studyDescription := \"var init\"\n";
 
-    private final String filePath = "dicom/1.MR.head_DHead.4.1.20061214.091206.156000.1632817982.dcm.gz";
+    private final File TEST_FILE = ResourceManager.getInstance().getTestResourceFile("dicom/1.MR.head_DHead.4.1.20061214.091206.156000.1632817982.dcm");
 
     @Rule
     public ExpectedException thrown = ExpectedException.none();
@@ -31,8 +31,7 @@ public class DE6MizerTest {
     @Test
     public void mizer6TestVariableUsedBeforeInitialized() throws AnonException {
         try {
-            File f = new File( this.getClass().getClassLoader().getResource( filePath).toURI());
-            DicomObjectI dobj = new DicomObject( f);
+            DicomObjectI dobj = new DicomObject( TEST_FILE);
             Properties anonContext = new Properties();
             anonContext.put( "project", "project");
             String scriptString  = "version \"6.0\"\n(0008,103e) := studyDescription\nstudyDescription := project\n";
@@ -44,7 +43,7 @@ public class DE6MizerTest {
             DEScript script = new DEScript(scriptString);
             assertTrue( mizer.understands(script));
             DicomObjectI dout = mizer.anonymize(dobj, anonContext);
-        } catch ( URISyntaxException | IOException e) {
+        } catch ( IOException e) {
             e.printStackTrace();
         }
     }
@@ -52,8 +51,7 @@ public class DE6MizerTest {
     @Test
     public void mizer6TestVariableInitializedBeforeUsed() {
         try {
-            File f = new File( this.getClass().getClassLoader().getResource( filePath).toURI());
-            DicomObjectI dobj = new DicomObject( f);
+            DicomObjectI dobj = new DicomObject(TEST_FILE);
             Properties anonContext = new Properties();
             anonContext.put( "project", "project");
             String scriptString  = "version \"6.0\"\nstudyDescription := project\n(0008,103e) := studyDescription\n";
@@ -67,7 +65,7 @@ public class DE6MizerTest {
 
             assertEquals( "project", dobj.getString(0x0008103e));
 
-        } catch ( URISyntaxException | IOException e) {
+        } catch ( IOException e) {
             fail( "Test setup failed: " + e);
         } catch ( AnonException ae) {
             fail( "Unexpected excepttion: " + ae);
