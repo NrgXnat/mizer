@@ -59,10 +59,15 @@
             <artifactId>dicom-edit4</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
+        <!--<dependency>-->
+            <!--<groupId>org.nrg.dicom</groupId>-->
+            <!--<artifactId>dicom-edit</artifactId>-->
+            <!--<version>6.1-SNAPSHOT</version>-->
+        <!--</dependency>-->
         <dependency>
             <groupId>org.nrg.dicom</groupId>
-            <artifactId>dicom-edit</artifactId>
-            <version>6.1-SNAPSHOT</version>
+            <artifactId>dicom-edit6</artifactId>
+            <version>1.0-SNAPSHOT</version>
         </dependency>
         <!--END  NRG dependencies -->
 
@@ -111,17 +116,7 @@
     </dependencies>
 
     <build>
-        <testResources>
-            <testResource>
-                <directory>src/test/resources</directory>
-                <!--<filtering>true</filtering>-->
-                <!--<includes>-->
-                    <!--<include>**/*.xml</include>-->
-                    <!--<include>**/*.properties</include>-->
-                <!--</includes>-->
-            </testResource>
-        </testResources>
-        <finalName>nrg-mizer-${project.version}</finalName>
+       <finalName>nrg-mizer-${project.version}</finalName>
         <plugins>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>

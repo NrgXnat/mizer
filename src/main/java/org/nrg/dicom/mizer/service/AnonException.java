@@ -13,7 +13,7 @@ public class AnonException extends Exception {
         super(msg, e);
     }
 
-    public AnonException(Exception e) {
+    public AnonException(Throwable e) {
         super( e);
     }
 }

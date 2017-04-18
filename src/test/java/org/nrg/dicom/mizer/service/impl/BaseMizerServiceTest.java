@@ -4,6 +4,8 @@ import org.apache.commons.io.FileUtils;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
+import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.mizer.service.MizerServiceConfig;
@@ -17,9 +19,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.Collection;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.fail;
+import static org.junit.Assert.*;
 
 /**
  * Created by davidmaffitt on 4/10/17.
@@ -68,9 +68,16 @@ public class BaseMizerServiceTest {
             File f = applicationContext.getResource( filePath).getFile();
             File anonTestFile = new File( "/tmp/anonTestFile");
             FileUtils.copyFile( f, anonTestFile);
+
+            DicomObjectI pre_dobj = DicomObjectFactory.newInstance( anonTestFile);
+            assertTrue( pre_dobj.contains( 0x0008103e));
+
             service.anonymize(anonTestFile, project, subject, session, record, scriptId, is);
+
+            DicomObjectI post_dobj = DicomObjectFactory.newInstance( anonTestFile);
+            assertFalse( post_dobj.contains( 0x0008103e));
         }
-        catch( IOException e) {
+        catch( Exception e) {
             fail("Unexpected exception " + e);
         }
     }
@@ -89,9 +96,17 @@ public class BaseMizerServiceTest {
             File f = applicationContext.getResource( filePath).getFile();
             File anonTestFile = new File( "/tmp/anonTestFile");
             FileUtils.copyFile( f, anonTestFile);
+
+            DicomObjectI pre_dobj = DicomObjectFactory.newInstance( anonTestFile);
+            assertTrue( pre_dobj.contains( 0x0008103e));
+
             service.anonymize(anonTestFile, project, subject, session, record, scriptId, is);
+
+            DicomObjectI post_dobj = DicomObjectFactory.newInstance( anonTestFile);
+            assertFalse( post_dobj.contains( 0x0008103e));
+
         }
-        catch( IOException e) {
+        catch( Exception e) {
             fail("Unexpected exception " + e);
         }
     }
