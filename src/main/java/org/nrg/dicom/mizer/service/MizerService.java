@@ -59,6 +59,14 @@ public interface MizerService {
                    String session,
                    boolean record,
                    long scriptId,
+                   String scriptString) throws AnonException;
+
+    void anonymize(File dicomFile,
+                   String project,
+                   String subject,
+                   String session,
+                   boolean record,
+                   long scriptId,
                    DEScript script) throws AnonException;
 
     void anonymize(File dicomFile,
@@ -72,6 +80,13 @@ public interface MizerService {
                    String subject,
                    String session,
                    DEScript script) throws AnonException;
+
+    // leak dcm4che2
+    void anonymize(org.dcm4che2.data.DicomObject dicomFile,
+                   String project,
+                   String subject,
+                   String session,
+                   String script) throws AnonException;
 
     List<Mizer> getMizers();
 }

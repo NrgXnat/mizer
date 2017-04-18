@@ -1,5 +1,6 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
 import org.nrg.dicom.mizer.service.AnonException;
 import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.dicom.mizer.service.Mizer;
@@ -110,13 +111,34 @@ public class BaseMizerService implements MizerService {
     }
 
     @Override
+    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, String scriptString) throws AnonException {
+        DEScript script = new DEScript( scriptString);
+        anonymize( dicomFile, project, subject, session, record, scriptId, script);
+    }
+
+    @Override
     public void anonymize(File dicomFile, String project, String subject, String session, InputStream script) throws AnonException {
         anonymize( dicomFile, project, subject, session, false, 0l, script);
     }
 
     @Override
     public void anonymize(File dicomFile, String project, String subject, String session, DEScript script) throws AnonException {
+        anonymize( dicomFile, project, subject, session, false, 0l, script);
+    }
 
+    @Override
+    public void anonymize(org.dcm4che2.data.DicomObject dobj, String project, String subject, String session, String scriptString) throws AnonException {
+        try {
+            DicomObjectI doi = DicomObjectFactory.newInstance(dobj);
+            Properties anonContext = new Properties();
+            anonContext.put("project", project);
+            anonContext.put("subject", subject);
+            anonContext.put("session", session);
+            anonymize(doi, anonContext, scriptString);
+        }
+        catch( IOException e) {
+            throw new AnonException(e);
+        }
     }
 
     /**
