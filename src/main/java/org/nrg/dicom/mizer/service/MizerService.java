@@ -41,17 +41,37 @@ public interface MizerService {
      * @param session   The session to which this file belongs
      * @param record    A boolean indicating whether to record the application of these scripts in the DICOM header
      * @param scriptId  The database id of this script. Only required if the "record" flag is true.
-     * @param script    The script to be applied to the given DICOM file
+     * @param scriptStream    The script to be applied to the given DICOM file
      * @throws IOException              When an error occurs reading or writing to a file.
      * @throws IllegalArgumentException When an invalid argument is passed to the anonymizer.
      */
     void anonymize(File dicomFile,
-            String project,
-            String subject,
-            String session,
-            boolean record,
-            long scriptId,
-            InputStream script) throws IOException, IllegalArgumentException;
+                   String project,
+                   String subject,
+                   String session,
+                   boolean record,
+                   long scriptId,
+                   InputStream scriptStream) throws AnonException;
+
+    void anonymize(File dicomFile,
+                   String project,
+                   String subject,
+                   String session,
+                   boolean record,
+                   long scriptId,
+                   DEScript script) throws AnonException;
+
+    void anonymize(File dicomFile,
+                   String project,
+                   String subject,
+                   String session,
+                   InputStream scriptStream) throws AnonException;
+
+    void anonymize(File dicomFile,
+                   String project,
+                   String subject,
+                   String session,
+                   DEScript script) throws AnonException;
 
     List<Mizer> getMizers();
 }

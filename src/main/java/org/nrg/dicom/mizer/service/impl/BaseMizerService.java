@@ -88,31 +88,45 @@ public class BaseMizerService implements MizerService {
     // temporary file if the anonymization process is successful. The "anon_backup" directory
     // is left in place.
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, InputStream script) throws IOException, IllegalArgumentException {
+    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, DEScript script) throws AnonException {
 
         try {
-            DEScript deScript = new DEScript( script);
-
             Properties anonContext = null;
-            Mizer mizer = findMizer( anonContext, deScript);
+            Mizer mizer = findMizer( anonContext, script);
 
             AnonymizeCallOnFile acof = new AnonymizeCallOnFile(dicomFile, project, subject, session, record, scriptId, mizer);
             File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
             WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, acof);
             Run.runTransaction(anonymizeOp);
-        } catch (RollbackException | TransactionException | AnonException e) {
-            throw new IOException(e.getCause());
+        } catch (RollbackException | TransactionException e) {
+            throw new AnonException( e);
         }
     }
 
+    @Override
+    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, InputStream scriptStream) throws AnonException {
+        DEScript script = new DEScript( scriptStream);
+        anonymize( dicomFile, project, subject, session, record, scriptId, script);
+    }
+
+    @Override
+    public void anonymize(File dicomFile, String project, String subject, String session, InputStream script) throws AnonException {
+        anonymize( dicomFile, project, subject, session, false, 0l, script);
+    }
+
+    @Override
+    public void anonymize(File dicomFile, String project, String subject, String session, DEScript script) throws AnonException {
+
+    }
+
     /**
-     * Find the first mizer that understands the anonymization context or throw error if none found.
-     *
-     * @param anonContext
-     * @param script
-     * @return the first mizer that understands the context or null if none found.
-     * @throws AnonException if there are no matching Mizers.
-     */
+         * Find the first mizer that understands the anonymization context or throw error if none found.
+         *
+         * @param anonContext
+         * @param script
+         * @return the first mizer that understands the context or null if none found.
+         * @throws AnonException if there are no matching Mizers.
+         */
     protected Mizer findMizer( Properties anonContext, DEScript script) throws AnonException {
         for( Mizer m: mizers) {
             if( m.understands( script, anonContext)) {

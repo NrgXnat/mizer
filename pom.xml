@@ -113,17 +113,7 @@
     </dependencies>
 
     <build>
-        <testResources>
-            <testResource>
-                <directory>src/test/resources</directory>
-                <!--<filtering>true</filtering>-->
-                <!--<includes>-->
-                    <!--<include>**/*.xml</include>-->
-                    <!--<include>**/*.properties</include>-->
-                <!--</includes>-->
-            </testResource>
-        </testResources>
-        <finalName>nrg-mizer-${project.version}</finalName>
+       <finalName>nrg-mizer-${project.version}</finalName>
         <plugins>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
