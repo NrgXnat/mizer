@@ -1,7 +1,8 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import com.google.common.base.Function;
+import com.google.common.collect.Collections2;
 import com.google.common.collect.Sets;
-import org.dcm4che2.data.Tag;
 import org.nrg.dcm.edit.AttributeException;
 import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.ScriptEvaluationException;
@@ -10,10 +11,14 @@ import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.AnonException;
 import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.dicom.mizer.service.VersionString;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UnsupportedEncodingException;
 import java.text.MessageFormat;
 import java.util.*;
 
@@ -25,6 +30,7 @@ import java.util.*;
 public class DE4Mizer extends AbstractMizer {
     // TODO: Danger, the mizer is a singleton, so single stateful property will fail in web app context.
     private DEScript script;
+    private static final Logger _log = LoggerFactory.getLogger(DE4Mizer.class);
     private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("4.0"));
 
     public DE4Mizer() {
@@ -101,7 +107,23 @@ public class DE4Mizer extends AbstractMizer {
     @Override
     public Set<Integer> getScriptTags(final DEScript script) {
         // TODO: Critical implementation for upload assistant.
-        return Collections.singleton(Tag.PixelData - 1);
+        try (final InputStream input = script.getInputStream()) {
+            final ScriptApplicator applicator = new ScriptApplicator(input);
+            return Sets.newHashSet(Collections2.transform(applicator.getScriptTags(), new Function<Long, Integer>() {
+                @Nullable
+                @Override
+                public Integer apply(@Nullable final Long input) {
+                    return input != null ? input.intValue() : null;
+                }
+            }));
+        } catch (UnsupportedEncodingException e) {
+            _log.info("Unsupported encoded exception, seriously?", e);
+        } catch (IOException e) {
+            _log.info("An error occurred reading or creating the submitted script object", e);
+        } catch (ScriptEvaluationException e) {
+            _log.info("There was an error in the submitted script", e);
+        }
+        return Collections.emptySet();
     }
 
     /**
@@ -122,6 +144,17 @@ public class DE4Mizer extends AbstractMizer {
     @Override
     public Set<String> getReferencedVariables(final DEScript script) throws AnonException {
         // TODO: Critical implementation for upload assistant.
-        return Sets.newHashSet("project", "subject", "session");
+        try (final InputStream input = script.getInputStream()) {
+            final ScriptApplicator applicator = new ScriptApplicator(input);
+            final Map<String, Variable> variables = applicator.getVariables();
+            return variables.keySet();
+        } catch (UnsupportedEncodingException e) {
+            _log.info("Unsupported encoded exception, seriously?", e);
+        } catch (IOException e) {
+            _log.info("An error occurred reading or creating the submitted script object", e);
+        } catch (ScriptEvaluationException e) {
+            _log.info("There was an error in the submitted script", e);
+        }
+        return Collections.emptySet();
     }
 }
