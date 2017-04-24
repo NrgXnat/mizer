@@ -40,6 +40,46 @@ public class BaseMizerService implements MizerService {
     @Override
     public List<Mizer> getMizers() { return mizers;}
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<Integer> getScriptTags(final List<DEScript> scripts) throws AnonException {
+        return new HashSet<Integer>() {{
+            for (final DEScript script : scripts) {
+                addAll(getScriptTags(script));
+            }
+        }};
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<Integer> getScriptTags(final DEScript script) throws AnonException {
+        return findMizer(script).getScriptTags(script);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws AnonException {
+        return new HashSet<String>() {{
+            for (final DEScript script : scripts) {
+                addAll(getReferencedVariables(script));
+            }
+        }};
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<String> getReferencedVariables(final DEScript script) throws AnonException {
+        return findMizer(script).getReferencedVariables(script);
+    }
+
     @Override
     public void anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException {
 

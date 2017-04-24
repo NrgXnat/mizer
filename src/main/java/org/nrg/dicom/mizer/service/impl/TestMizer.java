@@ -1,15 +1,13 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import com.google.common.collect.Sets;
+import org.dcm4che2.data.Tag;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.AnonException;
 import org.nrg.dicom.mizer.service.DEScript;
 import org.nrg.dicom.mizer.service.VersionString;
-import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.Properties;
+import java.util.*;
 
 /**
  * Created by davidmaffitt on 4/7/17.
@@ -38,4 +36,45 @@ public class TestMizer extends AbstractMizer {
         return true;
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<Integer> getScriptTags(final List<DEScript> scripts) {
+        return new HashSet<Integer>() {{
+            for (final DEScript script : scripts) {
+                addAll(getScriptTags(script));
+            }
+        }};
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<Integer> getScriptTags(final DEScript script) {
+        // TODO: Critical implementation for upload assistant.
+        return Collections.singleton(Tag.PixelData - 1);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws AnonException {
+        return new HashSet<String>() {{
+            for (final DEScript script : scripts) {
+                addAll(getReferencedVariables(script));
+            }
+        }};
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<String> getReferencedVariables(final DEScript script) throws AnonException {
+        // TODO: Critical implementation for upload assistant.
+        return Sets.newHashSet("project", "subject", "session");
+    }
 }

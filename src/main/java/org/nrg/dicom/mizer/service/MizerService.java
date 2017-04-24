@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
 
 /**
  * Created by davidmaffitt on 4/7/17.
@@ -89,4 +90,56 @@ public interface MizerService {
                    String script) throws AnonException;
 
     List<Mizer> getMizers();
+
+    /**
+     * Returns a set containing all of the DICOM tags referenced in the list of scripts. The mizer service determines
+     * the appropriate {@link Mizer mizer implementation} to call for each script and delegates the evaluation and
+     * extraction to that mizer's {@link Mizer#getScriptTags(List)} method.
+     *
+     * @param scripts The scripts to evaluate.
+     *
+     * @return All of the DICOM tags referenced in the submitted scripts.
+     *
+     * @throws AnonException When an error occurs evaluating the submitted script.
+     */
+    Set<Integer> getScriptTags(final List<DEScript> scripts) throws AnonException;
+
+    /**
+     * Returns a set containing all of the DICOM tags referenced in the submitted script.  The mizer service determines
+     * the appropriate {@link Mizer mizer implementation} to call for the script and delegates the evaluation and
+     * extraction to that mizer's {@link Mizer#getScriptTags(DEScript)} method.
+     *
+     * @param script The script to evaluate.
+     *
+     * @return All of the DICOM tags referenced in the submitted script.
+     *
+     * @throws AnonException When an error occurs evaluating the submitted script.
+     */
+    Set<Integer> getScriptTags(final DEScript script) throws AnonException;
+
+    /**
+     * Returns a set containing all of the variables referenced in the submitted scripts.  The mizer service determines
+     * the appropriate {@link Mizer mizer implementation} to call for each script and delegates the evaluation and
+     * extraction to that mizer's {@link Mizer#getReferencedVariables(List)} method.
+     *
+     * @param scripts The scripts to evaluate.
+     *
+     * @return All of the variables referenced in the submitted scripts.
+     *
+     * @throws AnonException When an error occurs evaluating the submitted scripts.
+     */
+    Set<String> getReferencedVariables(final List<DEScript> scripts) throws AnonException;
+
+    /**
+     * Returns a set containing all of the variables referenced in the submitted script. The mizer service determines
+     * the appropriate {@link Mizer mizer implementation} to call for the script and delegates the evaluation and
+     * extraction to that mizer's {@link Mizer#getScriptTags(DEScript)} method.
+     *
+     * @param script The script to evaluate.
+     *
+     * @return All of the variables referenced in the submitted script.
+     *
+     * @throws AnonException When an error occurs evaluating the submitted script.
+     */
+    Set<String> getReferencedVariables(final DEScript script) throws AnonException;
 }

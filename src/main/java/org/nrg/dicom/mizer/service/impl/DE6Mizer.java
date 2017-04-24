@@ -1,5 +1,7 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import com.google.common.collect.Sets;
+import org.dcm4che2.data.Tag;
 import org.nrg.dicom.dicomedit.ScriptApplicator;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.AnonException;
@@ -17,9 +19,10 @@ import java.util.*;
  */
 @Component
 public class DE6Mizer extends AbstractMizer {
+    // TODO: Danger, the mizer is a singleton, so single stateful property will fail in web app context.
     private DEScript script;
 
-    private static final List<VersionString> supportedVersions = Arrays.asList( new VersionString("6.0"));
+    private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("6.0"));
 
     public DE6Mizer() {
         super(supportedVersions);
@@ -53,10 +56,7 @@ public class DE6Mizer extends AbstractMizer {
     /**
      * TODO ignoring anonContext.
      *
-     * @param script
-     * @param anonContext
-     * @return
-     * @throws AnonException
+     * {@inheritDoc}
      */
     @Override
     public boolean understands(DEScript script, Properties anonContext) throws AnonException {
@@ -77,4 +77,45 @@ public class DE6Mizer extends AbstractMizer {
         return false;
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<Integer> getScriptTags(final List<DEScript> scripts) {
+        return new HashSet<Integer>() {{
+            for (final DEScript script : scripts) {
+                addAll(getScriptTags(script));
+            }
+        }};
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<Integer> getScriptTags(final DEScript script) {
+        // TODO: Critical implementation for upload assistant.
+        return Collections.singleton(Tag.PixelData - 1);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws AnonException {
+        return new HashSet<String>() {{
+            for (final DEScript script : scripts) {
+                addAll(getReferencedVariables(script));
+            }
+        }};
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Set<String> getReferencedVariables(final DEScript script) throws AnonException {
+        // TODO: Critical implementation for upload assistant.
+        return Sets.newHashSet("project", "subject", "session");
+    }
 }
