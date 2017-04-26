@@ -1,16 +1,11 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
-import org.nrg.dicom.mizer.service.AnonException;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.VersionString;
-import org.springframework.stereotype.Component;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.text.MessageFormat;
 import java.util.*;
 
 /**
@@ -26,13 +21,13 @@ public abstract class AbstractMizer implements Mizer {
     }
 
     @Override
-    public abstract DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException;
+    public abstract DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
 
     @Override
-    public abstract boolean understands(DEScript script, Properties anonContext) throws AnonException ;
+    public abstract boolean understands(DEScript script, Properties anonContext) throws MizerException;
 
     @Override
-    public abstract boolean understands( DEScript script) throws AnonException ;
+    public abstract boolean understands( DEScript script) throws MizerException;
 
     @Override
     public List<VersionString> getSupportedVersions() {

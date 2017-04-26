@@ -7,9 +7,9 @@ import org.nrg.dcm.edit.AttributeException;
 import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.ScriptEvaluationException;
 import org.nrg.dcm.edit.Variable;
+import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
-import org.nrg.dicom.mizer.service.AnonException;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,7 +38,7 @@ public class DE4Mizer extends AbstractMizer {
     }
 
     @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException {
+    public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException {
         try (InputStream is = script.getInputStream()) {
             DicomObjectI result = null;
 
@@ -51,7 +51,7 @@ public class DE4Mizer extends AbstractMizer {
                 if( var.getInitialValue() == null) {
                     String value = anonContext.getProperty( varName);
                     if( value == null) {
-                        throw new AnonException(MessageFormat.format("Missing value for script-required variable: {0}", varName));
+                        throw new MizerException(MessageFormat.format("Missing value for script-required variable: {0}", varName));
                     }
                     var.setValue( value);
                 }
@@ -61,20 +61,20 @@ public class DE4Mizer extends AbstractMizer {
 
             return result;
         } catch ( IOException | ScriptEvaluationException | AttributeException e) {
-            throw new AnonException(e);
+            throw new MizerException(e);
         }
     }
 
     // TODO ignoring anonContext
     @Override
-    public boolean understands( DEScript deScript, Properties anonContext) throws AnonException {
+    public boolean understands(DEScript deScript, Properties anonContext) throws MizerException {
         return understands( deScript);
     }
 
     @Override
-    public boolean understands( DEScript script) throws AnonException {
+    public boolean understands( DEScript script) throws MizerException {
         String scriptVersion = script.getVersionString();
-        if( scriptVersion == null) {
+        if( scriptVersion == null || "".equals(scriptVersion)) {
             this.script = script;
             return true;
         }
@@ -106,7 +106,6 @@ public class DE4Mizer extends AbstractMizer {
      */
     @Override
     public Set<Integer> getScriptTags(final DEScript script) {
-        // TODO: Critical implementation for upload assistant.
         try (final InputStream input = script.getInputStream()) {
             final ScriptApplicator applicator = new ScriptApplicator(input);
             return Sets.newHashSet(Collections2.transform(applicator.getScriptTags(), new Function<Long, Integer>() {
@@ -130,7 +129,7 @@ public class DE4Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws AnonException {
+    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException {
         return new HashSet<String>() {{
             for (final DEScript script : scripts) {
                 addAll(getReferencedVariables(script));
@@ -142,8 +141,7 @@ public class DE4Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final DEScript script) throws AnonException {
-        // TODO: Critical implementation for upload assistant.
+    public Set<String> getReferencedVariables(final DEScript script) throws MizerException {
         try (final InputStream input = script.getInputStream()) {
             final ScriptApplicator applicator = new ScriptApplicator(input);
             final Map<String, Variable> variables = applicator.getVariables();

@@ -3,15 +3,17 @@ package org.nrg.dicom.mizer.service.impl;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExpectedException;
+import org.nrg.dicom.dicomedit.AnonException;
+import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject;
-import org.nrg.dicom.mizer.service.AnonException;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.test.workers.resources.ResourceManager;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.Properties;
+import java.util.Set;
 
 import static org.junit.Assert.*;
 
@@ -29,20 +31,20 @@ public class DE4MizerTest {
     public ExpectedException thrown = ExpectedException.none();
 
     @Test
-    public void mizer4TestVariableUsedBeforeInitialized() throws AnonException {
+    public void mizer4TestVariableUsedBeforeInitialized() throws MizerException {
         try {
             DicomObjectI dobj = new DicomObject(TEST_FILE);
             Properties anonContext = new Properties();
             anonContext.put( "project", "project");
             DEScript script  = new DEScript("(0008,103e) := studyDescription\nstudyDescription := subject\n");
 
-            thrown.expect(AnonException.class);
+            thrown.expect(MizerException.class);
             thrown.expectMessage( "Missing value for script-required variable: subject");
 
             DE4Mizer mizer = new DE4Mizer();
             assertTrue( mizer.understands(script));
             DicomObjectI dout = mizer.anonymize(dobj, anonContext);
-        } catch ( IOException e) {
+        } catch ( IOException | AnonException e) {
             e.printStackTrace();
         }
     }
@@ -63,9 +65,9 @@ public class DE4MizerTest {
 
             assertEquals( "project", dobj.getString(0x0008103e));
 
-        } catch ( IOException e) {
+        } catch ( IOException | AnonException e) {
             fail( "Test setup failed: " + e);
-        } catch ( AnonException ae) {
+        } catch ( MizerException ae) {
             fail( "Unexpected excepttion: " + ae);
         }
     }
@@ -78,7 +80,7 @@ public class DE4MizerTest {
         try {
             DEScript script  = new DEScript("- (0008,103e)\n");
             assertTrue( mizer.understands( script, anonContext));
-        } catch ( AnonException ae) {
+        } catch ( MizerException | AnonException ae) {
             fail( "Unexpected exception: " + ae);
         }
 
@@ -92,7 +94,7 @@ public class DE4MizerTest {
         try {
             DEScript script  = new DEScript("version \"6.0\"\n- (0008,103e)\n");
             assertFalse( mizer.understands( script, anonContext));
-        } catch ( AnonException ae) {
+        } catch ( MizerException | AnonException ae) {
             fail( "Unexpected exception: " + ae);
         }
 
@@ -106,8 +108,52 @@ public class DE4MizerTest {
         try {
             DEScript script  = new DEScript("version \"12.0\"\n- (0008,103e)\n");
             assertFalse( mizer.understands( script, anonContext));
+        } catch ( MizerException | AnonException ae) {
+            fail( "Unexpected exception: " + ae);
+        }
+    }
+
+    @Test
+    public void getReferencedTags() {
+        DE4Mizer mizer = new DE4Mizer();
+
+        try {
+            DEScript script  = new DEScript("- (0008,103e)\n(0010,0010) := (0080,1000)");
+            Set<Integer> tags = mizer.getScriptTags( script);
+            assertTrue( tags.size() == 3);
+            assertTrue( tags.contains(0x0008103e));
+            assertTrue( tags.contains(0x00100010));
+            assertTrue( tags.contains(0x00801000));
         } catch ( AnonException ae) {
             fail( "Unexpected exception: " + ae);
+        }
+    }
+
+    @Test
+    public void getReferencedVariablesWhenNone() {
+        DE4Mizer mizer = new DE4Mizer();
+
+        try {
+            DEScript script  = new DEScript("- (0008,103e)\n(0010,0010) := (0080,1000)");
+            Set<String> referencedVariables = mizer.getReferencedVariables(script);
+            assertTrue( referencedVariables.size() == 0);
+        } catch ( MizerException | AnonException e) {
+            fail( "Unexpected exception: " + e);
+        }
+    }
+
+    @Test
+    public void getReferencedVariables() {
+        DE4Mizer mizer = new DE4Mizer();
+
+        try {
+            DEScript script  = new DEScript("- (0008,103e)\n(0010,0010) := (0080,1000)\n(0010,0020) := project\nnewvar := (0020,000d)");
+            Set<String> referencedVariables = mizer.getReferencedVariables(script);
+            assertTrue( referencedVariables.size() == 2);
+            assertTrue( referencedVariables.contains("project"));
+            assertTrue( referencedVariables.contains("newvar"));
+        } catch ( MizerException | AnonException e) {
+            fail( "Unexpected exception: " + e);
         }
     }
 

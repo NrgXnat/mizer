@@ -1,5 +1,6 @@
 package org.nrg.dicom.mizer.service;
 
+import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 
 import java.io.File;
@@ -14,8 +15,8 @@ import java.util.Set;
  */
 public interface MizerService {
 
-    void anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException;
-    void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws AnonException;
+    void anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
+    void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws MizerException;
 
     /**
      * Anonymize the dicom file by applying the given edit script.
@@ -52,7 +53,7 @@ public interface MizerService {
                    String session,
                    boolean record,
                    long scriptId,
-                   InputStream scriptStream) throws AnonException;
+                   InputStream scriptStream) throws MizerException;
 
     void anonymize(File dicomFile,
                    String project,
@@ -60,7 +61,7 @@ public interface MizerService {
                    String session,
                    boolean record,
                    long scriptId,
-                   String scriptString) throws AnonException;
+                   String scriptString) throws MizerException;
 
     void anonymize(File dicomFile,
                    String project,
@@ -68,26 +69,26 @@ public interface MizerService {
                    String session,
                    boolean record,
                    long scriptId,
-                   DEScript script) throws AnonException;
+                   DEScript script) throws MizerException;
 
     void anonymize(File dicomFile,
                    String project,
                    String subject,
                    String session,
-                   InputStream scriptStream) throws AnonException;
+                   InputStream scriptStream) throws MizerException;
 
     void anonymize(File dicomFile,
                    String project,
                    String subject,
                    String session,
-                   DEScript script) throws AnonException;
+                   DEScript script) throws MizerException;
 
     // leak dcm4che2
     void anonymize(org.dcm4che2.data.DicomObject dicomFile,
                    String project,
                    String subject,
                    String session,
-                   String script) throws AnonException;
+                   String script) throws MizerException;
 
     List<Mizer> getMizers();
 
@@ -100,9 +101,9 @@ public interface MizerService {
      *
      * @return All of the DICOM tags referenced in the submitted scripts.
      *
-     * @throws AnonException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<Integer> getScriptTags(final List<DEScript> scripts) throws AnonException;
+    Set<Integer> getScriptTags(final List<DEScript> scripts) throws MizerException;
 
     /**
      * Returns a set containing all of the DICOM tags referenced in the submitted script.  The mizer service determines
@@ -113,9 +114,9 @@ public interface MizerService {
      *
      * @return All of the DICOM tags referenced in the submitted script.
      *
-     * @throws AnonException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<Integer> getScriptTags(final DEScript script) throws AnonException;
+    Set<Integer> getScriptTags(final DEScript script) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted scripts.  The mizer service determines
@@ -126,9 +127,9 @@ public interface MizerService {
      *
      * @return All of the variables referenced in the submitted scripts.
      *
-     * @throws AnonException When an error occurs evaluating the submitted scripts.
+     * @throws MizerException When an error occurs evaluating the submitted scripts.
      */
-    Set<String> getReferencedVariables(final List<DEScript> scripts) throws AnonException;
+    Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted script. The mizer service determines
@@ -139,7 +140,7 @@ public interface MizerService {
      *
      * @return All of the variables referenced in the submitted script.
      *
-     * @throws AnonException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<String> getReferencedVariables(final DEScript script) throws AnonException;
+    Set<String> getReferencedVariables(final DEScript script) throws MizerException;
 }

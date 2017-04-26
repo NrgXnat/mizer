@@ -1,8 +1,9 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import org.nrg.dicom.dicomedit.AnonException;
+import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
-import org.nrg.dicom.mizer.service.AnonException;
-import org.nrg.dicom.mizer.service.DEScript;
+import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
@@ -44,7 +45,7 @@ public class BaseMizerService implements MizerService {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final List<DEScript> scripts) throws AnonException {
+    public Set<Integer> getScriptTags(final List<DEScript> scripts) throws MizerException {
         return new HashSet<Integer>() {{
             for (final DEScript script : scripts) {
                 addAll(getScriptTags(script));
@@ -56,7 +57,7 @@ public class BaseMizerService implements MizerService {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final DEScript script) throws AnonException {
+    public Set<Integer> getScriptTags(final DEScript script) throws MizerException {
         return findMizer(script).getScriptTags(script);
     }
 
@@ -64,7 +65,7 @@ public class BaseMizerService implements MizerService {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws AnonException {
+    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException {
         return new HashSet<String>() {{
             for (final DEScript script : scripts) {
                 addAll(getReferencedVariables(script));
@@ -76,12 +77,12 @@ public class BaseMizerService implements MizerService {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final DEScript script) throws AnonException {
+    public Set<String> getReferencedVariables(final DEScript script) throws MizerException {
         return findMizer(script).getReferencedVariables(script);
     }
 
     @Override
-    public void anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException {
+    public void anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException {
 
 //        Mizer mizer = findMizer( dobj, anonContext);
 //
@@ -95,18 +96,22 @@ public class BaseMizerService implements MizerService {
     }
 
     @Override
-    public void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws AnonException {
+    public void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws MizerException {
 
-        DEScript deScript = new DEScript( script);
+        try {
+            DEScript deScript = new DEScript(script);
+            Mizer mizer = findMizer( anonContext, deScript);
 
-        Mizer mizer = findMizer( anonContext, deScript);
-
-        if( mizer != null) {
-            mizer.anonymize( dobj, anonContext);
+            if( mizer != null) {
+                mizer.anonymize( dobj, anonContext);
+            }
+            else {
+                String msg = MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", anonContext);
+                throw new MizerException( msg);
+            }
         }
-        else {
-            String msg = MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", anonContext);
-            throw new AnonException( msg);
+        catch( AnonException e) {
+            throw new MizerException(e);
         }
     }
 
@@ -129,7 +134,7 @@ public class BaseMizerService implements MizerService {
     // temporary file if the anonymization process is successful. The "anon_backup" directory
     // is left in place.
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, DEScript script) throws AnonException {
+    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, DEScript script) throws MizerException {
 
         try {
             Properties anonContext = null;
@@ -140,34 +145,44 @@ public class BaseMizerService implements MizerService {
             WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, acof);
             Run.runTransaction(anonymizeOp);
         } catch (RollbackException | TransactionException e) {
-            throw new AnonException( e);
+            throw new MizerException( e);
         }
     }
 
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, InputStream scriptStream) throws AnonException {
-        DEScript script = new DEScript( scriptStream);
-        anonymize( dicomFile, project, subject, session, record, scriptId, script);
+    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, InputStream scriptStream) throws MizerException {
+        try {
+            DEScript script = new DEScript(scriptStream);
+            anonymize(dicomFile, project, subject, session, record, scriptId, script);
+        }
+        catch( AnonException e) {
+            throw new MizerException(e);
+        }
     }
 
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, String scriptString) throws AnonException {
-        DEScript script = new DEScript( scriptString);
-        anonymize( dicomFile, project, subject, session, record, scriptId, script);
+    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, String scriptString) throws MizerException {
+        try {
+            DEScript script = new DEScript(scriptString);
+            anonymize(dicomFile, project, subject, session, record, scriptId, script);
+        }
+        catch( AnonException e) {
+            throw new MizerException(e);
+        }
     }
 
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, InputStream script) throws AnonException {
+    public void anonymize(File dicomFile, String project, String subject, String session, InputStream script) throws MizerException {
         anonymize( dicomFile, project, subject, session, false, 0l, script);
     }
 
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, DEScript script) throws AnonException {
+    public void anonymize(File dicomFile, String project, String subject, String session, DEScript script) throws MizerException {
         anonymize( dicomFile, project, subject, session, false, 0l, script);
     }
 
     @Override
-    public void anonymize(org.dcm4che2.data.DicomObject dobj, String project, String subject, String session, String scriptString) throws AnonException {
+    public void anonymize(org.dcm4che2.data.DicomObject dobj, String project, String subject, String session, String scriptString) throws MizerException {
         try {
             DicomObjectI doi = DicomObjectFactory.newInstance(dobj);
             Properties anonContext = new Properties();
@@ -177,7 +192,7 @@ public class BaseMizerService implements MizerService {
             anonymize(doi, anonContext, scriptString);
         }
         catch( IOException e) {
-            throw new AnonException(e);
+            throw new MizerException(e);
         }
     }
 
@@ -187,26 +202,26 @@ public class BaseMizerService implements MizerService {
          * @param anonContext
          * @param script
          * @return the first mizer that understands the context or null if none found.
-         * @throws AnonException if there are no matching Mizers.
+         * @throws MizerException if there are no matching Mizers.
          */
-    protected Mizer findMizer( Properties anonContext, DEScript script) throws AnonException {
+    protected Mizer findMizer( Properties anonContext, DEScript script) throws MizerException {
         for( Mizer m: mizers) {
             if( m.understands( script, anonContext)) {
                 return m;
             }
         }
         String msg = "Failed to find matching anon handler.";
-        throw new AnonException( msg);
+        throw new MizerException( msg);
     }
 
-    protected Mizer findMizer( DEScript script) throws AnonException {
+    protected Mizer findMizer( DEScript script) throws MizerException {
         for( Mizer m: mizers) {
             if( m.understands( script)) {
                 return m;
             }
         }
         String msg = "Failed to find matching anon handler.";
-        throw new AnonException( msg);
+        throw new MizerException( msg);
     }
 
 }

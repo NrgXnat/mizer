@@ -1,5 +1,6 @@
 package org.nrg.dicom.mizer.service;
 
+import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 
 import java.util.List;
@@ -11,11 +12,11 @@ import java.util.Set;
  */
 public interface Mizer extends Comparable<Mizer> {
 
-    DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws AnonException;
+    DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
 
-    boolean understands(DEScript script, Properties anonContext) throws AnonException;
+    boolean understands(DEScript script, Properties anonContext) throws MizerException;
 
-    boolean understands(DEScript script) throws AnonException;
+    boolean understands(DEScript script) throws MizerException;
 
     /**
      * Versions strings are of the form max.minor.fix
@@ -38,9 +39,9 @@ public interface Mizer extends Comparable<Mizer> {
      *
      * @return All of the DICOM tags referenced in the submitted scripts.
      *
-     * @throws AnonException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<Integer> getScriptTags(final List<DEScript> scripts) throws AnonException;
+    Set<Integer> getScriptTags(final List<DEScript> scripts) throws MizerException;
 
     /**
      * Returns a set containing all of the DICOM tags referenced in the submitted script.
@@ -49,9 +50,9 @@ public interface Mizer extends Comparable<Mizer> {
      *
      * @return All of the DICOM tags referenced in the submitted script.
      *
-     * @throws AnonException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<Integer> getScriptTags(final DEScript script) throws AnonException;
+    Set<Integer> getScriptTags(final DEScript script) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted scripts.
@@ -60,9 +61,9 @@ public interface Mizer extends Comparable<Mizer> {
      *
      * @return All of the variables referenced in the submitted scripts.
      *
-     * @throws AnonException When an error occurs evaluating the submitted scripts.
+     * @throws MizerException When an error occurs evaluating the submitted scripts.
      */
-    Set<String> getReferencedVariables(final List<DEScript> scripts) throws AnonException;
+    Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted script.
@@ -71,7 +72,7 @@ public interface Mizer extends Comparable<Mizer> {
      *
      * @return All of the variables referenced in the submitted script.
      *
-     * @throws AnonException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<String> getReferencedVariables(final DEScript script) throws AnonException;
+    Set<String> getReferencedVariables(final DEScript script) throws MizerException;
 }
