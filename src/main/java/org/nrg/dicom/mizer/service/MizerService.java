@@ -90,6 +90,10 @@ public interface MizerService {
                    String session,
                    String script) throws MizerException;
 
+    void anonymize(File dicomFile,
+                   Properties context,
+                   List<DEScript> scripts) throws MizerException;
+
     List<Mizer> getMizers();
 
     /**

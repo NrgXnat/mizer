@@ -206,6 +206,16 @@ public class BaseMizerService implements MizerService {
         }
     }
 
+    @Override
+    public void anonymize(final File dicomFile, final Properties context, final List<DEScript> scripts) throws MizerException {
+        final String project = context.getProperty("project");
+        final String subject = context.getProperty("subject");
+        final String session = context.getProperty("session");
+        for (final DEScript script : scripts) {
+            anonymize(dicomFile, project, subject, session, script);
+        }
+    }
+
     /**
          * Find the first mizer that understands the anonymization context or throw error if none found.
          *
