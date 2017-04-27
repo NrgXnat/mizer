@@ -9,6 +9,7 @@ import org.nrg.dcm.edit.ScriptEvaluationException;
 import org.nrg.dcm.edit.Variable;
 import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
 import org.slf4j.Logger;
@@ -28,8 +29,6 @@ import java.util.*;
  */
 @Component
 public class DE4Mizer extends AbstractMizer {
-    // TODO: Danger, the mizer is a singleton, so single stateful property will fail in web app context.
-    private DEScript script;
     private static final Logger _log = LoggerFactory.getLogger(DE4Mizer.class);
     private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("4.0"));
 
@@ -38,7 +37,11 @@ public class DE4Mizer extends AbstractMizer {
     }
 
     @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException {
+    public DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException {
+        if( ! (anonContext instanceof MizerContextWithScript)) {
+            throw new MizerException("DE6Mizer requires a DEScript in the anonContext.");
+        }
+        DEScript script = ((MizerContextWithScript) anonContext).getScript();
         try (InputStream is = script.getInputStream()) {
             DicomObjectI result = null;
 
@@ -49,7 +52,7 @@ public class DE4Mizer extends AbstractMizer {
             for( String varName: variables.keySet()) {
                 Variable var = variables.get( varName);
                 if( var.getInitialValue() == null) {
-                    String value = anonContext.getProperty( varName);
+                    String value = (String) anonContext.getElement( varName);
                     if( value == null) {
                         throw new MizerException(MessageFormat.format("Missing value for script-required variable: {0}", varName));
                     }
@@ -75,13 +78,11 @@ public class DE4Mizer extends AbstractMizer {
     public boolean understands( DEScript script) throws MizerException {
         String scriptVersion = script.getVersionString();
         if( scriptVersion == null || "".equals(scriptVersion)) {
-            this.script = script;
             return true;
         }
         else {
             for( VersionString supportedVersion: supportedVersions) {
                 if( supportedVersion.matches( scriptVersion)) {
-                    this.script = script;
                     return true;
                 }
             }

@@ -7,6 +7,7 @@ import org.nrg.dicom.dicomedit.AnonException;
 import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.test.workers.resources.ResourceManager;
 
@@ -34,17 +35,20 @@ public class DE6MizerTest {
     public void mizer6TestVariableUsedBeforeInitialized() throws MizerException {
         try {
             DicomObjectI dobj = new DicomObject( TEST_FILE);
-            Properties anonContext = new Properties();
-            anonContext.put( "project", "project");
+            MizerContextWithScript ctx = new MizerContextWithScript();
+
+            ctx.setElement( "project", "project");
+
             String scriptString  = "version \"6.0\"\n(0008,103e) := studyDescription\nstudyDescription := project\n";
+            DEScript script = new DEScript(scriptString);
+            ctx.setScript( script);
 
             thrown.expect(MizerException.class);
             thrown.expectMessage( "Missing value for script-required variable: studyDescription");
 
             DE6Mizer mizer = new DE6Mizer();
-            DEScript script = new DEScript(scriptString);
             assertTrue( mizer.understands(script));
-            DicomObjectI dout = mizer.anonymize(dobj, anonContext);
+            DicomObjectI dout = mizer.anonymize(dobj, ctx);
         } catch ( IOException | AnonException e) {
             e.printStackTrace();
         }
@@ -54,16 +58,19 @@ public class DE6MizerTest {
     public void mizer6TestVariableInitializedBeforeUsed() {
         try {
             DicomObjectI dobj = new DicomObject(TEST_FILE);
-            Properties anonContext = new Properties();
-            anonContext.put( "project", "project");
+            MizerContextWithScript ctx = new MizerContextWithScript();
+
+            ctx.setElement( "project", "project");
+
             String scriptString  = "version \"6.0\"\nstudyDescription := project\n(0008,103e) := studyDescription\n";
+            DEScript script = new DEScript(scriptString);
+            ctx.setScript( script);
 
             assertEquals( "t1_mpr_1mm_p2_pos50", dobj.getString(0x0008103e));
 
             DE6Mizer mizer = new DE6Mizer();
-            DEScript script = new DEScript(scriptString);
             assertTrue( mizer.understands(script));
-            DicomObjectI dout = mizer.anonymize(dobj, anonContext);
+            DicomObjectI dout = mizer.anonymize(dobj, ctx);
 
             assertEquals( "project", dobj.getString(0x0008103e));
 

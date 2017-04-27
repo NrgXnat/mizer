@@ -5,6 +5,7 @@ import org.dcm4che2.data.Tag;
 import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.ScriptApplicator;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
 import org.springframework.stereotype.Component;
@@ -19,8 +20,6 @@ import java.util.*;
  */
 @Component
 public class DE6Mizer extends AbstractMizer {
-    // TODO: Danger, the mizer is a singleton, so single stateful property will fail in web app context.
-    private DEScript script;
 
     private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("6.0"));
 
@@ -29,14 +28,18 @@ public class DE6Mizer extends AbstractMizer {
     }
 
     @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException {
+    public DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException {
+        if( ! (anonContext instanceof MizerContextWithScript)) {
+            throw new MizerException("DE6Mizer requires a DEScript in the anonContext.");
+        }
+        DEScript script = ((MizerContextWithScript) anonContext).getScript();
         try (InputStream is = script.getInputStream()) {
             DicomObjectI result = null;
 
             ScriptApplicator sa = new ScriptApplicator(is);
 
             for( String varName: sa.getExternalVariableNames()) {
-                String value = anonContext.getProperty( varName);
+                String value = (String) anonContext.getElement( varName);
                 if( value == null) {
                     throw new MizerException(MessageFormat.format("Missing value for script-required variable: {0}", varName));
                 }
@@ -69,7 +72,6 @@ public class DE6Mizer extends AbstractMizer {
         if( scriptVersion != null) {
             for( VersionString supportedVersion: supportedVersions) {
                 if( supportedVersion.matches( scriptVersion)) {
-                    this.script = script;
                     return true;
                 }
             }

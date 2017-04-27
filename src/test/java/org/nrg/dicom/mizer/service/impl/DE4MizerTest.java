@@ -34,16 +34,19 @@ public class DE4MizerTest {
     public void mizer4TestVariableUsedBeforeInitialized() throws MizerException {
         try {
             DicomObjectI dobj = new DicomObject(TEST_FILE);
-            Properties anonContext = new Properties();
-            anonContext.put( "project", "project");
+            MizerContextWithScript ctx = new MizerContextWithScript();
+
+            ctx.setElement( "project", "project");
+
             DEScript script  = new DEScript("(0008,103e) := studyDescription\nstudyDescription := subject\n");
+            ctx.setScript( script);
 
             thrown.expect(MizerException.class);
             thrown.expectMessage( "Missing value for script-required variable: subject");
 
             DE4Mizer mizer = new DE4Mizer();
             assertTrue( mizer.understands(script));
-            DicomObjectI dout = mizer.anonymize(dobj, anonContext);
+            DicomObjectI dout = mizer.anonymize(dobj, ctx);
         } catch ( IOException | AnonException e) {
             e.printStackTrace();
         }
@@ -53,15 +56,18 @@ public class DE4MizerTest {
     public void mizer4TestVariableInitializedBeforeUsed() {
         try {
             DicomObjectI dobj = new DicomObject( TEST_FILE);
-            Properties anonContext = new Properties();
-            anonContext.put( "project", "project");
+            MizerContextWithScript ctx = new MizerContextWithScript();
+
+            ctx.setElement( "project", "project");
+
             DEScript script  = new DEScript("studyDescription := project\n(0008,103e) := studyDescription\n");
+            ctx.setScript( script);
 
             assertEquals( "t1_mpr_1mm_p2_pos50", dobj.getString(0x0008103e));
 
             DE4Mizer mizer = new DE4Mizer();
             assertTrue( mizer.understands( script));
-            DicomObjectI dout = mizer.anonymize(dobj, anonContext);
+            DicomObjectI dout = mizer.anonymize(dobj, ctx);
 
             assertEquals( "project", dobj.getString(0x0008103e));
 

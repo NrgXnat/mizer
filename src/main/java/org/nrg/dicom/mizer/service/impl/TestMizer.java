@@ -4,6 +4,7 @@ import com.google.common.collect.Sets;
 import org.dcm4che2.data.Tag;
 import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
 
@@ -22,7 +23,7 @@ public class TestMizer extends AbstractMizer {
     }
 
     @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException {
+    public DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException {
         return null;
     }
 

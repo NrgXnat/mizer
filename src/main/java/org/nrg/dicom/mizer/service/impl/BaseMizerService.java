@@ -3,6 +3,7 @@ package org.nrg.dicom.mizer.service.impl;
 import org.nrg.dicom.dicomedit.AnonException;
 import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerService;
@@ -103,7 +104,10 @@ public class BaseMizerService implements MizerService {
             Mizer mizer = findMizer( anonContext, deScript);
 
             if( mizer != null) {
-                mizer.anonymize( dobj, anonContext);
+                MizerContextWithScript mctx = new MizerContextWithScript();
+                mctx.setScript( deScript);
+                mctx.add(anonContext);
+                mizer.anonymize( dobj, mctx);
             }
             else {
                 String msg = MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", anonContext);
@@ -140,7 +144,13 @@ public class BaseMizerService implements MizerService {
             Properties anonContext = null;
             Mizer mizer = findMizer( anonContext, script);
 
-            AnonymizeCallOnFile acof = new AnonymizeCallOnFile(dicomFile, project, subject, session, record, scriptId, mizer);
+            MizerContextWithScript mizerContext= new MizerContextWithScript();
+            mizerContext.setElement("project", project);
+            mizerContext.setElement("subject", subject);
+            mizerContext.setElement("session", session);
+            mizerContext.setScript( script);
+
+            AnonymizeCallOnFile acof = new AnonymizeCallOnFile(dicomFile, record, scriptId, mizer, mizerContext);
             File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
             WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, acof);
             Run.runTransaction(anonymizeOp);

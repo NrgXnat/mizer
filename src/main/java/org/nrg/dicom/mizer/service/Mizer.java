@@ -12,7 +12,7 @@ import java.util.Set;
  */
 public interface Mizer extends Comparable<Mizer> {
 
-    DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
+    DicomObjectI anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
 
     boolean understands(DEScript script, Properties anonContext) throws MizerException;
 

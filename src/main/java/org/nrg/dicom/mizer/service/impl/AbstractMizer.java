@@ -2,6 +2,7 @@ package org.nrg.dicom.mizer.service.impl;
 
 import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.VersionString;
@@ -21,7 +22,7 @@ public abstract class AbstractMizer implements Mizer {
     }
 
     @Override
-    public abstract DicomObjectI anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
+    public abstract DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException;
 
     @Override
     public abstract boolean understands(DEScript script, Properties anonContext) throws MizerException;
