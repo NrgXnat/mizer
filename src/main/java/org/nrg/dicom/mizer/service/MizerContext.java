@@ -4,9 +4,10 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * MizerContext encapsulates the additional information Mizers need to anonymize DICOM objects.
+ * MizerContext encapsulates the additional information {@link Mizer Mizers} need to anonymize DICOM objects.
  *
- * It maps an elements name to the object.
+ * Essentially a Map of named Objects.  {@link Mizer} will examine MizerContext and indicate their ability to handle
+ * a particular context via {@link Mizer#understands(MizerContext)}.
  *
  */
 public interface MizerContext {

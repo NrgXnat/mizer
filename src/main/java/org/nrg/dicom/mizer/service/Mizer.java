@@ -1,78 +1,102 @@
 package org.nrg.dicom.mizer.service;
 
-import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 
 import java.util.List;
-import java.util.Properties;
 import java.util.Set;
 
 /**
- * Created by davidmaffitt on 4/7/17.
+ * Mizer Interface models the  Mizer Service Handlers.
+ *
+ *  {@link MizerService} finds a suitable Mizer to handle anonymization in a given {@link MizerContext}
  */
 public interface Mizer extends Comparable<Mizer> {
 
+    /**
+     * Anonymize the specified DICOM object in the given context.
+     *
+     * @param dobj {@link DicomObjectI}  the DICOM object to be transformed in-place.
+     * @param context {@link MizerContext} the context to be applied to the transformation.
+     * @return {@link DicomObjectI} the transformed object (same as input).
+     * @throws MizerException if shit hits the fan.
+     */
     DicomObjectI anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
 
-    boolean understands(DEScript script, Properties anonContext) throws MizerException;
-
-    boolean understands(DEScript script) throws MizerException;
+    /**
+     * Return true if this Mizer can successfully process the supplied context.
+     *
+     * Used by {@link MizerService} to find a suitable Mizer to handle this context. The Mizer examines the context
+     * and returns true to tell the {@link MizerService} that this handler is capable of handling the context. If
+     * this Mizer is selected, the {@link MizerService} will call this Mizer's {@link Mizer#anonymize(DicomObjectI, MizerContext)}
+     * method.
+     *
+     * @param context {@link MizerContext} to check for compatibility.
+     * @return true if this Mizer can process this context.
+     * @throws MizerException if shit hits the fan.
+     */
+    boolean understands( MizerContext context) throws MizerException;
 
     /**
-     * Versions strings are of the form max.minor.fix
+     * Return the list of version strings supported by this Mizer.
      *
-     * @return A list of the language versions supported by this mizer implementation.
+     * The {@link MizerContext} presented to this Mizer can include these strings to aid in matching Mizers to
+     * {@link MizerContext}.
+     *
+     * @return the  list of the {@link VersionString version strings} supported by this mizer implementation.
      */
     List<VersionString> getSupportedVersions();
 
     /**
-     * Indicates the latest version supported by this mizer.
+     * Indicates the preferred version supported by this mizer.
+     *
+     * Return the single preferred version supported by this Mizer.  An implementation of {@link MizerService} may use this
+     * to help match Mizer handlers to {@link MizerContext}.
      *
      * @return The latest version supported by this mizer implementation.
      */
     VersionString getMaxSupportedVersion();
 
     /**
-     * Returns a set containing all of the DICOM tags referenced in the list of scripts.
+     * Returns a set containing all of the DICOM tags referenced in the list of contexts.
      *
-     * @param scripts The scripts to evaluate.
+     * @param contexts The list of {@link MizerContext} to evaluate.
      *
-     * @return All of the DICOM tags referenced in the submitted scripts.
+     * @return All of the DICOM tags referenced in the submitted contexts.
      *
-     * @throws MizerException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted contexts.
      */
-    Set<Integer> getScriptTags(final List<DEScript> scripts) throws MizerException;
+    Set<Integer> getScriptTags(final List<MizerContext> contexts) throws MizerException;
 
     /**
-     * Returns a set containing all of the DICOM tags referenced in the submitted script.
+     * Returns a set containing all of the DICOM tags referenced in the submitted context.
      *
-     * @param script The script to evaluate.
+     * @param context The {@link MizerContext} to evaluate.
      *
-     * @return All of the DICOM tags referenced in the submitted script.
+     * @return All of the DICOM tags referenced in the submitted contexts.
      *
-     * @throws MizerException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted contexts.
      */
-    Set<Integer> getScriptTags(final DEScript script) throws MizerException;
+    Set<Integer> getScriptTags(final MizerContext context) throws MizerException;
 
     /**
-     * Returns a set containing all of the variables referenced in the submitted scripts.
+     * Returns a set containing all of the variables referenced in the submitted contexts.
      *
-     * @param scripts The script to evaluate.
+     * @param contexts The {@link MizerContext} to evaluate.
      *
-     * @return All of the variables referenced in the submitted scripts.
+     * @return All of the variables referenced in the submitted contexts.
      *
-     * @throws MizerException When an error occurs evaluating the submitted scripts.
+     * @throws MizerException When an error occurs evaluating the submitted contexts.
      */
-    Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException;
+    Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException;
 
     /**
-     * Returns a set containing all of the variables referenced in the submitted script.
+     * Returns a set containing all of the variables referenced in the submitted contexts.
      *
-     * @param script The script to evaluate.
+     * @param context The {@link MizerContext} to evaluate.
      *
-     * @return All of the variables referenced in the submitted script.
+     * @return All of the variables referenced in the submitted contexts.
      *
-     * @throws MizerException When an error occurs evaluating the submitted script.
+     * @throws MizerException When an error occurs evaluating the submitted contexts.
      */
-    Set<String> getReferencedVariables(final DEScript script) throws MizerException;
+    Set<String> getReferencedVariables(final MizerContext context) throws MizerException;
 }

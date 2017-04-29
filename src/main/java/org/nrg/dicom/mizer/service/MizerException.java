@@ -1,7 +1,7 @@
 package org.nrg.dicom.mizer.service;
 
 /**
- * Created by davidmaffitt on 4/6/17.
+ * The Exception class used by the {@link MizerService}
  */
 public class MizerException extends Exception {
 

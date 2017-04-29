@@ -4,7 +4,8 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Created by davidmaffitt on 4/10/17.
+ * Spring configuration file for the {@link MizerService}. In this implementation, {@link MizerService} is a Spring Service
+ * and {@link Mizer Mizers} are Spring Components that are automatically discovered and injected into the the Service.
  */
 @Configuration
 @ComponentScan

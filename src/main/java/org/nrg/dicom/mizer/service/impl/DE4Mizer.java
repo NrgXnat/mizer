@@ -7,11 +7,14 @@ import org.nrg.dcm.edit.AttributeException;
 import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.ScriptEvaluationException;
 import org.nrg.dcm.edit.Variable;
+import org.nrg.dicom.dicomedit.AnonException;
 import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
+import org.python.bouncycastle.jcajce.provider.symmetric.DES;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -39,10 +42,10 @@ public class DE4Mizer extends AbstractMizer {
     @Override
     public DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException {
         if( ! (anonContext instanceof MizerContextWithScript)) {
-            throw new MizerException("DE6Mizer requires a DEScript in the anonContext.");
+            throw new MizerException("Anonymization failed: DE4Mizer requires a script in the anonContext.");
         }
-        DEScript script = ((MizerContextWithScript) anonContext).getScript();
-        try (InputStream is = script.getInputStream()) {
+        MizerContextWithScript sctx = (MizerContextWithScript) anonContext;
+        try (InputStream is = sctx.getScriptInputStream()) {
             DicomObjectI result = null;
 
             ScriptApplicator sa = new ScriptApplicator(is);
@@ -68,22 +71,26 @@ public class DE4Mizer extends AbstractMizer {
         }
     }
 
-    // TODO ignoring anonContext
+    /**
+     * True if scriptVersion is null, "", or matches specified version String.
+     *
+     * @param context {@link MizerContext} being tested
+     * @return true if context is recognized.
+     * @throws MizerException if shit hits the fan.
+     */
     @Override
-    public boolean understands(DEScript deScript, Properties anonContext) throws MizerException {
-        return understands( deScript);
-    }
-
-    @Override
-    public boolean understands( DEScript script) throws MizerException {
-        String scriptVersion = script.getVersionString();
-        if( scriptVersion == null || "".equals(scriptVersion)) {
-            return true;
-        }
-        else {
-            for( VersionString supportedVersion: supportedVersions) {
-                if( supportedVersion.matches( scriptVersion)) {
-                    return true;
+    public boolean understands( MizerContext context) throws MizerException {
+        if( context instanceof MizerContextWithScript) {
+            MizerContextWithScript sctx = (MizerContextWithScript) context;
+            String scriptVersion = DEScript.parseVersionString( sctx.getScript());
+            if( scriptVersion == null || "".equals(scriptVersion)) {
+                return true;
+            }
+            else {
+                for( VersionString supportedVersion: supportedVersions) {
+                    if( supportedVersion.matches( scriptVersion)) {
+                        return true;
+                    }
                 }
             }
         }
@@ -94,10 +101,10 @@ public class DE4Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final List<DEScript> scripts) {
+    public Set<Integer> getScriptTags(final List<MizerContext> contexts) {
         return new HashSet<Integer>() {{
-            for (final DEScript script : scripts) {
-                addAll(getScriptTags(script));
+            for (final MizerContext context : contexts) {
+                addAll(getScriptTags(context));
             }
         }};
     }
@@ -106,22 +113,28 @@ public class DE4Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final DEScript script) {
-        try (final InputStream input = script.getInputStream()) {
-            final ScriptApplicator applicator = new ScriptApplicator(input);
-            return Sets.newHashSet(Collections2.transform(applicator.getScriptTags(), new Function<Long, Integer>() {
-                @Nullable
-                @Override
-                public Integer apply(@Nullable final Long input) {
-                    return input != null ? input.intValue() : null;
-                }
-            }));
-        } catch (UnsupportedEncodingException e) {
-            _log.info("Unsupported encoded exception, seriously?", e);
-        } catch (IOException e) {
-            _log.info("An error occurred reading or creating the submitted script object", e);
-        } catch (ScriptEvaluationException e) {
-            _log.info("There was an error in the submitted script", e);
+    public Set<Integer> getScriptTags(final MizerContext context) {
+        if( context instanceof MizerContextWithScript) {
+            MizerContextWithScript sctx = (MizerContextWithScript) context;
+
+            try (InputStream is = sctx.getScriptInputStream()) {
+                DicomObjectI result = null;
+
+                ScriptApplicator sa = new ScriptApplicator(is);
+
+                SortedSet<Long> variables = sa.getScriptTags();
+                return Sets.newHashSet(Collections2.transform(sa.getScriptTags(), new Function<Long, Integer>() {
+                    @Nullable
+                    @Override
+                    public Integer apply(@Nullable final Long input) {
+                        return input != null ? input.intValue() : null;
+                    }
+                }));
+            } catch (IOException e) {
+                _log.info("An error occurred reading or creating the submitted script object", e);
+            } catch (ScriptEvaluationException e) {
+                _log.info("There was an error in the submitted script", e);
+            }
         }
         return Collections.emptySet();
     }
@@ -130,10 +143,10 @@ public class DE4Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException {
+    public Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException {
         return new HashSet<String>() {{
-            for (final DEScript script : scripts) {
-                addAll(getReferencedVariables(script));
+            for (final MizerContext context : contexts) {
+                addAll(getReferencedVariables(context));
             }
         }};
     }
@@ -142,17 +155,19 @@ public class DE4Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final DEScript script) throws MizerException {
-        try (final InputStream input = script.getInputStream()) {
-            final ScriptApplicator applicator = new ScriptApplicator(input);
-            final Map<String, Variable> variables = applicator.getVariables();
-            return variables.keySet();
-        } catch (UnsupportedEncodingException e) {
-            _log.info("Unsupported encoded exception, seriously?", e);
-        } catch (IOException e) {
-            _log.info("An error occurred reading or creating the submitted script object", e);
-        } catch (ScriptEvaluationException e) {
-            _log.info("There was an error in the submitted script", e);
+    public Set<String> getReferencedVariables(final MizerContext context) throws MizerException {
+        if( context instanceof MizerContextWithScript) {
+            MizerContextWithScript sctx = (MizerContextWithScript) context;
+
+            try (InputStream is = sctx.getScriptInputStream()) {
+                ScriptApplicator sa = new ScriptApplicator(is);
+                final Map<String, Variable> variables = sa.getVariables();
+                return variables.keySet();
+            } catch (IOException e) {
+                _log.info("An error occurred reading or creating the submitted script object", e);
+            } catch (ScriptEvaluationException e) {
+                _log.info("There was an error in the submitted script", e);
+            }
         }
         return Collections.emptySet();
     }
