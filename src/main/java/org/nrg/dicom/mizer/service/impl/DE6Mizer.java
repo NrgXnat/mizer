@@ -2,12 +2,15 @@ package org.nrg.dicom.mizer.service.impl;
 
 import com.google.common.collect.Sets;
 import org.dcm4che2.data.Tag;
+import org.nrg.dicom.dicomedit.AnonException;
 import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.ScriptApplicator;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
@@ -22,6 +25,7 @@ import java.util.*;
 public class DE6Mizer extends AbstractMizer {
 
     private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("6.0"));
+    private final Logger logger = LoggerFactory.getLogger(DEScript.class);
 
     public DE6Mizer() {
         super(supportedVersions);
@@ -32,7 +36,13 @@ public class DE6Mizer extends AbstractMizer {
         if( ! (anonContext instanceof MizerContextWithScript)) {
             throw new MizerException("DE6Mizer requires a DEScript in the anonContext.");
         }
-        DEScript script = ((MizerContextWithScript) anonContext).getScript();
+        List<String> statements = ((MizerContextWithScript) anonContext).getScript();
+        DEScript script = null;
+        try {
+            script = new DEScript( statements);
+        } catch (AnonException e) {
+            throw new MizerException(e);
+        }
         try (InputStream is = script.getInputStream()) {
             DicomObjectI result = null;
 
@@ -56,23 +66,16 @@ public class DE6Mizer extends AbstractMizer {
         }
     }
 
-    /**
-     * TODO ignoring anonContext.
-     *
-     * {@inheritDoc}
-     */
     @Override
-    public boolean understands(DEScript script, Properties anonContext) throws MizerException {
-        return understands( script);
-    }
-
-    @Override
-    public boolean understands( DEScript script) throws MizerException {
-        String scriptVersion = script.getVersionString();
-        if( scriptVersion != null) {
-            for( VersionString supportedVersion: supportedVersions) {
-                if( supportedVersion.matches( scriptVersion)) {
-                    return true;
+    public boolean understands( MizerContext context) throws MizerException {
+        if( context instanceof MizerContextWithScript) {
+            MizerContextWithScript sctx = (MizerContextWithScript) context;
+            String scriptVersion = DEScript.parseVersionString( sctx.getScript());
+            if( scriptVersion != null) {
+                for( VersionString supportedVersion: supportedVersions) {
+                    if( supportedVersion.matches( scriptVersion)) {
+                        return true;
+                    }
                 }
             }
         }
@@ -83,10 +86,10 @@ public class DE6Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final List<DEScript> scripts) {
+    public Set<Integer> getScriptTags(final List<MizerContext> contexts) {
         return new HashSet<Integer>() {{
-            for (final DEScript script : scripts) {
-                addAll(getScriptTags(script));
+            for (final MizerContext context : contexts) {
+                addAll(getScriptTags(context));
             }
         }};
     }
@@ -95,18 +98,30 @@ public class DE6Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final DEScript script) {
-        return script.getReferencedTags();
+    public Set<Integer> getScriptTags(final MizerContext context) {
+        Set<Integer> tags = new HashSet<>();
+        if( context instanceof MizerContextWithScript) {
+            MizerContextWithScript sctx = (MizerContextWithScript) context;
+            DEScript script = null;
+            try {
+                script = new DEScript(sctx.getScript());
+                tags.addAll( script.getReferencedTags());
+            }
+            catch( AnonException e) {
+                logger.warn("Error looking for referenced tags in script: "+ script);
+            }
+        }
+        return tags;
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException {
+    public Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException {
         return new HashSet<String>() {{
-            for (final DEScript script : scripts) {
-                addAll(getReferencedVariables(script));
+            for (final MizerContext context : contexts) {
+                addAll(getReferencedVariables(context));
             }
         }};
     }
@@ -115,7 +130,19 @@ public class DE6Mizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final DEScript script) throws MizerException {
-        return script.getVariableNames();
+    public Set<String> getReferencedVariables(final MizerContext context) throws MizerException {
+        Set<String> variables = new HashSet<>();
+        if( context instanceof MizerContextWithScript) {
+            MizerContextWithScript sctx = (MizerContextWithScript) context;
+            DEScript script = null;
+            try {
+                script = new DEScript(sctx.getScript());
+                variables.addAll( script.getVariableNames());
+            }
+            catch( AnonException e) {
+                logger.warn("Error looking for referenced variables in script: "+ script);
+            }
+        }
+        return variables;
     }
 }

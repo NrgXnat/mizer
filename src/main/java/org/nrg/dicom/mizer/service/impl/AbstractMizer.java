@@ -10,7 +10,9 @@ import org.nrg.dicom.mizer.service.VersionString;
 import java.util.*;
 
 /**
- * Base Mizer.
+ * Base Mizer implementation.
+ *
+ * Provides an implementation of versioning.
  *
  */
 public abstract class AbstractMizer implements Mizer {
@@ -25,10 +27,7 @@ public abstract class AbstractMizer implements Mizer {
     public abstract DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException;
 
     @Override
-    public abstract boolean understands(DEScript script, Properties anonContext) throws MizerException;
-
-    @Override
-    public abstract boolean understands( DEScript script) throws MizerException;
+    public abstract boolean understands( MizerContext context) throws MizerException;
 
     @Override
     public List<VersionString> getSupportedVersions() {

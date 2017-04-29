@@ -28,12 +28,7 @@ public class TestMizer extends AbstractMizer {
     }
 
     @Override
-    public boolean understands(DEScript script, Properties anonContext) throws MizerException {
-        return true;
-    }
-
-    @Override
-    public boolean understands( DEScript script) throws MizerException {
+    public boolean understands( MizerContext context) throws MizerException {
         return true;
     }
 
@@ -41,10 +36,10 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final List<DEScript> scripts) {
+    public Set<Integer> getScriptTags(final List<MizerContext> contexts) {
         return new HashSet<Integer>() {{
-            for (final DEScript script : scripts) {
-                addAll(getScriptTags(script));
+            for (final MizerContext context : contexts) {
+                addAll(getScriptTags(context));
             }
         }};
     }
@@ -53,8 +48,7 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final DEScript script) {
-        // TODO: Critical implementation for upload assistant.
+    public Set<Integer> getScriptTags(final MizerContext context) {
         return Collections.singleton(Tag.PixelData - 1);
     }
 
@@ -62,10 +56,10 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException {
+    public Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException {
         return new HashSet<String>() {{
-            for (final DEScript script : scripts) {
-                addAll(getReferencedVariables(script));
+            for (final MizerContext context : contexts) {
+                addAll(getReferencedVariables(context));
             }
         }};
     }
@@ -74,8 +68,7 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final DEScript script) throws MizerException {
-        // TODO: Critical implementation for upload assistant.
+    public Set<String> getReferencedVariables(final MizerContext context) throws MizerException {
         return Sets.newHashSet("project", "subject", "session");
     }
 }

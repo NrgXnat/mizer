@@ -1,6 +1,5 @@
 package org.nrg.dicom.mizer.service;
 
-import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 
 import java.io.File;
@@ -11,12 +10,34 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * Created by davidmaffitt on 4/7/17.
+ * The Mizer Service interface (Mizer as in anonyMIZER).
+ *
+ * At your service for all things anonymized.
+ *
+ * Implementations of MizerService manage multiple instances of {@link Mizer}, which are the service handlers. The
+ * MizerService chooses a particular handler based on the {@link MizerContext} supplied with the request.
+ *
  */
 public interface MizerService {
 
+    /**
+     * Anonymize the DICOM object in-place in the given context.
+     *
+     * @param dobj {@link DicomObjectI} the DICOM object being anonyimized.
+     * @param context {@link MizerContext} supplies additional context to the {@link Mizer}
+     * @throws MizerException when shit hits the fan.
+     */
+    void anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
+
     void anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
     void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws MizerException;
+    // leak dcm4che2
+    void anonymize(org.dcm4che2.data.DicomObject dicomFile,
+                   String project,
+                   String subject,
+                   String session,
+                   String script) throws MizerException;
+
 
     /**
      * Anonymize the dicom file by applying the given edit script.
@@ -69,7 +90,7 @@ public interface MizerService {
                    String session,
                    boolean record,
                    long scriptId,
-                   DEScript script) throws MizerException;
+                   List<String> script) throws MizerException;
 
     void anonymize(File dicomFile,
                    String project,
@@ -81,14 +102,7 @@ public interface MizerService {
                    String project,
                    String subject,
                    String session,
-                   DEScript script) throws MizerException;
-
-    // leak dcm4che2
-    void anonymize(org.dcm4che2.data.DicomObject dicomFile,
-                   String project,
-                   String subject,
-                   String session,
-                   String script) throws MizerException;
+                   List<String> script) throws MizerException;
 
     List<Mizer> getMizers();
 
@@ -97,50 +111,50 @@ public interface MizerService {
      * the appropriate {@link Mizer mizer implementation} to call for each script and delegates the evaluation and
      * extraction to that mizer's {@link Mizer#getScriptTags(List)} method.
      *
-     * @param scripts The scripts to evaluate.
+     * @param contexts The scripts to evaluate.
      *
      * @return All of the DICOM tags referenced in the submitted scripts.
      *
      * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<Integer> getScriptTags(final List<DEScript> scripts) throws MizerException;
+    Set<Integer> getScriptTags(final List<MizerContext> contexts) throws MizerException;
 
     /**
      * Returns a set containing all of the DICOM tags referenced in the submitted script.  The mizer service determines
      * the appropriate {@link Mizer mizer implementation} to call for the script and delegates the evaluation and
-     * extraction to that mizer's {@link Mizer#getScriptTags(DEScript)} method.
+     * extraction to that mizer's {@link Mizer#getScriptTags(MizerContext)} method.
      *
-     * @param script The script to evaluate.
+     * @param context The script to evaluate.
      *
      * @return All of the DICOM tags referenced in the submitted script.
      *
      * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<Integer> getScriptTags(final DEScript script) throws MizerException;
+    Set<Integer> getScriptTags(final MizerContext context) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted scripts.  The mizer service determines
      * the appropriate {@link Mizer mizer implementation} to call for each script and delegates the evaluation and
      * extraction to that mizer's {@link Mizer#getReferencedVariables(List)} method.
      *
-     * @param scripts The scripts to evaluate.
+     * @param contexts The scripts to evaluate.
      *
      * @return All of the variables referenced in the submitted scripts.
      *
      * @throws MizerException When an error occurs evaluating the submitted scripts.
      */
-    Set<String> getReferencedVariables(final List<DEScript> scripts) throws MizerException;
+    Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted script. The mizer service determines
      * the appropriate {@link Mizer mizer implementation} to call for the script and delegates the evaluation and
-     * extraction to that mizer's {@link Mizer#getScriptTags(DEScript)} method.
+     * extraction to that mizer's {@link Mizer#getScriptTags(MizerContext)} method.
      *
-     * @param script The script to evaluate.
+     * @param context The script to evaluate.
      *
      * @return All of the variables referenced in the submitted script.
      *
      * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<String> getReferencedVariables(final DEScript script) throws MizerException;
+    Set<String> getReferencedVariables(final MizerContext context) throws MizerException;
 }
