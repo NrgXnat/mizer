@@ -1,6 +1,5 @@
 package org.nrg.dicom.mizer.service.impl;
 
-import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;

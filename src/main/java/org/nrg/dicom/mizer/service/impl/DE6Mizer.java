@@ -1,9 +1,7 @@
 package org.nrg.dicom.mizer.service.impl;
 
-import com.google.common.collect.Sets;
-import org.dcm4che2.data.Tag;
 import org.nrg.dicom.dicomedit.AnonException;
-import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.dicomedit.DE6Script;
 import org.nrg.dicom.dicomedit.ScriptApplicator;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.MizerContext;
@@ -25,7 +23,7 @@ import java.util.*;
 public class DE6Mizer extends AbstractMizer {
 
     private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("6.0"));
-    private final Logger logger = LoggerFactory.getLogger(DEScript.class);
+    private final Logger logger = LoggerFactory.getLogger(DE6Script.class);
 
     public DE6Mizer() {
         super(supportedVersions);
@@ -37,9 +35,9 @@ public class DE6Mizer extends AbstractMizer {
             throw new MizerException("DE6Mizer requires a DEScript in the anonContext.");
         }
         List<String> statements = ((MizerContextWithScript) anonContext).getScript();
-        DEScript script = null;
+        DE6Script script = null;
         try {
-            script = new DEScript( statements);
+            script = new DE6Script( statements);
         } catch (AnonException e) {
             throw new MizerException(e);
         }
@@ -70,7 +68,7 @@ public class DE6Mizer extends AbstractMizer {
     public boolean understands( MizerContext context) throws MizerException {
         if( context instanceof MizerContextWithScript) {
             MizerContextWithScript sctx = (MizerContextWithScript) context;
-            String scriptVersion = DEScript.parseVersionString( sctx.getScript());
+            String scriptVersion = DE6Script.parseVersionString( sctx.getScript());
             if( scriptVersion != null) {
                 for( VersionString supportedVersion: supportedVersions) {
                     if( supportedVersion.matches( scriptVersion)) {
@@ -102,9 +100,9 @@ public class DE6Mizer extends AbstractMizer {
         Set<Integer> tags = new HashSet<>();
         if( context instanceof MizerContextWithScript) {
             MizerContextWithScript sctx = (MizerContextWithScript) context;
-            DEScript script = null;
+            DE6Script script = null;
             try {
-                script = new DEScript(sctx.getScript());
+                script = new DE6Script(sctx.getScript());
                 tags.addAll( script.getReferencedTags());
             }
             catch( AnonException e) {
@@ -134,9 +132,9 @@ public class DE6Mizer extends AbstractMizer {
         Set<String> variables = new HashSet<>();
         if( context instanceof MizerContextWithScript) {
             MizerContextWithScript sctx = (MizerContextWithScript) context;
-            DEScript script = null;
+            DE6Script script = null;
             try {
-                script = new DEScript(sctx.getScript());
+                script = new DE6Script(sctx.getScript());
                 variables.addAll( script.getVariableNames());
             }
             catch( AnonException e) {
