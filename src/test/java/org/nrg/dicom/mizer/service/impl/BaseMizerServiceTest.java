@@ -7,6 +7,7 @@ import org.junit.runner.RunWith;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
+import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.mizer.service.MizerServiceConfig;
 import org.nrg.test.workers.resources.ResourceManager;
@@ -16,7 +17,10 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
 import java.io.*;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 
 import static org.junit.Assert.*;
 
@@ -104,6 +108,68 @@ public class BaseMizerServiceTest {
         }
         catch( Exception e) {
             fail("Unexpected exception " + e);
+        }
+    }
+
+
+    @Test
+    public void multiContextAnonTestHappyPath() {
+        try {
+            MizerContextWithScript siteContext = new MizerContextWithScript();
+            siteContext.setScript("(0010,0030) := \"DE4 site script\"\n");
+            MizerContextWithScript projectContext = new MizerContextWithScript();
+            projectContext.setScript("version \"6.0\"\n(0010,0040) := \"DE6 project script\"\n");
+
+            File anonTestFile = new File( "/tmp/anonTestFile");
+            FileUtils.copyFile(TEST_FILE, anonTestFile);
+
+            DicomObjectI pre_dobj = DicomObjectFactory.newInstance( anonTestFile);
+            assertTrue( "19751231".equals(pre_dobj.getString( 0x00100030)));
+            assertTrue( "F".equals(pre_dobj.getString( 0x00100040)));
+
+            service.anonymize(anonTestFile, new ArrayList<MizerContext>(Arrays.asList( siteContext, projectContext)));
+
+            DicomObjectI post_dobj = DicomObjectFactory.newInstance( anonTestFile);
+            assertTrue( "DE4 site script".equals(post_dobj.getString( 0x00100030)));
+            assertTrue( "DE6 project script".equals(post_dobj.getString( 0x00100040)));
+
+        }
+        catch( Exception e) {
+            fail("Unexpected exception " + e);
+        }
+    }
+
+    @Test
+    @Ignore
+    public void rollbackOn2ndStepErrorTest() {
+        File anonTestFile = new File( "/tmp/anonTestFile");
+        DicomObjectI post_dobj;
+        try {
+            MizerContextWithScript siteContext = new MizerContextWithScript();
+            siteContext.setScript("(0010,0030) := \"DE4 site script\"\n");
+            MizerContextWithScript projectContext = new MizerContextWithScript();
+            //syntax error to induce anon error
+            projectContext.setScript("version \"6.0\"\n(0010,00gg) := \"DE6 project script\"\n");
+
+            FileUtils.copyFile(TEST_FILE, anonTestFile);
+
+            DicomObjectI pre_dobj = DicomObjectFactory.newInstance( anonTestFile);
+            assertTrue( "19751231".equals(pre_dobj.getString( 0x00100030)));
+            assertTrue( "F".equals(pre_dobj.getString( 0x00100040)));
+
+            service.anonymize(anonTestFile, new ArrayList<MizerContext>(Arrays.asList( siteContext, projectContext)));
+
+            fail("servicce.anonymize should have thrown an error.");
+        }
+        catch( Exception e) {
+            try {
+                post_dobj = DicomObjectFactory.newInstance(anonTestFile);
+                assertTrue( "19751231".equals(post_dobj.getString( 0x00100030)));
+                assertTrue( "F".equals(post_dobj.getString( 0x00100040)));
+            }
+            catch( IOException ioe) {
+                fail("Unexpected excpetion: " + ioe);
+            }
         }
     }
 
