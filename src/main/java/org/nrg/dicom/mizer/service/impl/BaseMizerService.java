@@ -203,6 +203,13 @@ public class BaseMizerService implements MizerService {
         anonymize( dicomFile, project, subject, session, false, 0l, script);
     }
 
+    @Override
+    public void anonymize(File dicomFile, List<MizerContext> contexts) throws MizerException {
+        for( MizerContext context: contexts) {
+            anonymize(dicomFile, false, 0l, context);
+        }
+    }
+
     /**
      * Find the first mizer that understands the anonymization context or throw error if none found.
      *

@@ -105,8 +105,7 @@ public interface MizerService {
                    List<String> script) throws MizerException;
 
     void anonymize(File dicomFile,
-                   Properties context,
-                   List<DEScript> scripts) throws MizerException;
+                   List<MizerContext> scripts) throws MizerException;
 
     List<Mizer> getMizers();
 
