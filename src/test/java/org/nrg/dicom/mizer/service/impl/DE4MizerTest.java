@@ -3,8 +3,6 @@ package org.nrg.dicom.mizer.service.impl;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExpectedException;
-import org.nrg.dicom.dicomedit.AnonException;
-import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject;
 import org.nrg.dicom.mizer.service.MizerException;
@@ -12,7 +10,6 @@ import org.nrg.test.workers.resources.ResourceManager;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Properties;
 import java.util.Set;
 
 import static org.junit.Assert.*;

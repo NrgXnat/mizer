@@ -7,14 +7,11 @@ import org.nrg.dcm.edit.AttributeException;
 import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.ScriptEvaluationException;
 import org.nrg.dcm.edit.Variable;
-import org.nrg.dicom.dicomedit.AnonException;
-import org.nrg.dicom.dicomedit.DEScript;
+import org.nrg.dicom.dicomedit.DE6Script;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
-import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
-import org.python.bouncycastle.jcajce.provider.symmetric.DES;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -22,7 +19,6 @@ import org.springframework.stereotype.Component;
 import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UnsupportedEncodingException;
 import java.text.MessageFormat;
 import java.util.*;
 
@@ -82,7 +78,7 @@ public class DE4Mizer extends AbstractMizer {
     public boolean understands( MizerContext context) throws MizerException {
         if( context instanceof MizerContextWithScript) {
             MizerContextWithScript sctx = (MizerContextWithScript) context;
-            String scriptVersion = DEScript.parseVersionString( sctx.getScript());
+            String scriptVersion = DE6Script.parseVersionString( sctx.getScript());
             if( scriptVersion == null || "".equals(scriptVersion)) {
                 return true;
             }

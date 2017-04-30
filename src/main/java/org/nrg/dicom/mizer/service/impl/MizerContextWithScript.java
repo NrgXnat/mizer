@@ -1,7 +1,6 @@
 package org.nrg.dicom.mizer.service.impl;
 
 
-import org.nrg.dicom.dicomedit.DEScript;
 import org.nrg.dicom.mizer.service.MizerException;
 
 import java.io.*;
