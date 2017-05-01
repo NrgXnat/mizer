@@ -1,8 +1,8 @@
 package org.nrg.dicom.mizer.service.impl;
 
-import org.apache.commons.collections.map.HashedMap;
 import org.nrg.dicom.mizer.service.MizerContext;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
@@ -14,7 +14,7 @@ public class MizerContextBase implements MizerContext {
     private Map<String, Object> context;
 
     public MizerContextBase() {
-        this.context = new HashedMap();
+        this.context = new HashMap<>();
     }
 
     /**

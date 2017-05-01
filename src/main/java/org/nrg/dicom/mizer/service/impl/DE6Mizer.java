@@ -22,7 +22,7 @@ import java.util.*;
 @Component
 public class DE6Mizer extends AbstractMizer {
 
-    private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("6.0"));
+    private static final List<VersionString> supportedVersions = Arrays.asList(new VersionString("6.0"), new VersionString("6.1"));
     private final Logger logger = LoggerFactory.getLogger(DE6Script.class);
 
     public DE6Mizer() {

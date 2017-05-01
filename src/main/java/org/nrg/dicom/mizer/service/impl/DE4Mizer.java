@@ -44,7 +44,7 @@ public class DE4Mizer extends AbstractMizer {
         try (InputStream is = sctx.getScriptInputStream()) {
             DicomObjectI result = null;
 
-            ScriptApplicator sa = new ScriptApplicator(is);
+            ScriptApplicator sa = new ScriptApplicator(is, anonContext.getElements());
 
             Map<String, Variable> variables = sa.getVariables();
 
@@ -116,7 +116,7 @@ public class DE4Mizer extends AbstractMizer {
             try (InputStream is = sctx.getScriptInputStream()) {
                 DicomObjectI result = null;
 
-                ScriptApplicator sa = new ScriptApplicator(is);
+                ScriptApplicator sa = new ScriptApplicator(is, context.getElements());
 
                 SortedSet<Long> variables = sa.getScriptTags();
                 return Sets.newHashSet(Collections2.transform(sa.getScriptTags(), new Function<Long, Integer>() {

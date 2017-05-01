@@ -94,6 +94,13 @@ public class BaseMizerService implements MizerService {
     }
 
     @Override
+    public void anonymize(DicomObjectI dobj, List<MizerContext> contexts) throws MizerException {
+        for (final MizerContext context : contexts) {
+            anonymize(dobj, context);
+        }
+    }
+
+    @Override
     public void anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException {
         MizerContext context = new MizerContextBase();
         context.add( anonContext);

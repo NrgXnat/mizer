@@ -28,6 +28,7 @@ public interface MizerService {
      * @throws MizerException when shit hits the fan.
      */
     void anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
+    void anonymize(DicomObjectI dobj, List<MizerContext> contexts) throws MizerException;
 
     void anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
     void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws MizerException;
