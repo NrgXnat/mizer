@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 import java.io.*;
 import java.text.MessageFormat;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Basic Anonymization Service Provider
@@ -139,8 +141,7 @@ public class BaseMizerService implements MizerService {
      * @param record    Boolean indicating if this edit be recorded in the DICOM header.
      * @param scriptId  Unique identifier of the script in the database. Only necessary if the "record" flag is true.
      * @param context   {@link MizerContext} additional context.
-     * @throws IOException              When an error occurs reading or writing to a file.
-     * @throws IllegalArgumentException When an invalid argument is passed to the anonymizer.
+     * @throws MizerException When an error occurs evaluating the script.
      */
     // The dicom data is read from the given file, but the unchanged pixel data and
     // changed headers are written to a temporary file in the system's temp directory under
@@ -228,8 +229,18 @@ public class BaseMizerService implements MizerService {
                 return m;
             }
         }
-        String msg = "Failed to find matching anon handler.";
-        throw new MizerException( msg);
+        if (context instanceof MizerContextWithScript) {
+            final Matcher matcher = INVALID_VERSION_FORMAT.matcher(((MizerContextWithScript) context).getScriptAsString());
+            if (matcher.find()) {
+                throw new MizerException(String.format(INVALID_VERSION_MESSAGE, matcher.group("expression")));
+            }
+        }
+        throw new MizerException("The Mizer service failed to find a Mizer implementation that knows how to handle your script");
     }
 
+    private static final Pattern INVALID_VERSION_FORMAT = Pattern.compile("^.*(?<expression>version\\s*=\\s*\"[\\d.]+\").*$", Pattern.MULTILINE);
+    private static final String INVALID_VERSION_MESSAGE = "The Mizer service failed to find a Mizer implementation that knows how to handle your"
+                                                          + "script, but also found what appears to be a malformed version declaration. The "
+                                                          + "version declaration should be use the format 'version \"X.Y\"', where X.Y is a valid "
+                                                          + "version such as \"6.1\". The statement in your script is: %s";
 }
