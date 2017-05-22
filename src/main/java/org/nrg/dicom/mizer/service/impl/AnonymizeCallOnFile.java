@@ -9,14 +9,14 @@ import org.dcm4che2.io.DicomCodingException;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
 import org.dcm4che2.io.StopTagInputHandler;
-import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
+import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.transaction.operations.CallOnFile;
 
 import java.io.*;
-import java.util.Properties;
+import java.text.MessageFormat;
 
 /**
  * Apply the given script to the given dicom file on the filesystem.
@@ -42,12 +42,20 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
     final Mizer    mizer;
     final MizerContext mizerContext;
 
-    AnonymizeCallOnFile(final File dicomFile, final boolean record, final Long scriptId, final Mizer mizer, final MizerContext mizerContext) {
+    AnonymizeCallOnFile(final File dicomFile, final boolean record, final Long scriptId, final Mizer mizer, final MizerContext mizerContext) throws MizerException {
         this.dicomFile = dicomFile;
         this.record = record;
-        this.scriptId = scriptId;
         this.mizer = mizer;
         this.mizerContext = mizerContext;
+
+        final long contextScriptId = mizerContext.getScriptId();
+        if (scriptId == 0 && contextScriptId != 0) {
+            this.scriptId = contextScriptId;
+        } else if (scriptId != 0 && contextScriptId != 0 && scriptId != contextScriptId) {
+            throw new MizerException(MessageFormat.format("Multiple values specified for script ID, parameter passed as {0}, script context passed as {1}", scriptId, contextScriptId));
+        } else {
+            this.scriptId = scriptId;
+        }
     }
 
     // The dicom data is read from the given file, but the unchanged pixel data and
@@ -62,27 +70,27 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
              final BufferedInputStream buffer = new BufferedInputStream(file);
              final DicomInputStream dicom = new DicomInputStream(buffer);
              final FileOutputStream output = new FileOutputStream(this.getFile().getAbsolutePath());
-             final DicomOutputStream dos = new DicomOutputStream(output)) {
+             final DicomOutputStream dicomOutput = new DicomOutputStream(output)) {
+
+            dicomOutput.setAutoFinish(false);
 
             final StopTagInputHandler handler = getStopTagInputHandler(0x7FE00010 - 1);
             if (null != handler) {
                 dicom.setHandler(handler);
             }
 
-//            final DicomObject dicomObject = getDicomObject(scriptApplicator, dicom);
-            DicomObject dicomObject = dicom.readDicomObject();
+            final DicomObjectI anonymized = mizer.anonymize(new org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject(dicom.readDicomObject()), mizerContext, scriptId);
+            final DicomObject internal = anonymized.getDcm4che2Object();
 
-            DicomObjectI dobj = mizer.anonymize( new org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject( dicomObject), mizerContext);
-            dos.setAutoFinish(false);
-            final String tsuid = dicomObject.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
-            if (dicomObject.contains(Tag.FileMetaInformationVersion)) {
-                dos.writeFileMetaInformation(dicomObject);
+            final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
+            if (internal.contains(Tag.FileMetaInformationVersion)) {
+                dicomOutput.writeFileMetaInformation(internal);
             } else {
-                final DicomObject fmi = new BasicDicomObject();
-                fmi.initFileMetaInformation(dicomObject.getString(Tag.SOPClassUID), dicomObject.getString(Tag.SOPInstanceUID), tsuid);
-                dos.writeFileMetaInformation(fmi);
+                final DicomObject fileMetaInformation = new BasicDicomObject();
+                fileMetaInformation.initFileMetaInformation(internal.getString(Tag.SOPClassUID), internal.getString(Tag.SOPInstanceUID), tsuid);
+                dicomOutput.writeFileMetaInformation(fileMetaInformation);
             }
-            dos.writeDataset(dicomObject, tsuid);
+            dicomOutput.writeDataset(internal, tsuid);
             buffer.reset();
             ByteStreams.copy(buffer, output);
         } catch (DicomCodingException e) {
@@ -90,19 +98,6 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
         }
         return null;
     }
-
-//    private DicomObject getDicomObject(final ScriptApplicator scriptApplicator, final DicomInputStream dicom) throws Exception {
-//        final DicomObject dicomObject = dicom.readDicomObject();
-//        scriptApplicator.apply(dicomFile, dicomObject);
-//        if (record) {
-//            if (scriptId == null) {
-//                throw new IllegalArgumentException("\"record\" is true, but \"scriptId\" is null.");
-//            } else {
-//                return Anonymize.addRecord(dicomObject, scriptId);
-//            }
-//        }
-//        return dicomObject;
-//    }
 
     private static StopTagInputHandler getStopTagInputHandler(final long stopTag) {
         // Scanning Sequence is the largest internally required tag:
@@ -117,6 +112,5 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
             return new StopTagInputHandler(Tag.ScanningSequence + 1);
         }
     }
-
 }
 

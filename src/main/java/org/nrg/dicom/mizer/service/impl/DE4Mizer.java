@@ -7,7 +7,6 @@ import org.nrg.dcm.edit.AttributeException;
 import org.nrg.dcm.edit.ScriptApplicator;
 import org.nrg.dcm.edit.ScriptEvaluationException;
 import org.nrg.dcm.edit.Variable;
-import org.nrg.dicom.dicomedit.DE6Script;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
@@ -24,73 +23,11 @@ import java.util.*;
 
 /**
  * Handle anonymization with DicomEdit v4 scripts.
- *
  */
 @Component
 public class DE4Mizer extends AbstractMizer {
-    private static final Logger _log = LoggerFactory.getLogger(DE4Mizer.class);
-    private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("4.0"));
-
     public DE4Mizer() {
         super(supportedVersions);
-    }
-
-    @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException {
-        if( ! (anonContext instanceof MizerContextWithScript)) {
-            throw new MizerException("Anonymization failed: DE4Mizer requires a script in the anonContext.");
-        }
-        MizerContextWithScript sctx = (MizerContextWithScript) anonContext;
-        try (InputStream is = sctx.getScriptInputStream()) {
-            DicomObjectI result = null;
-
-            ScriptApplicator sa = new ScriptApplicator(is, anonContext.getElements());
-
-            Map<String, Variable> variables = sa.getVariables();
-
-            for( String varName: variables.keySet()) {
-                Variable var = variables.get( varName);
-                if( var.getInitialValue() == null) {
-                    String value = (String) anonContext.getElement( varName);
-                    if( value == null) {
-                        throw new MizerException(MessageFormat.format("Missing value for script-required variable: {0}", varName));
-                    }
-                    var.setValue( value);
-                }
-            }
-
-            result = new org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject( sa.apply( null, dobj.getDcm4che2Object()));
-
-            return result;
-        } catch ( IOException | ScriptEvaluationException | AttributeException e) {
-            throw new MizerException(e);
-        }
-    }
-
-    /**
-     * True if scriptVersion is null, "", or matches specified version String.
-     *
-     * @param context {@link MizerContext} being tested
-     * @return true if context is recognized.
-     * @throws MizerException if shit hits the fan.
-     */
-    @Override
-    public boolean understands( MizerContext context) throws MizerException {
-        if( context instanceof MizerContextWithScript) {
-            MizerContextWithScript sctx = (MizerContextWithScript) context;
-            String scriptVersion = DE6Script.parseVersionString( sctx.getScript());
-            if( scriptVersion == null || "".equals(scriptVersion)) {
-                return true;
-            }
-            else {
-                for( VersionString supportedVersion: supportedVersions) {
-                    if( supportedVersion.matches( scriptVersion)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
     }
 
     /**
@@ -110,15 +47,11 @@ public class DE4Mizer extends AbstractMizer {
      */
     @Override
     public Set<Integer> getScriptTags(final MizerContext context) {
-        if( context instanceof MizerContextWithScript) {
-            MizerContextWithScript sctx = (MizerContextWithScript) context;
+        if (context instanceof MizerContextWithScript) {
+            final MizerContextWithScript scriptContext = (MizerContextWithScript) context;
 
-            try (InputStream is = sctx.getScriptInputStream()) {
-                DicomObjectI result = null;
-
-                ScriptApplicator sa = new ScriptApplicator(is, context.getElements());
-
-                SortedSet<Long> variables = sa.getScriptTags();
+            try (final InputStream is = scriptContext.getScriptInputStream()) {
+                final ScriptApplicator sa = new ScriptApplicator(is, context.getElements());
                 return Sets.newHashSet(Collections2.transform(sa.getScriptTags(), new Function<Long, Integer>() {
                     @Nullable
                     @Override
@@ -152,13 +85,11 @@ public class DE4Mizer extends AbstractMizer {
      */
     @Override
     public Set<String> getReferencedVariables(final MizerContext context) throws MizerException {
-        if( context instanceof MizerContextWithScript) {
-            MizerContextWithScript sctx = (MizerContextWithScript) context;
+        if (context instanceof MizerContextWithScript) {
+            final MizerContextWithScript scriptContext = (MizerContextWithScript) context;
 
-            try (InputStream is = sctx.getScriptInputStream()) {
-                ScriptApplicator sa = new ScriptApplicator(is);
-                final Map<String, Variable> variables = sa.getVariables();
-                return variables.keySet();
+            try (final InputStream input = scriptContext.getScriptInputStream()) {
+                return new ScriptApplicator(input).getVariables().keySet();
             } catch (IOException e) {
                 _log.info("An error occurred reading or creating the submitted script object", e);
             } catch (ScriptEvaluationException e) {
@@ -167,4 +98,48 @@ public class DE4Mizer extends AbstractMizer {
         }
         return Collections.emptySet();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context, final long scriptId) throws MizerException {
+        try (final InputStream input = context.getScriptInputStream()) {
+            final ScriptApplicator      applicator = new ScriptApplicator(input, context.getElements());
+            final Map<String, Variable> variables  = applicator.getVariables();
+
+            for (final String name : variables.keySet()) {
+                final Variable variable = variables.get(name);
+                if (variable.getInitialValue() == null) {
+                    final String value = (String) context.getElement(name);
+                    if (value == null) {
+                        throw new MizerException(MessageFormat.format("Missing value for script-required variable: {0}", name));
+                    }
+                    variable.setValue(value);
+                }
+            }
+
+            applicator.apply(null, dicomObject.getDcm4che2Object());
+        } catch (IOException | ScriptEvaluationException | AttributeException e) {
+            throw new MizerException(e);
+        }
+    }
+
+    @Override
+    protected String getMeaning() {
+        return "XNAT DicomEdit 4 Script";
+    }
+
+    @Override
+    protected String getSchemeDesignator() {
+        return "XNAT";
+    }
+
+    @Override
+    protected String getSchemeVersion() {
+        return "1.0";
+    }
+
+    private static final Logger              _log              = LoggerFactory.getLogger(DE4Mizer.class);
+    private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("4.0"));
 }

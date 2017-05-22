@@ -32,13 +32,22 @@ public interface MizerService {
 
     void anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
     void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws MizerException;
+
+    /**
+     * Called from FileSystemSessionDataModifier
+     * @param dicomFile
+     * @param project
+     * @param subject
+     * @param session
+     * @param script
+     * @throws MizerException
+     */
     // leak dcm4che2
     void anonymize(org.dcm4che2.data.DicomObject dicomFile,
                    String project,
                    String subject,
                    String session,
                    String script) throws MizerException;
-
 
     /**
      * Anonymize the dicom file by applying the given edit script.

@@ -1,6 +1,8 @@
 package org.nrg.dicom.mizer.service;
 
 
+import javax.annotation.Nonnull;
+
 /**
  * Model version string of format major.minor.fix, e.g. 6.0.1.
  *
@@ -53,6 +55,11 @@ public class VersionString implements Comparable<VersionString> {
     }
 
     @Override
+    public String toString() {
+        return fix == 0 ? major + "." + minor : major + "." + minor + "." + fix;
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
@@ -73,7 +80,7 @@ public class VersionString implements Comparable<VersionString> {
     }
 
     @Override
-    public int compareTo( VersionString that) {
+    public int compareTo(@Nonnull VersionString that) {
         final int BEFORE = -1;
         final int EQUAL = 0;
         final int AFTER = 1;

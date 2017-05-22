@@ -1,14 +1,14 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import org.dcm4che2.data.DicomElement;
+import org.dcm4che2.data.Tag;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExpectedException;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject;
 import org.nrg.dicom.mizer.service.MizerException;
-import org.nrg.test.workers.resources.ResourceManager;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.Properties;
 import java.util.Set;
@@ -18,13 +18,8 @@ import static org.junit.Assert.*;
 /**
  * Created by davidmaffitt on 4/13/17.
  */
-public class DE6MizerTest {
-    private static final String S_USE_VAR = "(0008,103e) := studyDescription\nstudyDescription := project\n";
-
-    private static final String S_INIT_VAR = "studyDescription := \"var init\"\n";
-
-    private final File TEST_FILE = ResourceManager.getInstance().getTestResourceFile("dicom/1.MR.head_DHead.4.1.20061214.091206.156000.1632817982.dcm");
-
+@SuppressWarnings("Duplicates")
+public class DE6MizerTest extends BaseMizerTest {
     @Rule
     public ExpectedException thrown = ExpectedException.none();
 
@@ -77,6 +72,34 @@ public class DE6MizerTest {
     }
 
     @Test
+    public void mizer6UpdatesDeidentificationMethodCodeSequence() {
+        try {
+            final DicomObjectI dicomObject = new DicomObject(TEST_FILE);
+            final MizerContextWithScript context = new MizerContextWithScript();
+
+            context.setElement("project", PROJECT);
+            context.setElement("subject", SUBJECT);
+            context.setElement("session", SESSION);
+            context.setScript(SET_STD_ATTRS_DE4);
+
+            final DE4Mizer mizer = new DE4Mizer();
+            assertTrue(mizer.understands(context));
+
+            final DicomObjectI                  result        = mizer.anonymize(dicomObject, context, 1L);
+            final org.dcm4che2.data.DicomObject dcm4cheObject = result.getDcm4che2Object();
+            final DicomElement sequence                       = dcm4cheObject.get(Tag.DeidentificationMethodCodeSequence);
+
+            assertEquals(PROJECT, dicomObject.getString(TAG_PROJECT));
+            assertEquals(SUBJECT, dicomObject.getString(TAG_SUBJECT));
+            assertEquals(SESSION, dicomObject.getString(TAG_SESSION));
+        } catch ( IOException e) {
+            fail( "Test setup failed: " + e);
+        } catch ( MizerException ae) {
+            fail( "Unexpected exception: " + ae);
+        }
+    }
+
+    @Test
     public void understandsV6script() {
         DE6Mizer mizer = new DE6Mizer();
         Properties anonContext = new Properties();
@@ -101,7 +124,6 @@ public class DE6MizerTest {
         } catch ( MizerException  ae) {
             fail( "Unexpected exception: " + ae);
         }
-
     }
 
     @Test

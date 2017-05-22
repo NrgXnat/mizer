@@ -22,13 +22,28 @@ public class TestMizer extends AbstractMizer {
     }
 
     @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException {
-        return null;
+    public boolean understands( MizerContext context) throws MizerException {
+        return true;
     }
 
     @Override
-    public boolean understands( MizerContext context) throws MizerException {
-        return true;
+    protected void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context, final long scriptId) throws MizerException {
+        return;
+    }
+
+    @Override
+    protected String getMeaning() {
+        return "Test Mizer";
+    }
+
+    @Override
+    protected String getSchemeDesignator() {
+        return "Test";
+    }
+
+    @Override
+    protected String getSchemeVersion() {
+        return "1.0";
     }
 
     /**

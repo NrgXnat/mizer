@@ -17,67 +17,11 @@ import java.util.*;
 
 /**
  * Handle anonymization with DicomEdit v6 scripts.
- *
  */
 @Component
 public class DE6Mizer extends AbstractMizer {
-
-    private static final List<VersionString> supportedVersions = Arrays.asList(new VersionString("6.0"), new VersionString("6.1"));
-    private final Logger logger = LoggerFactory.getLogger(DE6Script.class);
-
     public DE6Mizer() {
         super(supportedVersions);
-    }
-
-    @Override
-    public DicomObjectI anonymize(DicomObjectI dobj, MizerContext anonContext) throws MizerException {
-        if( ! (anonContext instanceof MizerContextWithScript)) {
-            throw new MizerException("DE6Mizer requires a DEScript in the anonContext.");
-        }
-        List<String> statements = ((MizerContextWithScript) anonContext).getScript();
-        DE6Script script = null;
-        try {
-            script = new DE6Script( statements);
-        } catch (AnonException e) {
-            throw new MizerException(e);
-        }
-        try (InputStream is = script.getInputStream()) {
-            DicomObjectI result = null;
-
-            ScriptApplicator sa = new ScriptApplicator(is);
-
-            for( String varName: sa.getExternalVariableNames()) {
-                String value = (String) anonContext.getElement( varName);
-                if( value == null) {
-                    throw new MizerException(MessageFormat.format("Missing value for script-required variable: {0}", varName));
-                }
-                else {
-                    sa.setVariable( varName, value);
-                }
-            }
-
-            result = sa.apply(dobj);
-
-            return result;
-        } catch ( IOException e) {
-            throw new MizerException(e);
-        }
-    }
-
-    @Override
-    public boolean understands( MizerContext context) throws MizerException {
-        if( context instanceof MizerContextWithScript) {
-            MizerContextWithScript sctx = (MizerContextWithScript) context;
-            String scriptVersion = DE6Script.parseVersionString( sctx.getScript());
-            if( scriptVersion != null) {
-                for( VersionString supportedVersion: supportedVersions) {
-                    if( supportedVersion.matches( scriptVersion)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
     }
 
     /**
@@ -97,16 +41,14 @@ public class DE6Mizer extends AbstractMizer {
      */
     @Override
     public Set<Integer> getScriptTags(final MizerContext context) {
-        Set<Integer> tags = new HashSet<>();
-        if( context instanceof MizerContextWithScript) {
-            MizerContextWithScript sctx = (MizerContextWithScript) context;
-            DE6Script script = null;
+        final Set<Integer> tags = new HashSet<>();
+        if (context instanceof MizerContextWithScript) {
+            final MizerContextWithScript scriptContext = (MizerContextWithScript) context;
             try {
-                script = new DE6Script(sctx.getScript());
-                tags.addAll( script.getReferencedTags());
-            }
-            catch( AnonException e) {
-                logger.warn("Error looking for referenced tags in script: "+ script);
+                final DE6Script script = new DE6Script(scriptContext.getScript());
+                tags.addAll(script.getReferencedTags());
+            } catch (AnonException e) {
+                logger.warn("Error looking for referenced tags in script:\n" + scriptContext.getScriptAsString(), e);
             }
         }
         return tags;
@@ -129,18 +71,58 @@ public class DE6Mizer extends AbstractMizer {
      */
     @Override
     public Set<String> getReferencedVariables(final MizerContext context) throws MizerException {
-        Set<String> variables = new HashSet<>();
-        if( context instanceof MizerContextWithScript) {
-            MizerContextWithScript sctx = (MizerContextWithScript) context;
-            DE6Script script = null;
+        final Set<String> variables = new HashSet<>();
+        if (context instanceof MizerContextWithScript) {
+            final MizerContextWithScript scriptContext = (MizerContextWithScript) context;
             try {
-                script = new DE6Script(sctx.getScript());
-                variables.addAll( script.getVariableNames());
-            }
-            catch( AnonException e) {
-                logger.warn("Error looking for referenced variables in script: "+ script);
+                final DE6Script script = new DE6Script(scriptContext.getScript());
+                variables.addAll(script.getVariableNames());
+            } catch (AnonException e) {
+                logger.warn("Error looking for referenced variables in script:\n" + scriptContext.getScriptAsString(), e);
             }
         }
         return variables;
     }
+
+    @Override
+    protected void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context, final long scriptId) throws MizerException {
+        final List<String> statements = context.getScript();
+        try {
+            final DE6Script script = new DE6Script(statements);
+            try (InputStream input = script.getInputStream()) {
+                final ScriptApplicator applicator = new ScriptApplicator(input);
+
+                for (final String name : applicator.getExternalVariableNames()) {
+                    final String value = (String) context.getElement(name);
+                    if (value == null) {
+                        throw new MizerException(MessageFormat.format("Missing value for script-required variable: {0}", name));
+                    } else {
+                        applicator.setVariable(name, value);
+                    }
+                }
+
+                applicator.apply(dicomObject);
+            }
+        } catch (IOException | AnonException e) {
+            throw new MizerException(e);
+        }
+    }
+
+    @Override
+    protected String getMeaning() {
+        return "XNAT DicomEdit 6 Script";
+    }
+
+    @Override
+    protected String getSchemeDesignator() {
+        return "XNAT";
+    }
+
+    @Override
+    protected String getSchemeVersion() {
+        return "1.0";
+    }
+
+    private static final List<VersionString> supportedVersions = Arrays.asList(new VersionString("6.0"), new VersionString("6.1"));
+    private static final Logger              logger            = LoggerFactory.getLogger(DE6Script.class);
 }

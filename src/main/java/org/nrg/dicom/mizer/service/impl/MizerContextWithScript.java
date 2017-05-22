@@ -1,76 +1,77 @@
 package org.nrg.dicom.mizer.service.impl;
 
 
+import com.google.common.base.Joiner;
+import com.google.common.io.CharStreams;
 import org.nrg.dicom.mizer.service.MizerException;
 
 import java.io.*;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Mizer anon context for Mizers that require scripts.
+ * Mizer anon context for mizers that require scripts.
  *
  * Convenience MizerContext class so users do not have to know the name of the script context element or cast it on
  * extraction.
  *
  */
 public class MizerContextWithScript extends MizerContextBase {
-
     public MizerContextWithScript() {
+        super();
     }
 
-    public void setScript( List<String> statements) {
+    public MizerContextWithScript(final Map<String, Object> context) {
+        super(context);
+    }
+
+    public MizerContextWithScript(final long scriptId, final Map<String, Object> context) {
+        super(scriptId, context);
+    }
+
+    public void setScript(final List<String> statements) {
         setElement( "statements", statements);
     }
 
-    public void setScript( String script) throws MizerException {
+    public void setScript(final String script) throws MizerException {
         setElement( "statements", readScript( new StringReader( script)));
     }
 
-    public void setScript( InputStream is) throws MizerException {
-        setElement( "statements", readScript( new InputStreamReader( is)));
+    public void setScript(final InputStream input) throws MizerException {
+        setElement( "statements", readScript( new InputStreamReader( input)));
     }
 
     public List<String> getScript() {
+        //noinspection unchecked
         return (List<String>) getElement("statements");
     }
 
     public InputStream getScriptInputStream() {
-        String s = getScriptAsString();
-        ByteArrayInputStream stream = null;
         try {
-            stream = new ByteArrayInputStream( s.getBytes("UTF-8"));
+            return new ByteArrayInputStream(getScriptAsString().getBytes("UTF-8"));
+        } catch(UnsupportedEncodingException ignore) {
+            return null;
         }
-        catch( UnsupportedEncodingException ignore) {}
-        return stream;
     }
 
     public String getScriptAsString() {
-        StringBuilder sb = new StringBuilder();
-        for( String s: getScript()) {
-            sb.append(s).append("\n");
-        }
-        return sb.toString();
+        return Joiner.on("\n").join(getScript());
     }
+
     /**
      * Convert the list of script statements, provided by the {@link Reader}, into a List of Strings.
-     * @param r {@link Reader} to script
+     *
+     * @param reader {@link Reader} to script
+     *
      * @return List of Strings containing script statements.
-     * @throws IOException if shit hits the fan.
+     *
+     * @throws MizerException If an error occurs trying to read the script.
      */
-    protected List<String> readScript( Reader r) throws MizerException {
+    protected List<String> readScript(final Reader reader) throws MizerException {
         try {
-            BufferedReader br = new BufferedReader(r);
-            List<String> lines = new ArrayList<>();
-            String line;
-            while ((line = br.readLine()) != null) {
-                lines.add(line);
-            }
-            return lines;
-        }
-        catch( IOException e) {
+            return CharStreams.readLines(reader);
+        } catch( IOException e) {
             throw new MizerException(e);
         }
     }
-
 }

@@ -1,11 +1,12 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import org.jetbrains.annotations.NotNull;
 import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
+import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
-import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerService;
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
 import org.nrg.transaction.RollbackException;
 import org.nrg.transaction.Run;
 import org.nrg.transaction.TransactionException;
@@ -13,7 +14,9 @@ import org.nrg.transaction.operations.WorkOnCopyOp;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.text.MessageFormat;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -83,15 +86,14 @@ public class BaseMizerService implements MizerService {
     }
 
     @Override
-    public void anonymize(DicomObjectI dobj, MizerContext context) throws MizerException {
-        Mizer mizer = findMizer( context);
+    public void anonymize(final DicomObjectI dobj, final MizerContext context) throws MizerException {
+        final Mizer mizer = findMizer( context);
 
         if( mizer != null) {
             mizer.anonymize( dobj, context);
         }
         else {
-            String msg = MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", context);
-            throw new MizerException( msg);
+            throw new MizerException( MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", context));
         }
     }
 
@@ -117,6 +119,15 @@ public class BaseMizerService implements MizerService {
         anonymize( dobj, mctx);
     }
 
+    /**
+     * Called from FileSystemSessionDataModifier
+     * @param dobj
+     * @param project
+     * @param subject
+     * @param session
+     * @param scriptString
+     * @throws MizerException
+     */
     @Override
     public void anonymize(org.dcm4che2.data.DicomObject dobj, String project, String subject, String session, String scriptString) throws MizerException {
         try {
@@ -132,87 +143,46 @@ public class BaseMizerService implements MizerService {
         }
     }
 
-    /**
-     * Anonymize the DICOM File, rollback if error occurs.
-     *
-     * This is the lowest level function of this type.  Others are convenience methods that call this one.
-     *
-     * @param dicomFile The given dicom file on the filesystem
-     * @param record    Boolean indicating if this edit be recorded in the DICOM header.
-     * @param scriptId  Unique identifier of the script in the database. Only necessary if the "record" flag is true.
-     * @param context   {@link MizerContext} additional context.
-     * @throws MizerException When an error occurs evaluating the script.
-     */
-    // The dicom data is read from the given file, but the unchanged pixel data and
-    // changed headers are written to a temporary file in the system's temp directory under
-    // in the "anon_backup" directory. The given file is replaced with the
-    // temporary file if the anonymization process is successful. The "anon_backup" directory
-    // is left in place.
-    public void anonymize(File dicomFile, boolean record, long scriptId, MizerContext context) throws MizerException {
-
-        try {
-            Mizer mizer = findMizer( context);
-
-            AnonymizeCallOnFile acof = new AnonymizeCallOnFile(dicomFile, record, scriptId, mizer, context);
-            File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
-            WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, acof);
-            Run.runTransaction(anonymizeOp);
-        } catch (RollbackException | TransactionException e) {
-            throw new MizerException( e);
-        }
-    }
-
     @Override
     public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, List<String> script) throws MizerException {
-
-        MizerContextWithScript mizerContext= new MizerContextWithScript();
-        mizerContext.setElement("project", project);
-        mizerContext.setElement("subject", subject);
-        mizerContext.setElement("session", session);
-        mizerContext.setScript( script);
-
-        Mizer mizer = findMizer( mizerContext);
-        anonymize( dicomFile, record, scriptId, mizerContext);
+        anonymize( dicomFile, record, scriptId, getMizerContextWithScript(project, subject, session, script));
     }
 
     @Override
     public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, InputStream scriptStream) throws MizerException {
-        MizerContextWithScript mizerContext= new MizerContextWithScript();
-        mizerContext.setElement("project", project);
-        mizerContext.setElement("subject", subject);
-        mizerContext.setElement("session", session);
-        mizerContext.setScript( scriptStream);
-
-        Mizer mizer = findMizer( mizerContext);
-        anonymize( dicomFile, record, scriptId, mizerContext);
+        anonymize( dicomFile, record, scriptId, getMizerContextWithScript(project, subject, session, scriptStream));
     }
 
+    /**
+     * Called from GradualDicomImporter, AnonymizerA,
+     * @param dicomFile
+     * @param project
+     * @param subject
+     * @param session
+     * @param record
+     * @param scriptId
+     * @param scriptString
+     * @throws MizerException
+     */
     @Override
     public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, String scriptString) throws MizerException {
-        MizerContextWithScript mizerContext= new MizerContextWithScript();
-        mizerContext.setElement("project", project);
-        mizerContext.setElement("subject", subject);
-        mizerContext.setElement("session", session);
-        mizerContext.setScript( scriptString);
-
-        Mizer mizer = findMizer( mizerContext);
-        anonymize( dicomFile, record, scriptId, mizerContext);
+        anonymize( dicomFile, record, scriptId, getMizerContextWithScript(project, subject, session, scriptString));
     }
 
     @Override
     public void anonymize(File dicomFile, String project, String subject, String session, InputStream script) throws MizerException {
-        anonymize( dicomFile, project, subject, session, false, 0l, script);
+        anonymize( dicomFile, project, subject, session, false, 0L, script);
     }
 
     @Override
     public void anonymize(File dicomFile, String project, String subject, String session, List<String> script) throws MizerException {
-        anonymize( dicomFile, project, subject, session, false, 0l, script);
+        anonymize( dicomFile, project, subject, session, false, 0L, script);
     }
 
     @Override
     public void anonymize(File dicomFile, List<MizerContext> contexts) throws MizerException {
         for( MizerContext context: contexts) {
-            anonymize(dicomFile, false, 0l, context);
+            anonymize(dicomFile, false, 0L, context);
         }
     }
 
@@ -236,6 +206,51 @@ public class BaseMizerService implements MizerService {
             }
         }
         throw new MizerException("The Mizer service failed to find a Mizer implementation that knows how to handle your script");
+    }
+
+    /**
+     * Anonymize the DICOM File, rollback if error occurs.
+     *
+     * This is the lowest level function of this type.  Others are convenience methods that call this one.
+     *
+     * @param dicomFile The given dicom file on the filesystem
+     * @param record    Boolean indicating if this edit be recorded in the DICOM header.
+     * @param scriptId  Unique identifier of the script in the database. Only necessary if the "record" flag is true.
+     * @param context   {@link MizerContext} additional context.
+     * @throws MizerException When an error occurs evaluating the script.
+     */
+    // The dicom data is read from the given file, but the unchanged pixel data and
+    // changed headers are written to a temporary file in the system's temp directory under
+    // in the "anon_backup" directory. The given file is replaced with the
+    // temporary file if the anonymization process is successful. The "anon_backup" directory
+    // is left in place.
+    private void anonymize(File dicomFile, boolean record, long scriptId, MizerContext context) throws MizerException {
+        try {
+            final Mizer mizer = findMizer( context);
+            final AnonymizeCallOnFile acof = new AnonymizeCallOnFile(dicomFile, record, scriptId, mizer, context);
+            final File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
+            final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, acof);
+            Run.runTransaction(anonymizeOp);
+        } catch (RollbackException | TransactionException e) {
+            throw new MizerException( e);
+        }
+    }
+
+    @NotNull
+    private MizerContextWithScript getMizerContextWithScript(final String project, final String subject, final String session, final Object script) throws MizerException {
+        final MizerContextWithScript mizerContext= new MizerContextWithScript();
+        mizerContext.setElement("project", project);
+        mizerContext.setElement("subject", subject);
+        mizerContext.setElement("session", session);
+        if (script instanceof List) {
+            //noinspection unchecked
+            mizerContext.setScript((List<String>) script);
+        } else if (script instanceof InputStream) {
+            mizerContext.setScript((InputStream) script);
+        } else {
+            mizerContext.setScript(script.toString());
+        }
+        return mizerContext;
     }
 
     private static final Pattern INVALID_VERSION_FORMAT = Pattern.compile("^.*(?<expression>version\\s*[:]?=\\s*\"[\\d.]+\").*$", Pattern.MULTILINE);
