@@ -51,15 +51,21 @@
         <!--BEGIN  NRG dependencies -->
         <dependency>
             <groupId>org.nrg</groupId>
+            <artifactId>dicomtools</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg</groupId>
+            <artifactId>framework</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg</groupId>
             <artifactId>transaction</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.nrg.dicom</groupId>
-            <artifactId>dicom-edit4</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.nrg.dicom</groupId>
-            <artifactId>dicom-edit6</artifactId>
         </dependency>
         <!--END  NRG dependencies -->
 
@@ -80,12 +86,31 @@
             <artifactId>spring-context</artifactId>
         </dependency>
         <dependency>
+            <groupId>commons-codec</groupId>
+            <artifactId>commons-codec</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.uuid</groupId>
+            <artifactId>java-uuid-generator</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-log4j12</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.code.findbugs</groupId>
+            <artifactId>jsr305</artifactId>
+            <version>3.0.2</version>
+            <scope>provided</scope>
         </dependency>
 
         <!-- BEGIN Test dependencies -->

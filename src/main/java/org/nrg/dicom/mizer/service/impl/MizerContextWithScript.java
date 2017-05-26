@@ -3,7 +3,7 @@ package org.nrg.dicom.mizer.service.impl;
 
 import com.google.common.base.Joiner;
 import com.google.common.io.CharStreams;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 
 import java.io.*;
 import java.util.List;
@@ -29,6 +29,27 @@ public class MizerContextWithScript extends MizerContextBase {
         super(scriptId, context);
     }
 
+    public MizerContextWithScript(final String script) throws MizerException {
+        setScript(script);
+    }
+
+    public MizerContextWithScript(final List<String> statements) throws MizerException {
+        setScript(statements);
+    }
+
+    public MizerContextWithScript(final InputStream inputStream) throws MizerException {
+        setScript(inputStream);
+    }
+
+    public MizerContextWithScript(final long scriptId, final String script) throws MizerException {
+        this(scriptId, script, null);
+    }
+
+    public MizerContextWithScript(final long scriptId, final String script, final Map<String, Object> context) throws MizerException {
+        super(scriptId, context);
+        setScript(script);
+    }
+
     public void setScript(final List<String> statements) {
         setElement( "statements", statements);
     }
@@ -39,6 +60,10 @@ public class MizerContextWithScript extends MizerContextBase {
 
     public void setScript(final InputStream input) throws MizerException {
         setElement( "statements", readScript( new InputStreamReader( input)));
+    }
+
+    public boolean hasScript() {
+        return getElements().containsKey("statements");
     }
 
     public List<String> getScript() {

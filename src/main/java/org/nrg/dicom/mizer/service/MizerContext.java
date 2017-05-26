@@ -9,9 +9,10 @@ import java.util.Properties;
  * Essentially a Map of named Objects.  {@link Mizer} will examine MizerContext and indicate their ability to handle
  * a particular context via {@link Mizer#understands(MizerContext)}.
  *
- * The {@link #getScriptId() script ID} when populating the <b>DeidentificationMethodCodeSequence</b> DICOM header value
- * to record the DICOM's deidentification history. The meaning of the script ID is dependent on the particular hosting
- * system. If the script ID is set to 0, the deidentification metadata is not updated.
+ * The {@link #getScriptId() script ID} property is used when populating the <b>DeidentificationMethodCodeSequence</b>
+ * DICOM header value to record the DICOM's de-identification history. The meaning of the script ID is dependent on the
+ * particular hosting system. If the script ID is set to <b>0L</b> or {@link #isRecord()} is <b>false</b>, the
+ * de-identification metadata is not updated.
  */
 public interface MizerContext {
     void setElement(String key, Object value);
@@ -24,5 +25,21 @@ public interface MizerContext {
 
     long getScriptId();
 
-    void setScriptId(final Long scriptId);
+    void setScriptId(final long scriptId);
+
+    /**
+     * Indicates whether the DICOM de-identification method should be recorded by inserting information about the
+     * particular mizer and scripts that were used to process the data. This defaults to true.
+     *
+     * @return Returns true if the DICOM deidentification method(s) should be recorded.
+     */
+    boolean isRecord();
+
+    /**
+     * Sets whether the DICOM de-identification method should be recorded by inserting information about the particular
+     * mizer and scripts that were used to process the data.
+     *
+     * @param record Whether if the DICOM de-identification method(s) should be recorded.
+     */
+    void setRecord(boolean record);
 }

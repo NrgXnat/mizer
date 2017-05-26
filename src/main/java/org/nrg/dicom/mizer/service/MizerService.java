@@ -1,9 +1,12 @@
 package org.nrg.dicom.mizer.service;
 
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.dcm4che2.data.DicomObject;
+import org.nrg.dicom.mizer.exceptions.MizerContextException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.variables.Variable;
 
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Properties;
@@ -43,7 +46,7 @@ public interface MizerService {
      * @throws MizerException
      */
     // leak dcm4che2
-    void anonymize(org.dcm4che2.data.DicomObject dicomFile,
+    void anonymize(DicomObject dicomFile,
                    String project,
                    String subject,
                    String session,
@@ -73,9 +76,8 @@ public interface MizerService {
      * @param subject   The subject to which this file belongs
      * @param session   The session to which this file belongs
      * @param record    A boolean indicating whether to record the application of these scripts in the DICOM header
-     * @param scriptId  The database id of this script. Only required if the "record" flag is true.
+     * @param scriptId  The database ID of the submitted script. Only required if the "record" flag is true.
      * @param scriptStream    The script to be applied to the given DICOM file
-     * @throws IOException              When an error occurs reading or writing to a file.
      * @throws IllegalArgumentException When an invalid argument is passed to the anonymizer.
      */
     void anonymize(File dicomFile,
@@ -106,12 +108,14 @@ public interface MizerService {
                    String project,
                    String subject,
                    String session,
+                   boolean record,
                    InputStream scriptStream) throws MizerException;
 
     void anonymize(File dicomFile,
                    String project,
                    String subject,
                    String session,
+                   boolean record,
                    List<String> script) throws MizerException;
 
     void anonymize(File dicomFile,
@@ -146,17 +150,15 @@ public interface MizerService {
     Set<Integer> getScriptTags(final MizerContext context) throws MizerException;
 
     /**
-     * Returns a set containing all of the variables referenced in the submitted scripts.  The mizer service determines
-     * the appropriate {@link Mizer mizer implementation} to call for each script and delegates the evaluation and
-     * extraction to that mizer's {@link Mizer#getReferencedVariables(List)} method.
+     * Returns a set containing all of the variables referenced in the submitted scripts.
      *
      * @param contexts The scripts to evaluate.
      *
      * @return All of the variables referenced in the submitted scripts.
      *
-     * @throws MizerException When an error occurs evaluating the submitted scripts.
+     * @throws MizerContextException When an error occurs evaluating the submitted scripts.
      */
-    Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException;
+    Set<Variable> getReferencedVariables(final List<MizerContext> contexts) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted script. The mizer service determines
@@ -167,7 +169,7 @@ public interface MizerService {
      *
      * @return All of the variables referenced in the submitted script.
      *
-     * @throws MizerException When an error occurs evaluating the submitted script.
+     * @throws MizerContextException When an error occurs evaluating the submitted script.
      */
-    Set<String> getReferencedVariables(final MizerContext context) throws MizerException;
+    Set<Variable> getReferencedVariables(final MizerContext context) throws MizerException;
 }

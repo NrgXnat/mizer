@@ -8,17 +8,16 @@ import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
 import org.dcm4che2.iod.module.composite.PatientModule;
 import org.dcm4che2.iod.module.macro.Code;
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.exceptions.MizerContextException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
+import org.nrg.dicom.mizer.variables.Variable;
 
 import javax.annotation.Nonnull;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 /**
  * Base Mizer implementation.
@@ -36,15 +35,20 @@ public abstract class AbstractMizer implements Mizer {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    @Override
+    public abstract void aggregate(final MizerContext context, final Set<Variable> variables) throws MizerContextException;
+
+    /**
      * Performs the implementation-specific work required to anonymize the given DICOM object.
      *
      * @param dicomObject The {@link DicomObjectI DICOM object} to be processed.
      * @param context     The anonymization context.
-     * @param scriptId    The ID of the script being used for anonymization.
      *
      * @throws MizerException When an error occurs anonymizing the object.
      */
-    protected abstract void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context, final long scriptId) throws MizerException;
+    protected abstract void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context) throws MizerException;
 
     /**
      * Provides the meaning for the de-identification code sequence for the mizer implementation.
@@ -72,22 +76,14 @@ public abstract class AbstractMizer implements Mizer {
      */
     @Override
     public DicomObjectI anonymize(final DicomObjectI dicomObject, final MizerContext context) throws MizerException {
-        return anonymize(dicomObject, context, context.getScriptId());
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public DicomObjectI anonymize(final DicomObjectI dicomObject, final MizerContext context, final long scriptId) throws MizerException {
         if (!(context instanceof MizerContextWithScript)) {
             throw new MizerException("Anonymization failed: DE4Mizer requires a script in the context.");
         }
 
-        anonymizeImpl(dicomObject, (MizerContextWithScript) context, scriptId);
+        anonymizeImpl(dicomObject, (MizerContextWithScript) context);
 
-        if (scriptId != 0) {
-            addRecord(dicomObject, scriptId);
+        if (context.isRecord() && context.getScriptId() > 0) {
+            addRecord(dicomObject, context.getScriptId());
         }
 
         return dicomObject;
@@ -145,33 +141,28 @@ public abstract class AbstractMizer implements Mizer {
      * parameters appropriate for the particular mizer.
      *
      * @param dicomObject The DICOM object to add.
-     * @param uniqueId    The ID to record the DICOM object.
+     * @param scriptId    The ID to record the DICOM object.
      *
      * @throws MizerException When an error occurs adding the record.
      */
-    protected void addRecord(final DicomObjectI dicomObject, final long uniqueId) throws MizerException {
-        addRecord(dicomObject, uniqueId, getMeaning(), getSchemeDesignator(), getSchemeVersion());
+    protected void addRecord(final DicomObjectI dicomObject, final long scriptId) throws MizerException {
+        addRecord(dicomObject, scriptId, getMeaning(), getSchemeDesignator(), getSchemeVersion());
     }
 
     /**
      * Add a record to the DICOM header of the given DICOM object indicating that it has been edited.
      *
      * @param dicomObject      The DICOM object to add.
-     * @param uniqueId         The ID to record the DICOM object.
+     * @param scriptId         The ID to record the DICOM object.
      * @param meaning          The meaning to associate with the DICOM object record.
      * @param schemeDesignator The designator to associate with the DICOM object record.
      * @param schemeVersion    The version to associate with the DICOM object record.
      *
-     * @return A DICOM object with a record of anonymization
-     *
      * @throws MizerException When an error occurs adding the record.
      */
-    protected DicomObjectI addRecord(final DicomObjectI dicomObject, final long uniqueId, final String meaning, final String schemeDesignator, final String schemeVersion) throws MizerException {
-        if (uniqueId < Integer.MIN_VALUE || uniqueId > Integer.MAX_VALUE) {
-            throw new MizerException("The unique id " + uniqueId + " should be between " + Integer.MIN_VALUE + " and " + Integer.MAX_VALUE);
-        }
+    protected void addRecord(final DicomObjectI dicomObject, final long scriptId, final String meaning, final String schemeDesignator, final String schemeVersion) throws MizerException {
 
-        final String sUniqueId = Long.toString(uniqueId);
+        final String sUniqueId = Long.toString(scriptId);
         if (!validateSizes(sUniqueId, StringUtils.defaultIfBlank(meaning, getMeaning()), StringUtils.defaultIfBlank(schemeDesignator, getSchemeDesignator()), StringUtils.defaultIfBlank(schemeVersion, getSchemeVersion()))) {
             throw new MizerException("One of the arguments: " + sUniqueId + "," + meaning + "," + schemeDesignator + "," + schemeVersion + " " + "exceeds the size fixed by the DICOM standard.");
         }
@@ -188,13 +179,12 @@ public abstract class AbstractMizer implements Mizer {
         final List<Code>   codes  = new ArrayList<>(Arrays.asList(Code.toCodes(record)));
         codes.add(new Code(new BasicDicomObject()) {{
             setCodeMeaning(meaning);
-            setCodeValue(((Long) uniqueId).toString());
+            setCodeValue(sUniqueId);
             setCodingSchemeDesignator(schemeDesignator);
             setCodingSchemeVersion(schemeVersion);
         }});
         patientModule.setDeidentificationMethodCodes(codes.toArray(new Code[codes.size()]));
         patientModule.getDicomObject().copyTo(dicomObject.getDcm4che2Object());
-        return dicomObject;
     }
 
     /**

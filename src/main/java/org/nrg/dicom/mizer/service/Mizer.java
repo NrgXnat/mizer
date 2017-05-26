@@ -1,6 +1,9 @@
 package org.nrg.dicom.mizer.service;
 
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.exceptions.MizerContextException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.variables.Variable;
 
 import java.util.List;
 import java.util.Set;
@@ -22,9 +25,7 @@ public interface Mizer extends Comparable<Mizer> {
     int ValueLength      = 16;
 
     /**
-     * Anonymize the specified DICOM object in the given context. Note that, unlike {@link #anonymize(DicomObjectI,
-     * MizerContext, long) the version of this method that takes a script ID}, this method can <i>not</i> provide a
-     * thorough provenance of changes that have been made to the DICOM file.
+     * Anonymize the specified DICOM object in the given context.
      *
      * @param dobj    {@link DicomObjectI} the DICOM object to be transformed in-place.
      * @param context {@link MizerContext} the context to be applied to the transformation.
@@ -34,19 +35,6 @@ public interface Mizer extends Comparable<Mizer> {
      * @throws MizerException If an error occurs anonymizing the submitted DICOM data.
      */
     DicomObjectI anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
-
-    /**
-     * Anonymize the specified DICOM object in the given context.
-     *
-     * @param dobj    {@link DicomObjectI}  the DICOM object to be transformed in-place.
-     * @param context {@link MizerContext} the context to be applied to the transformation.
-     * @param scriptId The ID of the script. Used when adding deidentification metadata to the DICOM headers.
-     *
-     * @return {@link DicomObjectI} the transformed object (same as input).
-     *
-     * @throws MizerException if shit hits the fan.
-     */
-    DicomObjectI anonymize(final DicomObjectI dobj, final MizerContext context, final long scriptId) throws MizerException;
 
     /**
      * Return true if this Mizer can successfully process the supplied context.
@@ -111,22 +99,18 @@ public interface Mizer extends Comparable<Mizer> {
     /**
      * Returns a set containing all of the variables referenced in the submitted contexts.
      *
-     * @param contexts The {@link MizerContext} to evaluate.
-     *
-     * @return All of the variables referenced in the submitted contexts.
-     *
-     * @throws MizerException When an error occurs evaluating the submitted contexts.
+     * @param context   The {@link MizerContext} to evaluate.
+     * @param variables A set of variables that can be accumulated across multiple contexts.
+
+     * @throws MizerContextException When an error occurs evaluating the submitted contexts.
      */
-    Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException;
+    void getReferencedVariables(final MizerContext context, final Set<Variable> variables) throws MizerContextException;
 
     /**
-     * Returns a set containing all of the variables referenced in the submitted contexts.
+     * Aggregates the context with the submitted set of variables.
      *
-     * @param context The {@link MizerContext} to evaluate.
-     *
-     * @return All of the variables referenced in the submitted contexts.
-     *
-     * @throws MizerException When an error occurs evaluating the submitted contexts.
+     * @param context   The Mizer context.
+     * @param variables The variables to aggregate.
      */
-    Set<String> getReferencedVariables(final MizerContext context) throws MizerException;
+    void aggregate(MizerContext context, Set<Variable> variables) throws MizerContextException;
 }
