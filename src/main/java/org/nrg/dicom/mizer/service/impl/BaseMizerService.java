@@ -1,8 +1,7 @@
 package org.nrg.dicom.mizer.service.impl;
 
-import org.jetbrains.annotations.NotNull;
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectFactory;
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
@@ -14,8 +13,8 @@ import org.nrg.transaction.operations.WorkOnCopyOp;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Nonnull;
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
 import java.text.MessageFormat;
 import java.util.*;
@@ -33,17 +32,14 @@ import java.util.regex.Pattern;
  */
 @Service
 public class BaseMizerService implements MizerService {
-
-    private final List<Mizer> mizers;
-
     @Autowired
-    public BaseMizerService( List<Mizer> mizers) {
-        this.mizers = mizers;
-        Collections.sort( this.mizers);
+    public BaseMizerService(@SuppressWarnings("SpringJavaAutowiringInspection") final List<Mizer> mizers) {
+        this._mizers = mizers;
+        Collections.sort( this._mizers);
     }
 
     @Override
-    public List<Mizer> getMizers() { return mizers;}
+    public List<Mizer> getMizers() { return _mizers;}
 
     /**
      * {@inheritDoc}
@@ -130,17 +126,12 @@ public class BaseMizerService implements MizerService {
      */
     @Override
     public void anonymize(org.dcm4che2.data.DicomObject dobj, String project, String subject, String session, String scriptString) throws MizerException {
-        try {
-            DicomObjectI doi = DicomObjectFactory.newInstance(dobj);
-            Properties anonContext = new Properties();
+            final DicomObjectI doi = DicomObjectFactory.newInstance(dobj);
+            final Properties anonContext = new Properties();
             anonContext.put("project", project);
             anonContext.put("subject", subject);
             anonContext.put("session", session);
             anonymize(doi, anonContext, scriptString);
-        }
-        catch( IOException e) {
-            throw new MizerException(e);
-        }
     }
 
     @Override
@@ -194,7 +185,7 @@ public class BaseMizerService implements MizerService {
      * @throws MizerException if there are no matching Mizers.
      */
     protected Mizer findMizer( MizerContext context) throws MizerException {
-        for( Mizer m: mizers) {
+        for( Mizer m: _mizers) {
             if( m.understands( context)) {
                 return m;
             }
@@ -236,7 +227,7 @@ public class BaseMizerService implements MizerService {
         }
     }
 
-    @NotNull
+    @Nonnull
     private MizerContextWithScript getMizerContextWithScript(final String project, final String subject, final String session, final Object script) throws MizerException {
         final MizerContextWithScript mizerContext= new MizerContextWithScript();
         mizerContext.setElement("project", project);
@@ -258,4 +249,7 @@ public class BaseMizerService implements MizerService {
                                                           + "script, but also found what appears to be a malformed version declaration. The "
                                                           + "version declaration should be use the format 'version \"X.Y\"', where X.Y is a valid "
                                                           + "version such as \"6.1\". The statement in your script is: %s";
+
+
+    private final List<Mizer> _mizers;
 }

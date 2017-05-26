@@ -1,6 +1,6 @@
 package org.nrg.dicom.mizer.service;
 
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 
 import java.io.File;
 import java.io.IOException;

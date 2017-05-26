@@ -9,7 +9,8 @@ import org.dcm4che2.io.DicomCodingException;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
 import org.dcm4che2.io.StopTagInputHandler;
-import org.nrg.dicom.dicomedit.dicomObject.DicomObjectI;
+import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerException;
@@ -79,7 +80,7 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
                 dicom.setHandler(handler);
             }
 
-            final DicomObjectI anonymized = mizer.anonymize(new org.nrg.dicom.dicomedit.dicomObject.dcm4che2.DicomObject(dicom.readDicomObject()), mizerContext, scriptId);
+            final DicomObjectI anonymized = mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), mizerContext, scriptId);
             final DicomObject internal = anonymized.getDcm4che2Object();
 
             final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
