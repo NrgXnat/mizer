@@ -1,11 +1,13 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.service.MizerService;
+import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.transaction.RollbackException;
 import org.nrg.transaction.Run;
 import org.nrg.transaction.TransactionException;
@@ -65,8 +67,8 @@ public class BaseMizerService implements MizerService {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException {
-        return new HashSet<String>() {{
+    public Set<Variable> getReferencedVariables(final List<MizerContext> contexts) throws MizerException {
+        return new HashSet<Variable>() {{
             for (final MizerContext context : contexts) {
                 addAll(getReferencedVariables(context));
             }
@@ -77,7 +79,7 @@ public class BaseMizerService implements MizerService {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final MizerContext context) throws MizerException {
+    public Set<Variable> getReferencedVariables(final MizerContext context) throws MizerException {
         return findMizer(context).getReferencedVariables(context);
     }
 

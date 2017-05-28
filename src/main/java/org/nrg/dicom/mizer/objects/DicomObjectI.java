@@ -10,12 +10,11 @@
 package org.nrg.dicom.mizer.objects;
 
 import org.dcm4che2.data.DicomObject;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.tags.Tag;
 import org.nrg.dicom.mizer.tags.TagPath;
-import org.nrg.dicom.mizer.variables.Value;
+import org.nrg.dicom.mizer.values.Value;
 
-import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Iterator;
 

@@ -10,17 +10,69 @@
 package org.nrg.dicom.mizer.variables;
 
 import org.nrg.dicom.mizer.exceptions.MultipleInitializationException;
+import org.nrg.dicom.mizer.values.Value;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
+ * Defines the interface for any variable used in Mizer operations.
  */
 public interface Variable {
     /**
+     * Gets the (brief) name of this variable.
+     *
+     * @return The name of the variable.
+     */
+    String getName();
+
+    /**
      * Gets the human-readable description of this variable.
      *
-     * @return description, or null if not set
+     * @return The description of this variable.
      */
     String getDescription();
+
+    /**
+     * Sets the human-readable description of this variable.
+     *
+     * @param description The description to set.
+     */
+    void setDescription(final String description);
+
+    /**
+     * Gets the current concrete value for this variable. This returns null if no value has been set.
+     *
+     * @return The current value of the variable.
+     */
+    Value getValue();
+
+    /**
+     * Sets the current concrete value of this variable.
+     *
+     * @param value The value to set.
+     */
+    void setValue(final String value);
+
+    /**
+     * Sets the current concrete value of this variable.
+     *
+     * @param value The value to set.
+     */
+    void setValue(final Value value);
+
+    /**
+     * Gets the initial value assigned to this variable. This returns null if no initial value was set.
+     *
+     * @return The initial value for this variable.
+     */
+    Value getInitialValue();
+
+    /**
+     * Sets an initial value for this variable.
+     *
+     * @param initialValue The value to set.
+     *
+     * @throws MultipleInitializationException if an initial value has already been assigned.
+     */
+    void setInitialValue(final Value initialValue) throws MultipleInitializationException;
 
     /**
      * Gets the label that will be used for exporting this variable.
@@ -30,26 +82,11 @@ public interface Variable {
     String getExportField();
 
     /**
-     * Gets the (brief) name of this variable.
+     * Sets the label to be used for exporting this variable.
      *
-     * @return The name of the variable.
+     * @param field The export label.
      */
-
-    String getName();
-
-    /**
-     * Gets the initial Value assigned to this variable.
-     *
-     * @return initialization Value, or null if not set
-     */
-    Value getInitialValue();
-
-    /**
-     * Gets the concrete value for this variable.
-     *
-     * @return The value of the variable.
-     */
-    Value getValue();
+    void setExportField(final String field);
 
     /**
      * Should this variable be hidden in a user interface?
@@ -59,39 +96,9 @@ public interface Variable {
     boolean isHidden();
 
     /**
-     * Sets the human-readable description of this variable.
-     *
-     * @param description The description to set.
-     */
-    void setDescription(String description);
-
-    /**
-     * Sets the label to be used for exporting this variable.
-     *
-     * @param field The export label.
-     */
-    void setExportField(String field);
-
-    /**
-     * Sets an initialization Value for this variable
-     *
-     * @param value The value to set.
-     *
-     * @throws MultipleInitializationException if an initial value has already been assigned
-     */
-    void setInitialValue(Value value) throws MultipleInitializationException;
-
-    /**
      * Specifies whether this variable should be hidden in a user interface.
      *
      * @param isHidden Whether the variable is hidden.
      */
-    void setIsHidden(boolean isHidden);
-
-    /**
-     * Sets the concrete value of this variable.
-     *
-     * @param value The value to set.
-     */
-    void setValue(Value value);
+    void setIsHidden(final boolean isHidden);
 }

@@ -1,6 +1,9 @@
 package org.nrg.dicom.mizer.service;
 
+import org.nrg.dicom.mizer.exceptions.MizerContextException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.variables.Variable;
 
 import java.util.List;
 import java.util.Set;
@@ -115,9 +118,9 @@ public interface Mizer extends Comparable<Mizer> {
      *
      * @return All of the variables referenced in the submitted contexts.
      *
-     * @throws MizerException When an error occurs evaluating the submitted contexts.
+     * @throws MizerContextException When an error occurs evaluating the submitted contexts.
      */
-    Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException;
+    Set<Variable> getReferencedVariables(final List<MizerContext> contexts) throws MizerContextException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted contexts.
@@ -126,7 +129,7 @@ public interface Mizer extends Comparable<Mizer> {
      *
      * @return All of the variables referenced in the submitted contexts.
      *
-     * @throws MizerException When an error occurs evaluating the submitted contexts.
+     * @throws MizerContextException When an error occurs evaluating the submitted contexts.
      */
-    Set<String> getReferencedVariables(final MizerContext context) throws MizerException;
+    Set<Variable> getReferencedVariables(final MizerContext context) throws MizerContextException;
 }

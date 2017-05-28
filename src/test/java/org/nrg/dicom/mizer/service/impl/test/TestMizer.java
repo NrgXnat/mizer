@@ -1,11 +1,25 @@
-package org.nrg.dicom.mizer.service.impl;
+/*
+ * mizer: org.nrg.dicom.mizer.service.impl.test.TestMizer
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2017, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ */
+
+package org.nrg.dicom.mizer.service.impl.test;
 
 import com.google.common.collect.Sets;
 import org.dcm4che2.data.Tag;
+import org.nrg.dicom.mizer.exceptions.MizerContextException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.service.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
+import org.nrg.dicom.mizer.service.impl.AbstractMizer;
+import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
+import org.nrg.dicom.mizer.variables.BasicVariable;
+import org.nrg.dicom.mizer.variables.Variable;
 
 import java.util.*;
 
@@ -15,7 +29,7 @@ import java.util.*;
 //@Component
 public class TestMizer extends AbstractMizer {
 
-    private static final List<VersionString> supportedVersions = Arrays.asList( new VersionString("6.0"));
+    private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("6.0"));
 
     public TestMizer() {
         super(supportedVersions);
@@ -70,8 +84,8 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException {
-        return new HashSet<String>() {{
+    public Set<Variable> getReferencedVariables(final List<MizerContext> contexts) throws MizerContextException {
+        return new HashSet<Variable>() {{
             for (final MizerContext context : contexts) {
                 addAll(getReferencedVariables(context));
             }
@@ -82,7 +96,11 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<String> getReferencedVariables(final MizerContext context) throws MizerException {
-        return Sets.newHashSet("project", "subject", "session");
+    public Set<Variable> getReferencedVariables(final MizerContext context) throws MizerContextException {
+        final Set<Variable> variables = Sets.newHashSet();
+        variables.add(new BasicVariable("project"));
+        variables.add(new BasicVariable("subject"));
+        variables.add(new BasicVariable("session"));
+        return variables;
     }
 }

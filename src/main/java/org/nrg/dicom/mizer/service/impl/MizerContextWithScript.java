@@ -3,7 +3,7 @@ package org.nrg.dicom.mizer.service.impl;
 
 import com.google.common.base.Joiner;
 import com.google.common.io.CharStreams;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 
 import java.io.*;
 import java.util.List;

@@ -1,6 +1,9 @@
 package org.nrg.dicom.mizer.service;
 
+import org.nrg.dicom.mizer.exceptions.MizerContextException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.variables.Variable;
 
 import java.io.File;
 import java.io.IOException;
@@ -154,9 +157,9 @@ public interface MizerService {
      *
      * @return All of the variables referenced in the submitted scripts.
      *
-     * @throws MizerException When an error occurs evaluating the submitted scripts.
+     * @throws MizerContextException When an error occurs evaluating the submitted scripts.
      */
-    Set<String> getReferencedVariables(final List<MizerContext> contexts) throws MizerException;
+    Set<Variable> getReferencedVariables(final List<MizerContext> contexts) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted script. The mizer service determines
@@ -167,7 +170,7 @@ public interface MizerService {
      *
      * @return All of the variables referenced in the submitted script.
      *
-     * @throws MizerException When an error occurs evaluating the submitted script.
+     * @throws MizerContextException When an error occurs evaluating the submitted script.
      */
-    Set<String> getReferencedVariables(final MizerContext context) throws MizerException;
+    Set<Variable> getReferencedVariables(final MizerContext context) throws MizerException;
 }

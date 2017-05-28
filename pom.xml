@@ -51,6 +51,10 @@
         <!--BEGIN  NRG dependencies -->
         <dependency>
             <groupId>org.nrg</groupId>
+            <artifactId>framework</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg</groupId>
             <artifactId>transaction</artifactId>
         </dependency>
         <!--END  NRG dependencies -->
@@ -80,6 +84,10 @@
             <artifactId>guava</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.fasterxml.uuid</groupId>
+            <artifactId>java-uuid-generator</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
         </dependency>
@@ -87,13 +95,13 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-log4j12</artifactId>
         </dependency>
+
         <dependency>
             <groupId>com.google.code.findbugs</groupId>
             <artifactId>jsr305</artifactId>
             <version>3.0.2</version>
             <scope>provided</scope>
         </dependency>
-
 
         <!-- BEGIN Test dependencies -->
         <dependency>

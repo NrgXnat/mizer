@@ -4,10 +4,10 @@ import org.dcm4che2.data.*;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
 import org.dcm4che2.util.TagUtils;
-import org.nrg.dicom.mizer.service.MizerException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.tags.Tag;
-import org.nrg.dicom.mizer.variables.Value;
+import org.nrg.dicom.mizer.values.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,12 +26,12 @@ public class DicomObjectFactory {
         return new MizerDicomObject();
     }
 
-    public static DicomObjectI newInstance(File file) throws MizerException {
+    public static DicomObjectI newInstance(final File file) throws MizerException {
         return new MizerDicomObject(file);
     }
 
-    public static DicomObjectI newInstance(InputStream is) throws MizerException {
-        return new MizerDicomObject(is);
+    public static DicomObjectI newInstance(final InputStream input) throws MizerException {
+        return new MizerDicomObject(input);
     }
 
     /**
@@ -42,14 +42,12 @@ public class DicomObjectFactory {
      *
      * @param matchFile   TODO:  What is this? Ignored for now.
      * @param dicomObject The DICOM object to be processed.
-     *
-     * @throws MizerException When an error occurs during an I/O operation.
      */
-    public static DicomObjectI newInstance(File matchFile, org.dcm4che2.data.DicomObject dicomObject) throws MizerException {
+    public static DicomObjectI newInstance(final File matchFile, final DicomObject dicomObject) {
         return new MizerDicomObject(dicomObject);
     }
 
-    public static DicomObjectI newInstance(DicomObject dicomObject) throws MizerException {
+    public static DicomObjectI newInstance(final DicomObject dicomObject) {
         return new MizerDicomObject(dicomObject);
     }
 
@@ -69,8 +67,8 @@ public class DicomObjectFactory {
             }
         }
 
-        public MizerDicomObject(InputStream is) throws MizerException {
-            try (final DicomInputStream dis = new DicomInputStream(is)) {
+        public MizerDicomObject(final InputStream input) throws MizerException {
+            try (final DicomInputStream dis = new DicomInputStream(input)) {
                 dobj = dis.readDicomObject();
             } catch (IOException e) {
                 throw new MizerException(e);
