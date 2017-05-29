@@ -8,12 +8,12 @@ import org.dcm4che2.data.UID;
 import org.dcm4che2.io.DicomCodingException;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
-import org.dcm4che2.io.StopTagInputHandler;
+import org.nrg.dcm.DicomUtils;
+import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.transaction.operations.CallOnFile;
 
 import java.io.*;
@@ -37,10 +37,10 @@ import java.text.MessageFormat;
  * "scriptId" into an object makes this function more opaque and harder to use.
  **/
 public class AnonymizeCallOnFile extends CallOnFile<Void> {
-    final File     dicomFile;
-    final boolean  record;
-    final Long     scriptId;
-    final Mizer    mizer;
+    final File         dicomFile;
+    final boolean      record;
+    final Long         scriptId;
+    final Mizer        mizer;
     final MizerContext mizerContext;
 
     AnonymizeCallOnFile(final File dicomFile, final boolean record, final Long scriptId, final Mizer mizer, final MizerContext mizerContext) throws MizerException {
@@ -75,10 +75,7 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
 
             dicomOutput.setAutoFinish(false);
 
-            final StopTagInputHandler handler = getStopTagInputHandler(0x7FE00010 - 1);
-            if (null != handler) {
-                dicom.setHandler(handler);
-            }
+            dicom.setHandler(DicomUtils.getMaxStopTagInputHandler());
 
             final DicomObjectI anonymized = mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), mizerContext, scriptId);
             final DicomObject internal = anonymized.getDcm4che2Object();
@@ -99,19 +96,4 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
         }
         return null;
     }
-
-    private static StopTagInputHandler getStopTagInputHandler(final long stopTag) {
-        // Scanning Sequence is the largest internally required tag:
-        // > SOP Class UID and all of File Metainformation Header
-        final long ssqtag = 0xffffffffL & Tag.ScanningSequence;
-        final long atop   = 0xffffffffL & stopTag;
-        if (0xffffffffL == atop) {
-            return null;
-        } else if (atop > ssqtag) {
-            return new StopTagInputHandler((int) (atop + 1));
-        } else {
-            return new StopTagInputHandler(Tag.ScanningSequence + 1);
-        }
-    }
 }
-

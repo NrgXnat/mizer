@@ -49,7 +49,7 @@ public interface Variable {
      *
      * @param value The value to set.
      */
-    void setValue(final String value);
+    String setValue(final String value);
 
     /**
      * Sets the current concrete value of this variable.
@@ -64,6 +64,15 @@ public interface Variable {
      * @return The initial value for this variable.
      */
     Value getInitialValue();
+
+    /**
+     * Sets an initial value for this variable.
+     *
+     * @param initialValue The value to set.
+     *
+     * @throws MultipleInitializationException if an initial value has already been assigned.
+     */
+    void setInitialValue(final String initialValue) throws MultipleInitializationException;
 
     /**
      * Sets an initial value for this variable.

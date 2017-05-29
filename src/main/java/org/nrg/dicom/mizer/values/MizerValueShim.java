@@ -29,12 +29,16 @@ public abstract class MizerValueShim extends AbstractMizerValue {
     /**
      * {@inheritDoc}
      */
-    public abstract String on(final DicomObjectI dicomObject) throws ScriptEvaluationException;
+    public String on(final DicomObjectI dicomObject) throws ScriptEvaluationException {
+        return _value.on(dicomObject);
+    }
 
     /**
      * {@inheritDoc}
      */
-    public abstract String on(final Map<Integer, String> m) throws ScriptEvaluationException;
+    public String on(final Map<Integer, String> map) throws ScriptEvaluationException {
+        return _value.on(map);
+    }
 
     /**
      * {@inheritDoc}

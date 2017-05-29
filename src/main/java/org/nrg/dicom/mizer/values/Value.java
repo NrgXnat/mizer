@@ -31,7 +31,7 @@ public interface Value {
 
     String on(final DicomObjectI dicomObject) throws ScriptEvaluationException;
 
-    String on(Map<Integer, String> m) throws ScriptEvaluationException;
+    String on(final Map<Integer, String> map) throws ScriptEvaluationException;
 
     Object asObject();
 

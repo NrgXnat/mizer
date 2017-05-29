@@ -22,53 +22,40 @@ public class BasicVariable implements Variable {
      * @param name The name of the variable to create.
      */
     public BasicVariable(final String name) {
-        this(name, null, null, null);
+        this(name, null, null);
     }
 
     /**
      * Creates the variable with the indicated name and export field.
      *
      * @param name        The name of the variable to create.
-     * @param exportField The export field of the variable to create.
-     */
-    public BasicVariable(final String name, final String exportField) {
-        this(name, exportField, null, null);
-    }
-
-    /**
-     * Creates the variable with the indicated name and export field.
-     *
-     * @param name        The name of the variable to create.
-     * @param exportField The export field of the variable to create.
      * @param value       The value to set for the variable to create.
      */
-    public BasicVariable(final String name, final String exportField, final String value) {
-        this(name, exportField, new ConstantValue(value), null);
+    public BasicVariable(final String name, final String value) {
+        this(name, new ConstantValue(value), null);
     }
 
     /**
      * Creates the variable with the indicated name and initial value.
      *
-     * @param name         The name of the variable to create.
-     * @param initialValue The initial value of the variable to create.
+     * @param name  The name of the variable to create.
+     * @param value The initial value of the variable to create.
      */
-    public BasicVariable(final String name, final Value initialValue) {
-        this(name, name, null, initialValue);
+    public BasicVariable(final String name, final Value value) {
+        this(name, value, value);
     }
 
     /**
      * Creates the variable with the indicated name, export field, initial value, and value.
      *
      * @param name         The name of the variable to create.
-     * @param exportField  The export field of the variable to create.
      * @param value        The value to set for the variable to create.
      * @param initialValue The initial value of the variable to create.
      */
-    public BasicVariable(final String name, final String exportField, final Value value, final Value initialValue) {
+    public BasicVariable(final String name, final Value value, final Value initialValue) {
         _name = name;
-        setExportField(exportField);
-        setValue(value);
-        _initialValue = initialValue;
+        _value = value;
+        _initialValue = initialValue == null ? value : initialValue;
     }
 
     /**
@@ -107,8 +94,10 @@ public class BasicVariable implements Variable {
      * {@inheritDoc}
      */
     @Override
-    public void setValue(final String value) {
+    public String setValue(final String value) {
+        final String current = _value == null ? null : _value.asString();
         _value = new ConstantValue(value);
+        return current;
     }
 
     /**
@@ -125,6 +114,14 @@ public class BasicVariable implements Variable {
     @Override
     public Value getInitialValue() {
         return _initialValue;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setInitialValue(final String initialValue) throws MultipleInitializationException {
+        setInitialValue(new ConstantValue(initialValue));
     }
 
     /**

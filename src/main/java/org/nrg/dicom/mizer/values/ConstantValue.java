@@ -19,6 +19,10 @@ import java.util.SortedSet;
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public final class ConstantValue extends AbstractMizerValue {
+    public ConstantValue() {
+        super();
+    }
+
     public ConstantValue(final Object value) {
         super(value);
     }

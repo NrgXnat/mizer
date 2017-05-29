@@ -51,6 +51,16 @@
         <!--BEGIN  NRG dependencies -->
         <dependency>
             <groupId>org.nrg</groupId>
+            <artifactId>dicomtools</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg</groupId>
             <artifactId>framework</artifactId>
         </dependency>
         <dependency>

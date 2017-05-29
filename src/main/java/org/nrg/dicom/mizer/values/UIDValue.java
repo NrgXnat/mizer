@@ -11,11 +11,8 @@ package org.nrg.dicom.mizer.values;
 
 import com.fasterxml.uuid.Generators;
 import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
 
-import javax.annotation.Nullable;
 import java.math.BigInteger;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -30,21 +27,21 @@ public class UIDValue extends MizerValueShim {
         super(value);
     }
 
-    public String on(final DicomObjectI dicomObject) throws ScriptEvaluationException {
-        return getUID(getValue().on(dicomObject));
+    public UIDValue hashUIDValue() throws ScriptEvaluationException {
+        return getHashedUIDValue(getValue());
     }
 
-    public String on(Map<Integer, String> map) throws ScriptEvaluationException {
-        return getUID(getValue().on(map));
+    public static UIDValue getHashedUIDValue(final Value value) throws ScriptEvaluationException {
+        return value == null ? null : getHashedUIDValue(value.asString());
     }
 
-    @Nullable
-    private String getUID(final String value) throws ScriptEvaluationException {
-        try {
-            return null == value ? null : toUID(toUUID(value));
-        } catch (Throwable t) {
-            throw new ScriptEvaluationException(t);
-        }
+    public static UIDValue getHashedUIDValue(final String value) throws ScriptEvaluationException {
+        final String hashed = getHashedUID(value);
+        return new UIDValue(hashed);
+    }
+
+    private static String getHashedUID(final String value) {
+        return null == value ? null : toUID(toUUID(value));
     }
 
     private static String toUID(final UUID uuid) {
