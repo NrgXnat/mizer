@@ -9,17 +9,32 @@
 
 package org.nrg.dicom.mizer.service.http;
 
-import org.apache.commons.codec.EncoderException;
 import org.apache.commons.codec.binary.Base64;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
+import java.net.PasswordAuthentication;
 import java.net.URL;
 
 public class HttpClient implements IHttpClient {
-    private static final String AUTHORIZATION_HEADER = "Authorization";
+    public static String getBase64Encoded(final PasswordAuthentication authentication) {
+        return getBase64Encoded(authentication.getUserName(), authentication.getPassword());
+    }
+
+    public static String getBase64Encoded(final String username, final char[] password) {
+        return getBase64Encoded(username, new String(password));
+    }
+
+    public static String getBase64Encoded(final String username, final String password) {
+        return getBase64Encoded(username + ":" + password);
+    }
+
+    public static String getBase64Encoded(final String userInfo) {
+        return StringUtils.isBlank(userInfo) ? "" : "Basic " + BASE_64.encodeToString(userInfo.getBytes());
+    }
 
     public String request(final URL url) throws IOException {
         final HttpURLConnection connection;
@@ -30,13 +45,7 @@ public class HttpClient implements IHttpClient {
         }
 
         if (url.getUserInfo() != null) {
-            final StringBuilder authHeader = new StringBuilder("Basic ");
-            try {
-                authHeader.append(BASE_64.encode(url.getUserInfo()));
-            } catch (EncoderException e) {
-                throw new IOException(e);
-            }
-            connection.setRequestProperty(AUTHORIZATION_HEADER, authHeader.toString());
+            connection.setRequestProperty(AUTHORIZATION_HEADER, getBase64Encoded(url.getUserInfo()));
         }
 
         final StringBuilder text = new StringBuilder();
@@ -57,5 +66,6 @@ public class HttpClient implements IHttpClient {
         return text.toString();
     }
 
-    private static final Base64 BASE_64 = new Base64(76);
+    private static final String AUTHORIZATION_HEADER = "Authorization";
+    private static final Base64 BASE_64              = new Base64(-1);
 }
