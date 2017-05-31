@@ -9,7 +9,6 @@
 
 package org.nrg.dicom.mizer.service.impl.test;
 
-import com.google.common.collect.Sets;
 import org.dcm4che2.data.Tag;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
@@ -21,7 +20,10 @@ import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.dicom.mizer.variables.BasicVariable;
 import org.nrg.dicom.mizer.variables.Variable;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Created by davidmaffitt on 4/7/17.
@@ -41,7 +43,12 @@ public class TestMizer extends AbstractMizer {
     }
 
     @Override
-    protected void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context, final long scriptId) throws MizerException {
+    public void aggregate(final MizerContext context, final Set<Variable> variables) throws MizerContextException {
+
+    }
+
+    @Override
+    protected void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context) throws MizerException {
         return;
     }
 
@@ -84,23 +91,9 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Variable> getReferencedVariables(final List<MizerContext> contexts) throws MizerContextException {
-        return new HashSet<Variable>() {{
-            for (final MizerContext context : contexts) {
-                addAll(getReferencedVariables(context));
-            }
-        }};
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Set<Variable> getReferencedVariables(final MizerContext context) throws MizerContextException {
-        final Set<Variable> variables = Sets.newHashSet();
+    public void getReferencedVariables(final MizerContext context, final Set<Variable> variables) throws MizerContextException {
         variables.add(new BasicVariable("project"));
         variables.add(new BasicVariable("subject"));
         variables.add(new BasicVariable("session"));
-        return variables;
     }
 }

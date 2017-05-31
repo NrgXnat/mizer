@@ -17,7 +17,6 @@ import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.transaction.operations.CallOnFile;
 
 import java.io.*;
-import java.text.MessageFormat;
 
 /**
  * Apply the given script to the given dicom file on the filesystem.
@@ -37,26 +36,10 @@ import java.text.MessageFormat;
  * "scriptId" into an object makes this function more opaque and harder to use.
  **/
 public class AnonymizeCallOnFile extends CallOnFile<Void> {
-    final File         dicomFile;
-    final boolean      record;
-    final Long         scriptId;
-    final Mizer        mizer;
-    final MizerContext mizerContext;
-
-    AnonymizeCallOnFile(final File dicomFile, final boolean record, final Long scriptId, final Mizer mizer, final MizerContext mizerContext) throws MizerException {
-        this.dicomFile = dicomFile;
-        this.record = record;
-        this.mizer = mizer;
-        this.mizerContext = mizerContext;
-
-        final long contextScriptId = mizerContext.getScriptId();
-        if (scriptId == 0 && contextScriptId != 0) {
-            this.scriptId = contextScriptId;
-        } else if (scriptId != 0 && contextScriptId != 0 && scriptId != contextScriptId) {
-            throw new MizerException(MessageFormat.format("Multiple values specified for script ID, parameter passed as {0}, script context passed as {1}", scriptId, contextScriptId));
-        } else {
-            this.scriptId = scriptId;
-        }
+    AnonymizeCallOnFile(final File dicomFile, final Mizer mizer, final MizerContext mizerContext) throws MizerException {
+        _dicomFile = dicomFile;
+        _mizer = mizer;
+        _mizerContext = mizerContext;
     }
 
     // The dicom data is read from the given file, but the unchanged pixel data and
@@ -67,7 +50,7 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
     @Override
     public Void call() throws Exception {
 
-        try (final FileInputStream file = new FileInputStream(dicomFile);
+        try (final FileInputStream file = new FileInputStream(_dicomFile);
              final BufferedInputStream buffer = new BufferedInputStream(file);
              final DicomInputStream dicom = new DicomInputStream(buffer);
              final FileOutputStream output = new FileOutputStream(this.getFile().getAbsolutePath());
@@ -77,7 +60,7 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
 
             dicom.setHandler(DicomUtils.getMaxStopTagInputHandler());
 
-            final DicomObjectI anonymized = mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), mizerContext, scriptId);
+            final DicomObjectI anonymized = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
             final DicomObject internal = anonymized.getDcm4che2Object();
 
             final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
@@ -96,4 +79,8 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
         }
         return null;
     }
+
+    private final File         _dicomFile;
+    private final Mizer        _mizer;
+    private final MizerContext _mizerContext;
 }

@@ -29,6 +29,7 @@ public abstract class MizerValueShim extends AbstractMizerValue {
     /**
      * {@inheritDoc}
      */
+    @Override
     public String on(final DicomObjectI dicomObject) throws ScriptEvaluationException {
         return _value.on(dicomObject);
     }
@@ -36,6 +37,7 @@ public abstract class MizerValueShim extends AbstractMizerValue {
     /**
      * {@inheritDoc}
      */
+    @Override
     public String on(final Map<Integer, String> map) throws ScriptEvaluationException {
         return _value.on(map);
     }
@@ -43,6 +45,7 @@ public abstract class MizerValueShim extends AbstractMizerValue {
     /**
      * {@inheritDoc}
      */
+    @Override
     public SortedSet<Long> getTags() {
         return _value.getTags();
     }
@@ -50,6 +53,7 @@ public abstract class MizerValueShim extends AbstractMizerValue {
     /**
      * {@inheritDoc}
      */
+    @Override
     public Set<Variable> getVariables() {
         return _value.getVariables();
     }
@@ -57,8 +61,17 @@ public abstract class MizerValueShim extends AbstractMizerValue {
     /**
      * {@inheritDoc}
      */
-    public void replace(final Variable v) {
-        _value.replace(v);
+    @Override
+    public void replace(final Variable variable) {
+        _value.replace(variable);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String toString() {
+        return getValue().toString();
     }
 
     /**

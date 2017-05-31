@@ -59,6 +59,22 @@ public class BasicVariable implements Variable {
     }
 
     /**
+     * Creates a "shallow" copy of the submitted variable object. This will copy all variable properties available
+     * through the standard property assessors, but may miss significant state properties from particular
+     * implementations.
+     *
+     * @param variable The variable to be copied.
+     */
+    public BasicVariable(final Variable variable) {
+        _name = variable.getName();
+        _value = variable.getValue();
+        _initialValue = variable.getInitialValue();
+        _description = variable.getDescription();
+        _exportField = variable.getExportField();
+        _hidden = variable.isHidden();
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override
@@ -165,33 +181,6 @@ public class BasicVariable implements Variable {
     @Override
     public void setIsHidden(final boolean hidden) {
         _hidden = hidden;
-    }
-
-    @Override
-    public boolean equals(final Object object) {
-        if (this == object) {
-            return true;
-        }
-
-        if (!(object instanceof BasicVariable)) {
-            return false;
-        }
-
-        final BasicVariable that = (BasicVariable) object;
-
-        return new EqualsBuilder()
-                .append(getName(), that.getName())
-                .append(getValue(), that.getValue())
-                .isEquals();
-    }
-
-    @Override
-    public int hashCode() {
-        return new HashCodeBuilder(17, 37)
-                .append(getName())
-                .append(getInitialValue())
-                .append(getValue())
-                .toHashCode();
     }
 
     @Override

@@ -61,11 +61,4 @@ public final class ConstantValue extends AbstractMizerValue {
     public void replace(final Variable variable) {
         //
     }
-
-    /**
-     * {@inheritDoc}
-     */
-    public String toString() {
-        return super.toString();
-    }
 }

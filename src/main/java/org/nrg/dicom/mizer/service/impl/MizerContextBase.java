@@ -11,17 +11,18 @@ import java.util.Properties;
  */
 public class MizerContextBase implements MizerContext {
     public MizerContextBase() {
-        _scriptId = 0;
+        this(0L, null);
     }
 
     public MizerContextBase(final Map<String, Object> context) {
-        this();
-        _context.putAll(context);
+        this(0L, context);
     }
 
     public MizerContextBase(final long scriptId, final Map<String, Object> context) {
-        this(context);
         _scriptId = scriptId;
+        if (context != null) {
+            _context.putAll(context);
+        }
     }
 
     /**
@@ -71,8 +72,24 @@ public class MizerContextBase implements MizerContext {
      * {@inheritDoc}
      */
     @Override
-    public void setScriptId(final Long scriptId) {
+    public void setScriptId(final long scriptId) {
         _scriptId = scriptId;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isRecord() {
+        return _record;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setRecord(final boolean record) {
+        _record = record;
     }
 
     /**
@@ -101,6 +118,8 @@ public class MizerContextBase implements MizerContext {
         return _context != null ? _context.hashCode() : 0;
     }
 
-    private Map<String, Object> _context = Maps.newHashMap();
+    private final Map<String, Object> _context = Maps.newTreeMap(String.CASE_INSENSITIVE_ORDER);
+
     private long _scriptId;
+    private boolean _record = true;
 }

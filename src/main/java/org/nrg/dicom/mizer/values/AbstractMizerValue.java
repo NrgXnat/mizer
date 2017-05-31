@@ -132,7 +132,7 @@ public abstract class AbstractMizerValue implements Value {
 
     @Override
     public String toString() {
-        return String.valueOf(_value);
+        return _value == null ? "null" : _value.toString();
     }
 
     private final Object _value;
