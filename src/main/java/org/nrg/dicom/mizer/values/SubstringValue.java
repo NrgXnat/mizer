@@ -9,6 +9,7 @@
 
 package org.nrg.dicom.mizer.values;
 
+import org.apache.commons.lang3.StringUtils;
 import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.variables.Variable;
@@ -39,12 +40,25 @@ public class SubstringValue extends AbstractMizerValue {
         return _value.getTags();
     }
 
+    @Override
     public String on(final DicomObjectI dicomObject) throws ScriptEvaluationException {
-        return _value.on(dicomObject).substring(_start, _end);
+        return substring(_value.on(dicomObject));
     }
 
-    public String on(Map<Integer, String> m) throws ScriptEvaluationException {
-        return _value.on(m).substring(_start, _end);
+    @Override
+    public String on(final Map<Integer, String> map) throws ScriptEvaluationException {
+        return substring(_value.on(map));
+    }
+
+    private String substring(final String evaluated) throws ScriptEvaluationException {
+        if (StringUtils.isBlank(evaluated)) {
+            return evaluated;
+        }
+        try {
+            return evaluated.substring(_start, _end);
+        } catch (StringIndexOutOfBoundsException e) {
+            throw new ScriptEvaluationException(String.format("Index out of bounds, requested substring from %d to %d, string length was %d.", _start, _end, evaluated.length()));
+        }
     }
 
     private final Value _value;

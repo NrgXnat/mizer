@@ -8,12 +8,12 @@ import org.dcm4che2.data.UID;
 import org.dcm4che2.io.DicomCodingException;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
-import org.nrg.dcm.DicomUtils;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
+import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.transaction.operations.CallOnFile;
 
 import java.io.*;
@@ -61,7 +61,7 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
             dicom.setHandler(DicomUtils.getMaxStopTagInputHandler());
 
             final DicomObjectI anonymized = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
-            final DicomObject internal = anonymized.getDcm4che2Object();
+            final DicomObject  internal   = anonymized.getDcm4che2Object();
 
             final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
             if (internal.contains(Tag.FileMetaInformationVersion)) {
