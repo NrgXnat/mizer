@@ -17,9 +17,13 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.PasswordAuthentication;
+import java.net.Proxy;
 import java.net.URL;
 
 public class HttpClient implements IHttpClient {
+    private static Proxy  _proxy;
+    private static String _proxyAuth;
+
     public static String getBase64Encoded(final PasswordAuthentication authentication) {
         return getBase64Encoded(authentication.getUserName(), authentication.getPassword());
     }
@@ -36,16 +40,28 @@ public class HttpClient implements IHttpClient {
         return StringUtils.isBlank(userInfo) ? "" : "Basic " + BASE_64.encodeToString(userInfo.getBytes());
     }
 
+    public static void setProxy(final Proxy proxy) {
+        _proxy = proxy;
+    }
+
+    public static void setProxyAuth(final String proxyAuth) {
+        _proxyAuth = proxyAuth;
+    }
+
     public String request(final URL url) throws IOException {
         final HttpURLConnection connection;
         try {
-            connection = (HttpURLConnection) url.openConnection();
+            connection = (HttpURLConnection) (_proxy == null ? url.openConnection() : url.openConnection(_proxy));
         } catch (ClassCastException e) {
             throw new IOException("unable to make HTTP/HTTPS connection to URL " + url);
         }
 
         if (url.getUserInfo() != null) {
             connection.setRequestProperty(AUTHORIZATION_HEADER, getBase64Encoded(url.getUserInfo()));
+        }
+
+        if (StringUtils.isNotBlank(_proxyAuth)) {
+            connection.setRequestProperty(PROXY_AUTHORIZATION_HEADER, _proxyAuth);
         }
 
         final StringBuilder text = new StringBuilder();
@@ -66,6 +82,7 @@ public class HttpClient implements IHttpClient {
         return text.toString();
     }
 
-    private static final String AUTHORIZATION_HEADER = "Authorization";
-    private static final Base64 BASE_64              = new Base64(-1);
+    private static final String AUTHORIZATION_HEADER       = "Authorization";
+    private static final String PROXY_AUTHORIZATION_HEADER = "Proxy-Authorization";
+    private static final Base64 BASE_64                    = new Base64(-1);
 }
