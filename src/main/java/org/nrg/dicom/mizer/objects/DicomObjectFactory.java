@@ -109,9 +109,7 @@ public class DicomObjectFactory {
         public String getString(int tag) {
             int[] tagArray = new int[1];
             tagArray[0] = tag;
-            String v =  getString(tagArray);
-            logger.debug("Got: " + TagPath.toString(tagArray) + " = " + v);
-            return v;
+            return getString(tagArray);
         }
 
         /**
@@ -130,7 +128,6 @@ public class DicomObjectFactory {
             // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
             // Is there a better way to detect tags with multiplicity > 1?
             // TODO Is there a cleaner way to handle tags with multiplicity > 1?
-            logger.debug("Fetching: " + TagPath.toString(tagArray) );
             try {
                 strings = dobj.getStrings(tagArray);
             } catch (UnsupportedOperationException e) {
@@ -147,7 +144,6 @@ public class DicomObjectFactory {
             if (sb.length() > 0) {
                 sb.deleteCharAt(sb.length() - 1);
             }
-            logger.debug("Got: " + TagPath.toString(tagArray) + " = " + sb.toString());
             return sb.toString();
         }
 
@@ -171,10 +167,6 @@ public class DicomObjectFactory {
         @Override
         public void assign(TagPath tagPath, String value) {
             if (tagPath.isSingular()) {
-            	if (value == null) {
-                    logger.debug("Failed to Assign value as its null: " + tagPath + " = " + value);
-            		return;
-            	}
                 VRMap vrmap = VRMap.getVRMap();
                 int tag = tagPath.getLastTag().asInt();
                 VR vr = vrmap.vrOf(tag);
@@ -197,10 +189,6 @@ public class DicomObjectFactory {
         public void assign(int tag, Value value) {
             VRMap vrmap = VRMap.getVRMap();
             VR vr = vrmap.vrOf(tag);
-        	if (value == null) {
-                logger.debug("Failed to Assign value as its null: " + tag + " = " + value);
-        		return;
-        	}
 
             if (vr == VR.UN) {
                 logger.debug("Uh Oh. Assigning value to Dicom element with unknown VR.");
@@ -216,10 +204,6 @@ public class DicomObjectFactory {
             VRMap vrmap = VRMap.getVRMap();
             int tag = tagPath[tagPath.length - 1];
             VR vr = vrmap.vrOf(tag);
-        	if (value == null) {
-                logger.debug("Failed to Assign value as its null: " + tag + " = " + value);
-        		return;
-        	}
 
             DicomObject tmpdobj = dobj;
             for (int i = 0; i < tagPath.length - 1; i++) {
