@@ -5,8 +5,8 @@ import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
 import org.dcm4che2.util.TagUtils;
 import org.nrg.dicom.mizer.exceptions.MizerException;
-import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.tags.Tag;
+import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.values.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -109,9 +109,9 @@ public class DicomObjectFactory {
         public String getString(int tag) {
             int[] tagArray = new int[1];
             tagArray[0] = tag;
-            String v =  getString(tagArray);
-            logger.debug("Got: " + TagPath.toString(tagArray) + " = " + v);
-            return v;
+            final String value =  getString(tagArray);
+            logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
+            return value;
         }
 
         /**
@@ -125,12 +125,12 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(final int... tagArray) {
-            String[] strings;
-
             // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
             // Is there a better way to detect tags with multiplicity > 1?
-            // TODO Is there a cleaner way to handle tags with multiplicity > 1?
-            logger.debug("Fetching: " + TagPath.toString(tagArray) );
+            if (logger.isDebugEnabled()) {
+                logger.debug("Fetching: {}", TagPath.toString(tagArray));
+            }
+            String[] strings;
             try {
                 strings = dobj.getStrings(tagArray);
             } catch (UnsupportedOperationException e) {
@@ -147,7 +147,9 @@ public class DicomObjectFactory {
             if (sb.length() > 0) {
                 sb.deleteCharAt(sb.length() - 1);
             }
-            logger.debug("Got: " + TagPath.toString(tagArray) + " = " + sb.toString());
+            if (logger.isDebugEnabled()) {
+                logger.debug("Got: {} = {}", TagPath.toString(tagArray), sb.toString());
+            }
             return sb.toString();
         }
 
@@ -172,7 +174,7 @@ public class DicomObjectFactory {
         public void assign(TagPath tagPath, String value) {
             if (tagPath.isSingular()) {
             	if (value == null) {
-                    logger.debug("Failed to Assign value as its null: " + tagPath + " = " + value);
+                    logger.debug("Failed to assign null value to tag: {}", tagPath);
             		return;
             	}
                 VRMap vrmap = VRMap.getVRMap();
@@ -198,7 +200,7 @@ public class DicomObjectFactory {
             VRMap vrmap = VRMap.getVRMap();
             VR vr = vrmap.vrOf(tag);
         	if (value == null) {
-                logger.debug("Failed to Assign value as its null: " + tag + " = " + value);
+                logger.debug("Failed to assign null value to tag: {}", tag);
         		return;
         	}
 
@@ -217,7 +219,7 @@ public class DicomObjectFactory {
             int tag = tagPath[tagPath.length - 1];
             VR vr = vrmap.vrOf(tag);
         	if (value == null) {
-                logger.debug("Failed to Assign value as its null: " + tag + " = " + value);
+                logger.debug("Failed to assign null value to tag: {}", tag);
         		return;
         	}
 
