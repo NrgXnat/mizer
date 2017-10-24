@@ -118,8 +118,9 @@ public interface MizerService {
                    boolean record,
                    List<String> script) throws MizerException;
 
-    void anonymize(File dicomFile,
-                   List<MizerContext> scripts) throws MizerException;
+    void anonymize(final File dicomFile, final List<MizerContext> scripts) throws MizerException;
+
+    void anonymize(final File dicomFile, final MizerContext script) throws MizerException;
 
     List<Mizer> getMizers();
 

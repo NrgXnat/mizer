@@ -1,6 +1,8 @@
 package org.nrg.dicom.mizer.service.impl;
 
+import com.google.common.base.Joiner;
 import com.google.common.collect.Sets;
+import lombok.extern.slf4j.Slf4j;
 import org.dcm4che2.data.DicomObject;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
@@ -32,8 +34,9 @@ import static org.nrg.dicom.mizer.values.Value.EMPTY_VARIABLES;
  * Uses the first capable handler to process the request. Handlers are presented in descending max version order.
  * For example,
  * Mizer1 supports versions 4.0, Mizer2 supports versions '7.0, 6.0', Mizer3 supports versions 6.0. Search order will be
- * Mizer2, Mizer3, then Mizer1. Order is indeterminant if two handlers have the same max supported version.
+ * Mizer2, Mizer3, then Mizer1. Order is indeterminate if two handlers have the same max supported version.
  */
+@Slf4j
 @Service
 public class BaseMizerService implements MizerService {
     @Autowired
@@ -93,42 +96,42 @@ public class BaseMizerService implements MizerService {
     }
 
     @Override
-    public void anonymize(final DicomObjectI dobj, final MizerContext context) throws MizerException {
+    public void anonymize(final DicomObjectI dicomObject, final MizerContext context) throws MizerException {
         final Mizer mizer = findMizer(context);
 
         if (mizer != null) {
-            mizer.anonymize(dobj, context);
+            mizer.anonymize(dicomObject, context);
         } else {
             throw new MizerException(MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", context));
         }
     }
 
     @Override
-    public void anonymize(final DicomObjectI dobj, final List<MizerContext> contexts) throws MizerException {
+    public void anonymize(final DicomObjectI dicomObject, final List<MizerContext> contexts) throws MizerException {
         for (final MizerContext context : contexts) {
-            anonymize(dobj, context);
+            anonymize(dicomObject, context);
         }
     }
 
     @Override
-    public void anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException {
+    public void anonymize(DicomObjectI dicomObject, Properties anonContext) throws MizerException {
         MizerContext context = new MizerContextBase();
         context.add(anonContext);
-        anonymize(dobj, context);
+        anonymize(dicomObject, context);
     }
 
     @Override
-    public void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws MizerException {
-        MizerContextWithScript mctx = new MizerContextWithScript();
-        mctx.setScript(script);
-        mctx.add(anonContext);
-        anonymize(dobj, mctx);
+    public void anonymize(final DicomObjectI dicomObject, final Properties anonContext, final String script) throws MizerException {
+        final MizerContextWithScript context = new MizerContextWithScript();
+        context.setScript(script);
+        context.add(anonContext);
+        anonymize(dicomObject, context);
     }
 
     /**
      * Called from FileSystemSessionDataModifier
      *
-     * @param dobj         The DICOM object.
+     * @param dicomObject         The DICOM object.
      * @param project      The project.
      * @param subject      The subject.
      * @param session      The session.
@@ -137,8 +140,8 @@ public class BaseMizerService implements MizerService {
      * @throws MizerException When an error occurs processing the script.
      */
     @Override
-    public void anonymize(final DicomObject dobj, String project, String subject, String session, String scriptString) throws MizerException {
-        final DicomObjectI doi = DicomObjectFactory.newInstance(dobj);
+    public void anonymize(final DicomObject dicomObject, String project, String subject, String session, String scriptString) throws MizerException {
+        final DicomObjectI doi = DicomObjectFactory.newInstance(dicomObject);
         final Properties anonContext = new Properties();
         anonContext.put("project", project);
         anonContext.put("subject", subject);
@@ -186,33 +189,10 @@ public class BaseMizerService implements MizerService {
 
     @Override
     public void anonymize(File dicomFile, List<MizerContext> contexts) throws MizerException {
-        for (MizerContext context : contexts) {
+        for (final MizerContext context : contexts) {
+            log.info("Running file {} through Mizer script {}", dicomFile.getAbsolutePath(), context.getScriptId());
             anonymize(dicomFile, context);
         }
-    }
-
-    /**
-     * Find the first mizer that understands the anonymization context or throw error if none found.
-     *
-     * @param context {@link MizerContext}
-     *
-     * @return the first mizer that understands the context or null if none found.
-     *
-     * @throws MizerException if there are no matching Mizers.
-     */
-    protected Mizer findMizer(MizerContext context) throws MizerException {
-        for (Mizer m : _mizers) {
-            if (m.understands(context)) {
-                return m;
-            }
-        }
-        if (context instanceof MizerContextWithScript) {
-            final Matcher matcher = INVALID_VERSION_FORMAT.matcher(((MizerContextWithScript) context).getScriptAsString());
-            if (matcher.find()) {
-                throw new MizerException(String.format(INVALID_VERSION_MESSAGE, matcher.group("expression")));
-            }
-        }
-        throw new MizerException("The Mizer service failed to find a Mizer implementation that knows how to handle your script");
     }
 
     /**
@@ -230,16 +210,42 @@ public class BaseMizerService implements MizerService {
     // in the "anon_backup" directory. The given file is replaced with the
     // temporary file if the anonymization process is successful. The "anon_backup" directory
     // is left in place.
-    private void anonymize(final File dicomFile, final MizerContext context) throws MizerException {
+    @Override
+    public void anonymize(final File dicomFile, final MizerContext context) throws MizerException {
         try {
             final Mizer mizer = findMizer(context);
-            final AnonymizeCallOnFile acof = new AnonymizeCallOnFile(dicomFile, mizer, context);
+            log.info("Found mizer for versions {}", Joiner.on(", ").join(mizer.getSupportedVersions()));
+            final AnonymizeCallOnFile anonymizeCallOnFile = new AnonymizeCallOnFile(dicomFile, mizer, context);
             final File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
-            final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, acof);
+            final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, anonymizeCallOnFile);
             Run.runTransaction(anonymizeOp);
         } catch (RollbackException | TransactionException e) {
             throw new MizerException(e);
         }
+    }
+
+    /**
+     * Find the first mizer that understands the anonymization context or throw error if none found.
+     *
+     * @param context {@link MizerContext}
+     *
+     * @return the first mizer that understands the context or null if none found.
+     *
+     * @throws MizerException if there are no matching Mizers.
+     */
+    private Mizer findMizer(final MizerContext context) throws MizerException {
+        for (final Mizer mizer : _mizers) {
+            if (mizer.understands(context)) {
+                return mizer;
+            }
+        }
+        if (context instanceof MizerContextWithScript) {
+            final Matcher matcher = INVALID_VERSION_FORMAT.matcher(((MizerContextWithScript) context).getScriptAsString());
+            if (matcher.find()) {
+                throw new MizerException(String.format(INVALID_VERSION_MESSAGE, matcher.group("expression")));
+            }
+        }
+        throw new MizerException("The Mizer service failed to find a Mizer implementation that knows how to handle your script");
     }
 
     @Nonnull

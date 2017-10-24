@@ -33,6 +33,11 @@ public class MizerContextWithScript extends MizerContextBase {
         setScript(script);
     }
 
+    public MizerContextWithScript(final String script, final Map<String, Object> context) throws MizerException {
+        super(context);
+        setScript(script);
+    }
+
     public MizerContextWithScript(final List<String> statements) throws MizerException {
         setScript(statements);
     }

@@ -1,6 +1,7 @@
 package org.nrg.dicom.mizer.service.impl;
 
 import com.google.common.io.ByteStreams;
+import lombok.extern.slf4j.Slf4j;
 import org.dcm4che2.data.BasicDicomObject;
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
@@ -8,7 +9,6 @@ import org.dcm4che2.data.UID;
 import org.dcm4che2.io.DicomCodingException;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
-import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
@@ -35,8 +35,9 @@ import java.io.*;
  * This is really janky, but Java doesn't have pattern-matching on tuples and wrapping "record" and
  * "scriptId" into an object makes this function more opaque and harder to use.
  **/
+@Slf4j
 public class AnonymizeCallOnFile extends CallOnFile<Void> {
-    AnonymizeCallOnFile(final File dicomFile, final Mizer mizer, final MizerContext mizerContext) throws MizerException {
+    AnonymizeCallOnFile(final File dicomFile, final Mizer mizer, final MizerContext mizerContext) {
         _dicomFile = dicomFile;
         _mizer = mizer;
         _mizerContext = mizerContext;
@@ -49,11 +50,11 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
     // is left in place.
     @Override
     public Void call() throws Exception {
-
+        log.info("Preparing to anonymize file {} to {}", _dicomFile.getAbsolutePath(), getFile().getAbsolutePath());
         try (final FileInputStream file = new FileInputStream(_dicomFile);
              final BufferedInputStream buffer = new BufferedInputStream(file);
              final DicomInputStream dicom = new DicomInputStream(buffer);
-             final FileOutputStream output = new FileOutputStream(this.getFile().getAbsolutePath());
+             final FileOutputStream output = new FileOutputStream(getFile());
              final DicomOutputStream dicomOutput = new DicomOutputStream(output)) {
 
             dicomOutput.setAutoFinish(false);
