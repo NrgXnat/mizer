@@ -255,30 +255,25 @@ public class DicomObjectFactory {
 
         @Override
         public void delete(final TagPath tagPathToDelete) {
-            if (tagPathToDelete.isSingular()) {
-                logger.debug("Delete singular tagPath = " + tagPathToDelete);
-                dobj.remove(this.resolve(tagPathToDelete, false));
-            } else {
-                DicomObjectVisitor deleteVisitor = new DicomObjectVisitor() {
-                    @Override
-                    public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
-                        logger.debug("Testing " + tagPath + " against " + tagPathToDelete + " with regex " + tagPathToDelete.getRegex());
-                        if (tagPathToDelete.isMatch(tagPath)) {
-                            logger.debug("Delete tagPath = " + tagPath);
-                            dobj.remove(resolve(tagPath, false));
-//                        delete_( DicomObject.this.resolve(tagPath));
-                        }
+            DicomObjectVisitor deleteVisitor = new DicomObjectVisitor() {
+                @Override
+                public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
+                    logger.debug("Testing " + tagPath + " against " + tagPathToDelete + " with regex " + tagPathToDelete.getRegex());
+                    if (tagPathToDelete.isMatch(tagPath)) {
+                        logger.debug("Delete tagPath = " + tagPath);
+                        dicomObject.delete( dicomElement.tag());
                     }
+                }
 
-                    @Override
-                    public void visitSequenceTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
+                @Override
+                public void visitSequenceTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
+                }
+            };
 
-                    }
-                };
-
-                deleteVisitor.visit(this);
-                deleteEmptyItems(dobj);
-            }
+            deleteVisitor.visit(this);
+            // TODO: do we want to leave empty items?
+            deleteEmptyItems(dobj);
+            deleteEmptyPrivateBlocks(dobj);
         }
 
         @Override
@@ -488,21 +483,48 @@ public class DicomObjectFactory {
             Iterator<DicomElement> it = dicomObject.iterator();
             while (it.hasNext()) {
                 DicomElement de = it.next();
-                deleteEmptyItems(de);
+                deleteEmptyItems(de, dicomObject);
             }
         }
 
-        private void deleteEmptyItems(DicomElement de) {
+        private void deleteEmptyItems(DicomElement de, DicomObject parent) {
             if (de.hasItems()) {
-                for (int i = 0; i < de.countItems(); i++) {
-                    org.dcm4che2.data.DicomObject dicomObject = de.getDicomObject(i);
-                    if (dicomObject.isEmpty()) {
-                        de.removeDicomObject(i);
-                    } else {
-                        deleteEmptyItems(dicomObject);
+                if( ! de.isEmpty()) {
+                    List<DicomObject> items = getItems( de);
+
+                    for(DicomObject item: items) {
+                        if( item.isEmpty()) {
+                            de.removeDicomObject( item);
+                        }
+                        else {
+                            deleteEmptyItems(item);
+                        }
+                    }
+                    if( ifItemsAreEmpty( items)) {
+                        parent.remove(de.tag());
                     }
                 }
+                else {
+                    parent.remove( de.tag());
+                }
             }
+        }
+
+        private boolean ifItemsAreEmpty( List<DicomObject> items) {
+            for( DicomObject item: items) {
+                if( ! item.isEmpty()) return false;
+            }
+            return true;
+        }
+
+        private List<DicomObject> getItems( DicomElement de) {
+            List<DicomObject> items = new ArrayList<>();
+            if( de.hasItems() && ( ! de.isEmpty())) {
+                for (int i = 0; i < de.countItems(); i++) {
+                    items.add(de.getDicomObject(i));
+                }
+            }
+            return items;
         }
 
         /**

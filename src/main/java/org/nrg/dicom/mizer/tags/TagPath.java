@@ -169,7 +169,7 @@ public class TagPath {
                 sb.append(Pattern.quote( VERBATIM_MODE_CHAR + tokens[i] + VERBATIM_MODE_CHAR));
             }
         }
-        return sb.toString();
+        return  sb.toString() + ".*";
     }
 
     private String computeRegex(String s) {
@@ -177,6 +177,30 @@ public class TagPath {
         char[] chars = s.toCharArray();
         for (char c: chars) {
             switch (c) {
+                case 'a':
+                case 'A':
+                    sb.append("[aA]");
+                    break;
+                case 'b':
+                case 'B':
+                    sb.append("[bB]");
+                    break;
+                case 'c':
+                case 'C':
+                    sb.append("[cC]");
+                    break;
+                case 'd':
+                case 'D':
+                    sb.append("[dD]");
+                    break;
+                case 'e':
+                case 'E':
+                    sb.append("[eE]");
+                    break;
+                case 'f':
+                case 'F':
+                    sb.append("[fF]");
+                    break;
                 case '.':
                     sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/){1}");
                     break;
