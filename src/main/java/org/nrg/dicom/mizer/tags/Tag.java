@@ -59,16 +59,18 @@ public abstract class Tag {
      */
     public boolean hasWildCard(String s) {
         boolean b = false;
-        char[] chars = s.toCharArray();
-        for (char c : chars) {
-            switch (c) {
-                case ITEMNUMBER_WILDCARD_CHAR:
-                case HEX_DIGIT_WILDCARD_CHAR1:
-                case HEX_DIGIT_WILDCARD_CHAR2:
-                    b = true;
-                    break;
-                default:
-                    b = false;
+        if( s != null) {
+            char[] chars = s.toCharArray();
+            for (char c : chars) {
+                switch (c) {
+                    case ITEMNUMBER_WILDCARD_CHAR:
+                    case HEX_DIGIT_WILDCARD_CHAR1:
+                    case HEX_DIGIT_WILDCARD_CHAR2:
+                        b = true;
+                        break;
+                    default:
+                        b = false;
+                }
             }
         }
         return b;
