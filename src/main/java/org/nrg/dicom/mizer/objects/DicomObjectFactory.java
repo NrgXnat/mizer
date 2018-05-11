@@ -401,6 +401,10 @@ public class DicomObjectFactory {
         @Override
         public void write(OutputStream os) throws MizerException {
             try (final DicomOutputStream out = new DicomOutputStream(os)) {
+                String tsString = dobj.getString( 0x00020010);
+                if( tsString == null) {
+                    dobj.putString( 0x00020010, VR.UI, "1.2.840.10008.1.2.1"); // ExplicitVRLittleEndian
+                }
                 out.writeDicomFile(dobj);
                 logger.debug(dobj.toString());
             } catch (IOException e) {
@@ -475,7 +479,7 @@ public class DicomObjectFactory {
         }
 
         private InputStream getInputStream(final File f) throws IOException {
-            final InputStream fin = new FileInputStream(f);
+            final InputStream fin = new BufferedInputStream( new FileInputStream(f));
             return f.getName().endsWith("gz") ? new GZIPInputStream(fin) : fin;
         }
 
@@ -569,7 +573,7 @@ public class DicomObjectFactory {
             for (Iterator<DicomElement> it = dicomObject.datasetIterator(); it.hasNext(); ) {
                 DicomElement de = it.next();
                 if (isPrivateDataElement(de.tag())) {
-                    dobj.remove(de.tag());
+                    dicomObject.remove(de.tag());
                 } else if (de.hasItems()) {
                     for (int i = 0; i < de.countItems(); i++) {
                         deleteAllPrivateTags(de.getDicomObject(i));
