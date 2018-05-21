@@ -82,7 +82,7 @@ public class BaseMizerService implements MizerService {
         final LinkedHashSet<Variable> variables = Sets.newLinkedHashSet();
         for (final MizerContext context : contexts) {
             final Mizer mizer = findMizer(context);
-            mizer.aggregate(context, variables);
+            mizer.getReferencedVariables(context, variables);
         }
         return variables;
     }
