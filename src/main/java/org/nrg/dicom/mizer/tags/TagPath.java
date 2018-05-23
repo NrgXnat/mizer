@@ -147,6 +147,14 @@ public class TagPath {
         return testpath.getPath().matches(regex);
     }
 
+    public boolean isExtendedMatch(TagPath testpath) {
+        if (regex == null) {
+            regex = computeRegex();
+        }
+        regex = regex + ".*";
+        return testpath.getPath().matches(regex);
+    }
+
     public boolean isSingular() {
         boolean singular = true;
         for( Tag t: tags) {
@@ -169,7 +177,8 @@ public class TagPath {
                 sb.append(Pattern.quote( VERBATIM_MODE_CHAR + tokens[i] + VERBATIM_MODE_CHAR));
             }
         }
-        return  sb.toString() + ".*";
+//        return  sb.toString() + ".*";
+        return  sb.toString();
     }
 
     private String computeRegex(String s) {

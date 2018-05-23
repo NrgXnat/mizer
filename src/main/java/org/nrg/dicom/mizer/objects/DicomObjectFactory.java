@@ -259,7 +259,7 @@ public class DicomObjectFactory {
                 @Override
                 public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
                     logger.debug("Testing " + tagPath + " against " + tagPathToDelete + " with regex " + tagPathToDelete.getRegex());
-                    if (tagPathToDelete.isMatch(tagPath)) {
+                    if (tagPathToDelete.isExtendedMatch(tagPath)) {
                         logger.debug("Delete tagPath = " + tagPath);
                         dicomObject.delete( dicomElement.tag());
                     }
