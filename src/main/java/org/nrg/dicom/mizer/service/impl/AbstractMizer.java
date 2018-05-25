@@ -2,12 +2,7 @@ package org.nrg.dicom.mizer.service.impl;
 
 import com.google.common.collect.ImmutableList;
 import org.apache.commons.lang3.StringUtils;
-import org.dcm4che2.data.BasicDicomObject;
-import org.dcm4che2.data.DicomElement;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
-import org.dcm4che2.iod.module.composite.PatientModule;
-import org.dcm4che2.iod.module.macro.Code;
+import org.dcm4che2.data.*;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -17,7 +12,9 @@ import org.nrg.dicom.mizer.service.VersionString;
 import org.nrg.dicom.mizer.variables.Variable;
 
 import javax.annotation.Nonnull;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Base Mizer implementation.
@@ -167,24 +164,18 @@ public abstract class AbstractMizer implements Mizer {
             throw new MizerException("One of the arguments: " + sUniqueId + "," + meaning + "," + schemeDesignator + "," + schemeVersion + " " + "exceeds the size fixed by the DICOM standard.");
         }
 
-        final DicomObject recorded    = new BasicDicomObject();
-        dicomObject.getDcm4che2Object().copyTo(recorded);
-
-        final PatientModule patientModule = new PatientModule(recorded);
-        if (recorded.get(Tag.DeidentificationMethodCodeSequence) == null) {
-            recorded.putSequence(Tag.DeidentificationMethodCodeSequence);
+        if (dicomObject.getDcm4che2Object().get(Tag.DeidentificationMethodCodeSequence) == null) {
+            dicomObject.getDcm4che2Object().putSequence(Tag.DeidentificationMethodCodeSequence);
         }
 
-        final DicomElement record = recorded.get(Tag.DeidentificationMethodCodeSequence);
-        final List<Code>   codes  = new ArrayList<>(Arrays.asList(Code.toCodes(record)));
-        codes.add(new Code(new BasicDicomObject()) {{
-            setCodeMeaning(meaning);
-            setCodeValue(sUniqueId);
-            setCodingSchemeDesignator(schemeDesignator);
-            setCodingSchemeVersion(schemeVersion);
-        }});
-        patientModule.setDeidentificationMethodCodes(codes.toArray(new Code[codes.size()]));
-        patientModule.getDicomObject().copyTo(dicomObject.getDcm4che2Object());
+        final SequenceDicomElement record = (SequenceDicomElement) dicomObject.getDcm4che2Object().get(Tag.DeidentificationMethodCodeSequence);
+        DicomObject item = new BasicDicomObject();
+        item.putString( Tag.CodeValue, VR.SH, sUniqueId);
+        item.putString( Tag.CodeMeaning, VR.LO, meaning);
+        item.putString( Tag.CodingSchemeDesignator, VR.SH, schemeDesignator);
+        item.putString( Tag.CodingSchemeVersion, VR.SH, schemeVersion);
+        record.addDicomObject( item);
+
     }
 
     /**
