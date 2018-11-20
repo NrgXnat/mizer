@@ -3,6 +3,7 @@ package org.nrg.dicom.mizer.service;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.dicom.mizer.variables.Variable;
 
 import java.util.List;
@@ -35,6 +36,10 @@ public interface Mizer extends Comparable<Mizer> {
      * @throws MizerException If an error occurs anonymizing the submitted DICOM data.
      */
     DicomObjectI anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
+
+    void setContext(MizerContextWithScript context) throws MizerException;
+
+    void removeContext( MizerContextWithScript context);
 
     /**
      * Return true if this Mizer can successfully process the supplied context.

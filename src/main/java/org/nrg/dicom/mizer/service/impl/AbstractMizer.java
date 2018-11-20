@@ -68,6 +68,12 @@ public abstract class AbstractMizer implements Mizer {
      */
     protected abstract String getSchemeVersion();
 
+    @Override
+    public abstract void setContext(MizerContextWithScript script) throws MizerException;
+
+    @Override
+    public abstract void removeContext( MizerContextWithScript script);
+
     /**
      * {@inheritDoc}
      */

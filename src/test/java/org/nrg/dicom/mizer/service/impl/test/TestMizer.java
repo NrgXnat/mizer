@@ -96,4 +96,10 @@ public class TestMizer extends AbstractMizer {
         variables.add(new BasicVariable("subject"));
         variables.add(new BasicVariable("session"));
     }
+
+    @Override
+    public void setContext( MizerContextWithScript context) {}
+
+    @Override
+    public void removeContext( MizerContextWithScript context) {}
 }

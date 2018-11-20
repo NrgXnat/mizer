@@ -4,6 +4,7 @@ import org.dcm4che2.data.DicomObject;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.dicom.mizer.variables.Variable;
 
 import java.io.File;
@@ -122,7 +123,45 @@ public interface MizerService {
 
     void anonymize(final File dicomFile, final MizerContext script) throws MizerException;
 
-    List<Mizer> getMizers();
+    /**
+     * Anonymize the list of files with the same context.
+     */
+    void anonymize(List<File> dicomFiles, String project, String subject, String session, long scriptId, String script, boolean record) throws MizerException;
+
+    List<Mizer> getMizers() throws MizerException;
+
+    /**
+     *  Set a context that the service will reuse on every encounter.
+     *  Some Mizers need to retain state between encounters and can not reset.
+     *
+     *  If there are multiple Mizers that can handle this context, the service will choose one and will use it
+     *  consistently for all encounters.  Which Mizer that is chosen is service-implementation specific.
+     *
+     *  Care must be taken to explicitly remove set contexts to avoid a memory leak.
+     *
+     * @param context
+     * @return true if service has at least one Mizer that can set this context, false otherwise.
+     */
+    boolean setContext( MizerContext context);
+
+    /**
+     * Remove a context (see setContext).
+     *
+     * @param context
+     * @return true if the context was found and removed, false otherwise.
+     */
+    boolean removeContext( MizerContext context);
+
+    /**
+     * Return the Mizer that the service will use the provided context.
+     * You shouldn't have to access explicit Mizers. The service should do that for you.
+     *
+     * If the service has multiple Mizers, the one chosen is service-implementation specific.
+     *
+     * @param context
+     * @return the Mizer that will handle this context, null if none.
+     */
+    Mizer getMizer( MizerContext context) throws MizerException;
 
     /**
      * Returns a set containing all of the DICOM tags referenced in the list of scripts. The mizer service determines
@@ -173,4 +212,19 @@ public interface MizerService {
      * @throws MizerContextException When an error occurs evaluating the submitted script.
      */
     Set<Variable> getReferencedVariables(final MizerContext context) throws MizerException;
+
+    /**
+     * Convenience method to encapsulate the anon context.
+     *
+     * @param project
+     * @param subject
+     * @param session
+     * @param scriptId
+     * @param script
+     * @param record
+     * @return
+     * @throws MizerException
+     */
+    MizerContextWithScript createContext( final String project, final String subject, final String session, final long scriptId, final Object script, final boolean record) throws MizerException;
+
 }
