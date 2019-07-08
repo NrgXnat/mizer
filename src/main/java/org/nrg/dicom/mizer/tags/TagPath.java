@@ -151,7 +151,7 @@ public class TagPath {
         if (regex == null) {
             regex = computeRegex();
         }
-        regex = regex + ".*";
+        regex = regex.endsWith(".*")? regex: regex + ".*";
         return testpath.getPath().matches(regex);
     }
 
