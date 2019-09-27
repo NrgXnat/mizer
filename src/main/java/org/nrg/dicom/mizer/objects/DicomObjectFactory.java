@@ -114,6 +114,34 @@ public class DicomObjectFactory {
             return value;
         }
 
+        @Override
+        public byte[] getBytes( int tag) {
+            return dobj.getBytes( tag);
+        }
+
+        @Override
+        public void putBytes( int tag, String vrString, byte[] b) {
+            VR vr = VR.UN;
+            switch( vrString) {
+                case "OB":
+                    vr = VR.OB;
+                    break;
+                case "OW":
+                    vr = vr.OW;
+                    break;
+                default:
+                    logger.debug("setting bytes with VR UN.");
+                    break;
+            }
+            dobj.putBytes( tag, vr, b);
+        }
+
+        @Override
+        public String getVR( int tag) {
+            return dobj.vrOf( tag).toString();
+        }
+
+
         /**
          * Return the value(s) at the specified tag array as a String.
          *

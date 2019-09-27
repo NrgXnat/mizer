@@ -18,7 +18,7 @@
 
     <groupId>org.nrg.dicom</groupId>
     <artifactId>mizer</artifactId>
-    <version>1.0.7-SNAPSHOT</version>
+    <version>1.0.8-SNAPSHOT</version>
 
     <name>NRG Mizer Framework</name>
     <description>Common Service API For anonymizing DICOM images</description>
@@ -76,6 +76,11 @@
             <groupId>dcm4che</groupId>
             <artifactId>dcm4che-iod</artifactId>
         </dependency>
+<!--        <dependency>-->
+<!--            <groupId>org.dcm4che</groupId>-->
+<!--            <artifactId>dcm4che-core</artifactId>-->
+<!--            <version>5.18.0</version>-->
+<!--        </dependency>-->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-orm</artifactId>

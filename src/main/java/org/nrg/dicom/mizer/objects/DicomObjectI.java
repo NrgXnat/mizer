@@ -15,6 +15,7 @@ import org.nrg.dicom.mizer.tags.Tag;
 import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.values.Value;
 
+import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Iterator;
 
@@ -39,6 +40,12 @@ public interface DicomObjectI {
     String getString(TagPath tagPath);
 
     String getString(int tag);
+
+    byte[] getBytes( int tag) throws IOException;
+
+    void putBytes( int tag, String vr, byte[] b);
+
+    String getVR( int tag);
 
     String getString(int... tag);
 
