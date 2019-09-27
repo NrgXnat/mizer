@@ -426,6 +426,14 @@ public class DicomObjectFactory {
             dobj.remove(dobj.resolveTag(tag, pvtCreatorID));
         }
 
+        /**
+         * Write the object to the output Stream.
+         *
+         * Insure group 2 attributes match object's.
+         *
+         * @param os
+         * @throws MizerException
+         */
         @Override
         public void write(OutputStream os) throws MizerException {
             try (final DicomOutputStream out = new DicomOutputStream(os)) {
@@ -433,6 +441,10 @@ public class DicomObjectFactory {
                 if( tsString == null) {
                     dobj.putString( 0x00020010, VR.UI, "1.2.840.10008.1.2.1"); // ExplicitVRLittleEndian
                 }
+                String sopClassUID = dobj.getString( 0x00080016);
+                dobj.putString( 0x00020002, VR.UI, sopClassUID);
+                String sopInstanceUID = dobj.getString( 0x00080018);
+                dobj.putString( 0x00020003, VR.UI, sopInstanceUID);
                 out.writeDicomFile(dobj);
                 logger.debug(dobj.toString());
             } catch (IOException e) {
