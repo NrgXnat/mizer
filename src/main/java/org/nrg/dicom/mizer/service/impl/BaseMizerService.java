@@ -14,6 +14,7 @@ import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.transaction.RollbackException;
 import org.nrg.transaction.Run;
 import org.nrg.transaction.TransactionException;
+import org.nrg.transaction.operations.CallOnFile;
 import org.nrg.transaction.operations.WorkOnCopyOp;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -257,9 +258,9 @@ public class BaseMizerService implements MizerService {
         try {
             final Mizer mizer = findMizer(context);
             log.info("Found mizer for versions {}", Joiner.on(", ").join(mizer.getSupportedVersions()));
-            final AnonymizeCallOnFile anonymizeCallOnFile = new AnonymizeCallOnFile(dicomFile, mizer, context);
+            final CallOnFile<Void> callOnFile = new AnonymizeCallOnFileWithPixels(dicomFile, mizer, context);
             final File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
-            final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, anonymizeCallOnFile);
+            final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, callOnFile);
             Run.runTransaction(anonymizeOp);
         } catch (RollbackException | TransactionException e) {
             throw new MizerException(e);
@@ -274,9 +275,9 @@ public class BaseMizerService implements MizerService {
             log.info("Found mizer for versions {}", Joiner.on(", ").join(mizer.getSupportedVersions()));
             mizer.setContext( context);
             for( File dicomFile: dicomFiles) {
-                final AnonymizeCallOnFile anonymizeCallOnFile = new AnonymizeCallOnFile(dicomFile, mizer, context);
+                final CallOnFile<Void> callOnFile = new AnonymizeCallOnFileWithPixels(dicomFile, mizer, context);
                 final File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
-                final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, anonymizeCallOnFile);
+                final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, callOnFile);
                 Run.runTransaction(anonymizeOp);
             }
             mizer.removeContext( context);
