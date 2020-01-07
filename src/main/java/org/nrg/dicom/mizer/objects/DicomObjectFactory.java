@@ -53,7 +53,7 @@ public class DicomObjectFactory {
 
     private static class MizerDicomObject implements DicomObjectI {
 
-        private final DicomObject dobj;
+        private DicomObject dobj;
 
         public MizerDicomObject() {
             this.dobj = new BasicDicomObject();
@@ -282,6 +282,11 @@ public class DicomObjectFactory {
         }
 
         @Override
+        public void deleteAllTags() {
+            dobj.clear();
+        }
+
+        @Override
         public void delete(final TagPath tagPathToDelete) {
             DicomObjectVisitor deleteVisitor = new DicomObjectVisitor() {
                 @Override
@@ -447,6 +452,24 @@ public class DicomObjectFactory {
                 dobj.putString( 0x00020003, VR.UI, sopInstanceUID);
                 out.writeDicomFile(dobj);
                 logger.debug(dobj.toString());
+            } catch (IOException e) {
+                throw new MizerException(e);
+            }
+        }
+
+        @Override
+        public void read( InputStream is) throws MizerException {
+            try (final DicomInputStream dis = new DicomInputStream(is)) {
+                dobj = dis.readDicomObject();
+            } catch (IOException e) {
+                throw new MizerException(e);
+            }
+        }
+
+        @Override
+        public void read( File f) throws MizerException {
+            try (final InputStream fin = getInputStream(f); final DicomInputStream dis = new DicomInputStream(fin)) {
+                dobj = dis.readDicomObject();
             } catch (IOException e) {
                 throw new MizerException(e);
             }
