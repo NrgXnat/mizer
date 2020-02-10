@@ -38,12 +38,13 @@ public class DE6MizerTest {
             assertEquals("Sample ID", dcm4che2Object.getString(Tag.PatientID));
             assertEquals("SIEMENS", dcm4che2Object.getString(Tag.Manufacturer));
             assertEquals("Hospital", dcm4che2Object.getString(Tag.InstitutionName));
+            assertTrue( dcm4che2Object.contains(Tag.PixelData));
 
             final Map<String, Object> elements = new HashMap<>();
             elements.put("project", "XNAT_01");
             elements.put("subject", "XNAT_01_01");
             elements.put("modalityLabel", "MR");
-            final List<MizerContext> contexts = Arrays.<MizerContext>asList(new MizerContextWithScript(0L, SCRIPT_SITE, elements), new MizerContextWithScript(0L, SCRIPT_PROJ, elements));
+            final List<MizerContext> contexts = Arrays.<MizerContext>asList(new MizerContextWithScript(0L, SCRIPT_SITE, elements), new MizerContextWithScript(1L, SCRIPT_PROJ, elements));
             final Set<Variable> variables = _service.getReferencedVariables(contexts);
             assertNotNull(variables);
             assertEquals(4, variables.size());
@@ -52,7 +53,8 @@ public class DE6MizerTest {
 
             assertNotNull(dicom);
 
-            // currently have to open the tempFile in an image viewer and confirm the pixel edits.
+            System.out.println("Currently have to open file in image viewer to confirm pixel edits. " + testFile.getAbsolutePath());
+            // TODO: currently have to open the tempFile in an image viewer and confirm the pixel edits.
         }
         catch( IOException e) {
             fail("Unexpected exception: " + e);
