@@ -12,6 +12,7 @@ package org.nrg.dicom.mizer.tags;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -178,13 +179,45 @@ public class TagPath  implements Comparable<TagPath> {
 
     private String computeRegex() {
         StringBuilder sb = new StringBuilder();
-        for( Tag tag: tags) {
-            sb.append( tag.getRegex());
-            sb.append( "/");
+        Iterator<Tag> iterator = tags.iterator();
+        Tag thisTag = null, nextTag = null;
+        while(iterator.hasNext()) {
+            thisTag = (thisTag == null)? iterator.next(): nextTag;
+            nextTag = (iterator.hasNext())? iterator.next(): null;
+
+            sb.append( thisTag.getRegex());
+            // TagSequenceWildCards emit the trailing '/'.
+            if( ! ((thisTag instanceof TagSequenceWildcard) || nextTag instanceof TagSequenceWildcard)) {
+                sb.append("/");
+            }
+
         }
-        sb.setLength(Math.max(sb.length() - 1, 0));
+        if( nextTag != null) {
+            sb.append( nextTag.getRegex());
+        }
+        else {
+            if( sb.charAt( sb.length()-1) == '/') {
+                sb.setLength(Math.max(sb.length() - 1, 0));
+            }
+        }
         return sb.toString();
     }
+
+//    private String computeRegex() {
+//        StringBuilder sb = new StringBuilder();
+//        for( Tag tag: tags) {
+//            sb.append( tag.getRegex());
+//            // TagSequenceWildCards emit the trailing '/'.
+//            if( ! (tag instanceof TagSequenceWildcard)) {
+//                sb.append("/");
+//            }
+//        }
+//        // remove a trailing '/'.
+//        if( sb.charAt( sb.length()-1) == '/') {
+//            sb.setLength(Math.max(sb.length() - 1, 0));
+//        }
+//        return sb.toString();
+//    }
 
 //    private String computeRegex() {
 //        StringBuilder sb = new StringBuilder();

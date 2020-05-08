@@ -67,7 +67,9 @@ public class TagSequence extends Tag {
 
     @Override
     public String asString() {
-        return tag.asString() + "[" + itemNumber + "]";
+        String item = "";
+        if( itemNumber != null) item = "[" + itemNumber + "]";
+        return tag.asString() + item;
     }
 
     public String toString() {
@@ -115,12 +117,12 @@ public class TagSequence extends Tag {
         String item = ( itemNumber != null)? itemNumber: "%";
         switch (item) {
             case "%":
-                itemNumberRegex = "[0-9]+";
+                itemNumberRegex = "(\\[[0-9]+\\])?";
                 break;
             default:
-                itemNumberRegex = item;
+                itemNumberRegex = "\\[" + item + "\\]";
                 break;
         }
-        return tag.getRegex() + "\\[" + itemNumberRegex + "\\]";
+        return tag.getRegex() + itemNumberRegex;
     }
 }

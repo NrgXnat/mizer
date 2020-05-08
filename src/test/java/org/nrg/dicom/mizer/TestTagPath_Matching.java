@@ -11,10 +11,6 @@ package org.nrg.dicom.mizer;
 
 import org.junit.Test;
 import org.nrg.dicom.mizer.tags.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.io.IOException;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -39,10 +35,8 @@ import static org.junit.Assert.assertTrue;
  */
 public class TestTagPath_Matching {
 
-    private static final Logger logger = LoggerFactory.getLogger(TestTagPath_Matching.class);
-
     @Test
-    public void testSimplePublicTag() throws IOException {
+    public void testSimplePublicTag() {
         // (001A,001f)
         TagPath tp = new TagPath();
         Tag tag = new TagPublic( "001A", "001f");
@@ -56,7 +50,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testHexDigitWildcard() throws IOException {
+    public void testHexDigitWildcard() {
         // (001a,001X)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic( "001a","001X");
@@ -88,7 +82,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testHexDigitWildcard2() throws IOException {
+    public void testHexDigitWildcard2() {
         // (xXx0,XXXX)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic( "xXx0","XXXX");
@@ -120,7 +114,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testEvenDigitWildcard() throws IOException {
+    public void testEvenDigitWildcard() {
         // (001@,0010)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic( "001@","0010");
@@ -140,7 +134,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testOddDigitWildcard() throws IOException {
+    public void testOddDigitWildcard() {
         // (001#,0010)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic( "001#","0010");
@@ -160,7 +154,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testSimplePrivateTag() throws IOException {
+    public void testSimplePrivateTag() {
         // (001B,{A private tag.}1f)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPrivate( "001B", "A private tag.", "001f");
@@ -174,7 +168,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testTopLevelSequenceItem() throws IOException {
+    public void testTopLevelSequenceItem() {
         // (0008,1024)[0]
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic( 0x00081024);
@@ -203,7 +197,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testTopLevelSequenceItemWildcard() throws IOException {
+    public void testTopLevelSequenceItemWildcard() {
         // (0008,1024)[%]
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic(0x00081024);
@@ -226,7 +220,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testTagInSpecificSeqItem() throws IOException {
+    public void testTagInSpecificSeqItem() {
         // (0008,1024)[1]/(0010,0010)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic(0x00081024);
@@ -255,7 +249,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testTagInNestedSpecificSeqItem() throws IOException {
+    public void testTagInNestedSpecificSeqItem() {
         // (0008,1024)[1]/(2222,1111)[0]/(0010,0010)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic(0x00081024);
@@ -281,7 +275,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testNestedSequenceMissingItemNumbers() throws IOException {
+    public void testNestedSequenceMissingItemNumbers() {
         // (0008,1024)/(00a0,0010)/(0010,0010)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPublic(0x00081024);
@@ -307,7 +301,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testTagInSpecificPvtSeqItem() throws IOException {
+    public void testTagInSpecificPvtSeqItem() {
         // (0013,{CTP}33)[0]/(0010,0010)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPrivate( "0013","CTP", "0033");
@@ -327,7 +321,7 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testPvtTagInSpecificPvtSeqItem() throws IOException {
+    public void testPvtTagInSpecificPvtSeqItem(){
         // (0013,{CTP}33)[0]/(0013,{ C.T P. 1}10)
         TagPath tagPath = new TagPath();
         Tag tag = new TagPrivate( "0013","CTP", "0033");
@@ -347,20 +341,18 @@ public class TestTagPath_Matching {
     }
 
     @Test
-    public void testSeqWildcardAnyAtStart() throws IOException {
+    public void testSeqWildcardAnyAtStart() {
         // * / (0010,0010)
         TagPath tagPath = new TagPath();
         Tag tag = new TagSequenceWildcard( "*");
         tagPath.addTag( tag);
         tag = new TagPublic( 0x00100010);
         tagPath.addTag( tag);
-        String regex = tagPath.getRegex();
 
         // (0010,0010)    true
         TagPath testPath = new TagPath();
         tag = new TagPublic( 0x00100010);
         testPath.addTag( tag);
-        String path = testPath.getPath();
         assertTrue(tagPath.isMatch( testPath));
 
         // (0008,1024)[1]/(0010,0010)    true
@@ -372,20 +364,129 @@ public class TestTagPath_Matching {
         testPath.addTag( tag);
         assertTrue(tagPath.isMatch( testPath));
 
-//        // (0008,1024)[0]/(0010,0010)    false
-//        testPath = new TagPath();
-//        tag = new TagPublic(0x00081024);
-//        tagseq = new TagSequence(tag, "0");
-//        testPath.addTag(tagseq);
-//        tag = new TagPublic( 0x00100010);
-//        testPath.addTag( tag);
-//        assertFalse(tagPath.isMatch( testPath));
+        // (0008,1024)/(0010,0010)    true
+        testPath = new TagPath();
+        tag = new TagPublic(0x00081024);
+        tagseq = new TagSequence(tag, null);
+        testPath.addTag(tagseq);
+        tag = new TagPublic( 0x00100010);
+        testPath.addTag( tag);
+        assertTrue(tagPath.isMatch( testPath));
+
+        // (0008,1024)/(0010,0010)/(0008,0100)    false
+        testPath = new TagPath();
+        tag = new TagPublic(0x00081024);
+        tagseq = new TagSequence(tag, null);
+        testPath.addTag(tagseq);
+        tag = new TagPublic( 0x00100010);
+        tagseq = new TagSequence(tag, null);
+        testPath.addTag( tagseq);
+        tag = new TagPublic( 0x00080100);
+        testPath.addTag( tag);
+        assertFalse(tagPath.isMatch( testPath));
+
+        // (0013,{CTP}13)[1]/(0010,0010)    true
+        testPath = new TagPath();
+        tag = new TagSequence( new TagPrivate( 0x00130013, "CTP"), "1");
+        testPath.addTag( tag);
+        tag = new TagPublic( 0x00100010);
+        testPath.addTag( tag);
+        assertTrue(tagPath.isMatch( testPath));
+
+    }
+
+    @Test
+    public void testSeqWildcardAnyAtStartAndEnd() {
+        // * / (0010,0010) / *
+        TagPath tagPath = new TagPath();
+        Tag tag = new TagSequenceWildcard( "*");
+        tagPath.addTag( tag);
+        tag = new TagSequence( new TagPublic( 0x00100010), null);
+        tagPath.addTag( tag);
+        tag = new TagSequenceWildcard( "*");
+        tagPath.addTag( tag);
+        String regex = tagPath.getRegex();
+
+        // (0010,0010)    true
+        TagPath testPath = new TagPath();
+        tag = new TagPublic( 0x00100010);
+        testPath.addTag( tag);
+        assertTrue(tagPath.isMatch( testPath));
+
+        // (0008,1024)[1]/(0010,0010)    true
+        testPath = new TagPath();
+        tag = new TagPublic(0x00081024);
+        Tag tagseq = new TagSequence(tag, "1");
+        testPath.addTag(tagseq);
+        tag = new TagPublic( 0x00100010);
+        testPath.addTag( tag);
+        assertTrue(tagPath.isMatch( testPath));
+
+        // (0008,1024)/(0010,0010)    true
+        testPath = new TagPath();
+        tag = new TagPublic(0x00081024);
+        tagseq = new TagSequence(tag, null);
+        testPath.addTag(tagseq);
+        tag = new TagPublic( 0x00100010);
+        testPath.addTag( tag);
+        assertTrue(tagPath.isMatch( testPath));
+
+        // (0008,1024)/(0010,0010)/(0008,0100)
+        testPath = new TagPath();
+        tag = new TagPublic(0x00081024);
+        tagseq = new TagSequence(tag, null);
+        testPath.addTag(tagseq);
+        tag = new TagPublic( 0x00100010);
+        tagseq = new TagSequence(tag, null);
+        testPath.addTag( tagseq);
+        tag = new TagPublic( 0x00080100);
+        testPath.addTag( tag);
+        assertTrue(tagPath.isMatch( testPath));
+
+        // (0008,1024)/(0010,0010)[1]/(0008,0100)
+        testPath = new TagPath();
+        tag = new TagPublic(0x00081024);
+        tagseq = new TagSequence(tag, null);
+        testPath.addTag(tagseq);
+        tag = new TagSequence( new TagPublic( 0x00100010), 1);
+        tagseq = new TagSequence(tag, null);
+        testPath.addTag( tagseq);
+        tag = new TagPublic( 0x00080100);
+        testPath.addTag( tag);
+        assertTrue(tagPath.isMatch( testPath));
+    }
+
+    @Test
+    public void testSeqWildcardAnyAtStartAndPrivateTags() {
+        // * / (0013,{CTP}10)
+        TagPath tagPath = new TagPath();
+        Tag tag = new TagSequenceWildcard("*");
+        tagPath.addTag(tag);
+        tag = new TagPrivate(0x00100010, "CTP");
+        tagPath.addTag(tag);
+        String regex = tagPath.getRegex();
+
+        // (0013,{CTP}10)    true
+        TagPath testPath = new TagPath();
+        tag = new TagPrivate(0x00100010, "CTP");
+        testPath.addTag(tag);
+        assertTrue(tagPath.isMatch(testPath));
+
+        // (0008,0124) / (0013,{CTP}10)    true
+        testPath = new TagPath();
+        tag = new TagPublic(0x00080124);
+        testPath.addTag(tag);
+        tag = new TagPrivate(0x00100010, "CTP");
+        testPath.addTag(tag);
+        assertTrue(tagPath.isMatch(testPath));
+
     }
 
 
 
 
-    private static final String SEQ_TAG_WILDCARD_ANY_AT_MIDDLE = "(0008,1024)[%] / * / (0010,0010)\n";
+
+        private static final String SEQ_TAG_WILDCARD_ANY_AT_MIDDLE = "(0008,1024)[%] / * / (0010,0010)\n";
     private static final String SEQ_TAG_WILDCARD_ANY_AT_END = "(0008,1024)[%] / (0010,0010) / *\n";
     private static final String SEQ_TAG_WILDCARD_ONE_AT_START = "? / (0010,0010)\n";
     private static final String SEQ_TAG_WILDCARD_ONE_AT_MIDDLE = "(0008,1024)[%] / ? / (0010,0010)\n";

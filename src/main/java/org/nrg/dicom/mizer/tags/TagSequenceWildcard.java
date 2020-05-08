@@ -61,7 +61,7 @@ public class TagSequenceWildcard extends Tag {
         String s = "";
         switch (wildcard) {
             case "*":
-                s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?)*";
+                s = "(/?[0-9a-fA-F]{8}(\\[[0-9]+\\])?/?)*";
                 break;
             case "?":
                 s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?)?";

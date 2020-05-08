@@ -114,7 +114,7 @@ public class TestTagPath_RegexGeneration {
         Tag tag = new TagSequenceWildcard( "*");
         tp.addTag( tag);
         String regex = tp.getRegex();
-        assertEquals( "([0-9a-fA-F]{8}(\\[[0-9]+\\])?)*", regex);
+        assertEquals( "([0-9a-fA-F]{8}(\\[[0-9]+\\])?/?)*", regex);
     }
 
 }
