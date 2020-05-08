@@ -9,6 +9,11 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.regex.Pattern;
+
 /**
  * Implements a container for private tags.
  */
@@ -18,6 +23,9 @@ public class TagPrivate extends Tag {
     private final String pvtCreatorID;
     private final String element;
     private final boolean singular;
+    private String regex;
+
+    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
 
     private final static String DEFAULT_ELEMENT_BLOCK = "10";
     private final static String DEFAULT_PRIVATE_CREATOR_ELEMENT = "0010";
@@ -25,14 +33,14 @@ public class TagPrivate extends Tag {
     public TagPrivate( String group, String pvtCreatorID, String element) {
         this.group = group;
         this.pvtCreatorID = pvtCreatorID;
-        this.element = DEFAULT_ELEMENT_BLOCK + element;
+        this.element = element;
         this.singular = ! (hasWildCard( group) || hasWildCard( element) );
     }
 
     public TagPrivate( int tag, String pvtCreatorID) {
         String s = padLeft( Integer.toHexString( tag), 8, '0');
         this.group = s.substring(0,4);
-        this.element = DEFAULT_ELEMENT_BLOCK + s.substring(6,8);
+        this.element = s.substring(6,8);
         this.pvtCreatorID = pvtCreatorID;
         this.singular = false;
     }
@@ -55,7 +63,7 @@ public class TagPrivate extends Tag {
 
     @Override
     public String asString() {
-        return group + Tag.VERBATIM_MODE_CHAR + pvtCreatorID + Tag.VERBATIM_MODE_CHAR + element;
+        return group + "\"" + pvtCreatorID + "\"" + element;
     }
 
 //    @Override
@@ -75,9 +83,14 @@ public class TagPrivate extends Tag {
         return singular;
     }
 
-//    @Override
-//    public int compareTo( Tag thatTag) {
-//        return ( isSingular())? super.compareTo( thatTag):
-//    }
+    @Override
+    public String getRegex() {
+        regex = (regex != null)? regex: computeBlockRegex( group) + computePvtCreatorRegex( pvtCreatorID) + computeBlockRegex( element);
+        return regex;
+    }
 
+    private String computePvtCreatorRegex(String s) {
+//        return "\\Q" + pvtCreatorID + "\\E";
+        return "\"" + Pattern.quote(  pvtCreatorID) + "\"";
+    }
 }

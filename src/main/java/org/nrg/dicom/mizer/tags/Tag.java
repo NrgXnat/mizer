@@ -9,6 +9,9 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * The abstract base class for DICOM tags.
  *
@@ -26,11 +29,25 @@ public abstract class Tag implements Comparable<Tag> {
     public static final char HEX_DIGIT_WILDCARD_CHAR1        = 'X';
     public static final char HEX_DIGIT_WILDCARD_CHAR2        = 'x';
 
+    private static final Logger logger = LoggerFactory.getLogger( Tag.class);
+
     public abstract String getGroup();
 
     public abstract String getElement();
 
+    /**
+     * Return String representation of this Tag consistent with matching with the regex from getRegex().
+     *
+     * @return String consistent for matching with getRegex().
+     */
     public abstract String asString();
+
+    /**
+     * Return the Regular Expression suitable to match this tag.
+     *
+     * @return String Regular Expression for matching.
+     */
+    public abstract String getRegex();
 
     /**
      * Return the integer value of this tag.
@@ -118,6 +135,66 @@ public abstract class Tag implements Comparable<Tag> {
             sb.append(string);
             return sb.toString();
         }
+    }
+
+    protected String computeBlockRegex(String s) {
+        StringBuilder sb = new StringBuilder();
+        char[] chars = s.toCharArray();
+        for (char c: chars) {
+            switch (c) {
+                case '0':
+                case '1':
+                case '2':
+                case '3':
+                case '4':
+                case '5':
+                case '6':
+                case '7':
+                case '8':
+                case '9':
+                    sb.append(c);
+                    break;
+                case 'a':
+                case 'A':
+                    sb.append("[aA]");
+                    break;
+                case 'b':
+                case 'B':
+                    sb.append("[bB]");
+                    break;
+                case 'c':
+                case 'C':
+                    sb.append("[cC]");
+                    break;
+                case 'd':
+                case 'D':
+                    sb.append("[dD]");
+                    break;
+                case 'e':
+                case 'E':
+                    sb.append("[eE]");
+                    break;
+                case 'f':
+                case 'F':
+                    sb.append("[fF]");
+                    break;
+                case HEX_DIGIT_WILDCARD_CHAR1:
+                case HEX_DIGIT_WILDCARD_CHAR2:
+                    sb.append("[0-9a-fA-F]");
+                    break;
+                case '#':
+                    sb.append("[13579bdfBDF]");
+                    break;
+                case '@':
+                    sb.append("[02468aceACE]");
+                    break;
+                default:
+                    String msg = String.format("Unexpected character in tag block: %s", c);
+                    logger.error( msg);
+                    throw new IllegalArgumentException( msg);
+            }
+        }
+        return sb.toString();
     }
 
     /**

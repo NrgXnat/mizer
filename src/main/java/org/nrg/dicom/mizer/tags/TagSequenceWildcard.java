@@ -9,15 +9,21 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Created by drm on 8/5/16.
  */
 public class TagSequenceWildcard extends Tag {
 
-    private String wildcardString;
+    private String wildcard;
+    private String regex;
 
-    public TagSequenceWildcard( String wildcardString) {
-        this.wildcardString = wildcardString;
+    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
+
+    public TagSequenceWildcard( String wildcard) {
+        this.wildcard = wildcard;
     }
 
     @Override
@@ -32,7 +38,7 @@ public class TagSequenceWildcard extends Tag {
 
     @Override
     public String asString() {
-        return wildcardString;
+        return wildcard;
     }
 
     @Override
@@ -43,6 +49,35 @@ public class TagSequenceWildcard extends Tag {
     @Override
     public boolean isSingular() {
         return false;
+    }
+
+    @Override
+    public String getRegex() {
+        regex = (regex != null)? regex: computeRegex();
+        return regex;
+    }
+
+    private String computeRegex() {
+        String s = "";
+        switch (wildcard) {
+            case "*":
+                s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?)*";
+                break;
+            case "?":
+                s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?)?";
+                break;
+            case "+":
+                s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?)+";
+                break;
+            case ".":
+                s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?){1}";
+                break;
+            default:
+                String msg = String.format("Unknown sequence wildcard: %s.", wildcard);
+                logger.error( msg);
+                throw new IllegalArgumentException( msg);
+        }
+        return s;
     }
 
     /**

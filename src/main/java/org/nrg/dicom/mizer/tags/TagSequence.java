@@ -9,6 +9,9 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Model Tags of type sequence (VR == SQ).
  *
@@ -19,11 +22,13 @@ public class TagSequence extends Tag {
     private final Tag tag;
     private final String itemNumber;
     private final boolean singular;
+    private String regex;
+
+    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
 
     public TagSequence( Tag tag, String itemNumber) {
         this.tag = tag;
         this.itemNumber = (itemNumber != null)? itemNumber: String.valueOf(Tag.ITEMNUMBER_WILDCARD_CHAR);
-//        singular = (itemNumber != null) && tag.isSingular();
         this.singular = ( ! hasWildCard(itemNumber)) && tag.isSingular();
     }
 
@@ -62,7 +67,7 @@ public class TagSequence extends Tag {
 
     @Override
     public String asString() {
-        return tag.asString() + Tag.ITEMNUMBER_DELIMITER_START_CHAR + itemNumber + Tag.ITEMNUMBER_DELIMITER_END_CHAR;
+        return tag.asString() + "[" + itemNumber + "]";
     }
 
     public String toString() {
@@ -97,5 +102,25 @@ public class TagSequence extends Tag {
             }
         }
         return c;
+    }
+
+    @Override
+    public String getRegex() {
+        regex = (regex != null)? regex: computeRegex();
+        return regex;
+    }
+
+    private String computeRegex() {
+        String itemNumberRegex = "";
+        String item = ( itemNumber != null)? itemNumber: "%";
+        switch (item) {
+            case "%":
+                itemNumberRegex = "[0-9]+";
+                break;
+            default:
+                itemNumberRegex = item;
+                break;
+        }
+        return tag.getRegex() + "\\[" + itemNumberRegex + "\\]";
     }
 }
