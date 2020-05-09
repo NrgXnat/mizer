@@ -185,6 +185,10 @@ public class TagPath  implements Comparable<TagPath> {
             thisTag = (thisTag == null)? iterator.next(): nextTag;
             nextTag = (iterator.hasNext())? iterator.next(): null;
 
+            if( thisTag.isSubsequentTagRequired()) {
+                thisTag.setSubsequentTag( nextTag);
+            }
+
             sb.append( thisTag.getRegex());
             // TagSequenceWildCards emit the trailing '/'.
             if( ! ((thisTag instanceof TagSequenceWildcard) || nextTag instanceof TagSequenceWildcard)) {

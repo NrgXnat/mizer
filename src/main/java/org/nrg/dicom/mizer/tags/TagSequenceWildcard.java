@@ -27,6 +27,20 @@ public class TagSequenceWildcard extends Tag {
     }
 
     @Override
+    public boolean isSubsequentTagRequired() {
+        boolean b;
+        switch (wildcard) {
+            case "+":
+                b = true;
+                break;
+            default:
+                b = false;
+                break;
+        }
+        return b;
+    }
+
+    @Override
     public String getGroup() {
         return null;
     }
@@ -61,16 +75,17 @@ public class TagSequenceWildcard extends Tag {
         String s = "";
         switch (wildcard) {
             case "*":
-                s = "(/?[0-9a-fA-F]{8}(\\[[0-9]+\\])?/?)*";
+                s = "(/?[^/]*/?)*";
                 break;
             case "?":
-                s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?)?";
+                s = "nertz.";
                 break;
             case "+":
-                s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?)+";
+                String t = _subsequentTag.asString();
+                s = "(?!" + t + ")([^/]*/)*";
                 break;
             case ".":
-                s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?){1}";
+                s = "(/?[^/]+/){1}";
                 break;
             default:
                 String msg = String.format("Unknown sequence wildcard: %s.", wildcard);

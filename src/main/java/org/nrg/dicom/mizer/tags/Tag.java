@@ -15,6 +15,10 @@ import org.slf4j.LoggerFactory;
 /**
  * The abstract base class for DICOM tags.
  *
+ * All tags can compute their own regex.
+ * A tag might need the contents of a subsequent tag to be able to compute their regex. e.g. TagSequenceWildcard with
+ * '+' wild card needs to know how to skip its subsequent tag if it occurs first.
+ *
  * This implements Comparable. The need to order tags is for backwards compatability with DE4. Ordering tags is
  * problematic because Tags can contain wild cards which means there order is not unique. This implementation puts
  * them in some rational order.  DE4 is only concerned with single valued tags and they order as expected.
@@ -28,6 +32,8 @@ public abstract class Tag implements Comparable<Tag> {
     public static final char SEQUENCE_TAG_SEPARATOR          = '/';
     public static final char HEX_DIGIT_WILDCARD_CHAR1        = 'X';
     public static final char HEX_DIGIT_WILDCARD_CHAR2        = 'x';
+
+    protected Tag _subsequentTag;
 
     private static final Logger logger = LoggerFactory.getLogger( Tag.class);
 
@@ -48,6 +54,12 @@ public abstract class Tag implements Comparable<Tag> {
      * @return String Regular Expression for matching.
      */
     public abstract String getRegex();
+
+    public boolean isSubsequentTagRequired() { return false;}
+
+    public void setSubsequentTag( Tag tag) {
+        _subsequentTag = tag;
+    }
 
     /**
      * Return the integer value of this tag.

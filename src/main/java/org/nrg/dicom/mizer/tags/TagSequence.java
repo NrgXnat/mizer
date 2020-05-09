@@ -117,7 +117,7 @@ public class TagSequence extends Tag {
         String item = ( itemNumber != null)? itemNumber: "%";
         switch (item) {
             case "%":
-                itemNumberRegex = "(\\[[0-9]+\\])?";
+                itemNumberRegex = "(\\[[0-9]+\\])?+";
                 break;
             default:
                 itemNumberRegex = "\\[" + item + "\\]";
