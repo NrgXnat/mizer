@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 /**
  * Contains the path for a DICOM tag.
  */
-public class TagPath {
+public class TagPath  implements Comparable<TagPath> {
     private final List<Tag> tags;
     private String path;
     private String regex;
@@ -285,4 +285,20 @@ public class TagPath {
         return null;
     }
 
+    @Override
+    public int compareTo(TagPath o) {
+        if( tags.size() <= o.getTags().size()) {
+            int c = 0;
+            for( int i = 0; i < tags.size(); i++) {
+                c = tags.get(i).compareTo( o.getTags().get(i));
+                if( c != 0) {
+                    return c;
+                }
+            }
+            return (tags.size() < o.getTags().size())? -1: 0;
+        }
+        else {
+            return -1 * o.compareTo( this);
+        }
+    }
 }

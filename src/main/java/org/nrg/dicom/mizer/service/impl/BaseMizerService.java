@@ -10,6 +10,7 @@ import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.MizerService;
+import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.transaction.RollbackException;
 import org.nrg.transaction.Run;
@@ -97,8 +98,8 @@ public class BaseMizerService implements MizerService {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final List<MizerContext> contexts) throws MizerException {
-        return new HashSet<Integer>() {{
+    public Set<TagPath> getScriptTags(final List<MizerContext> contexts) throws MizerException {
+        return new HashSet<TagPath>() {{
             for (final MizerContext context : contexts) {
                 addAll(getScriptTags(context));
             }
@@ -109,7 +110,7 @@ public class BaseMizerService implements MizerService {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(MizerContext context) throws MizerException {
+    public Set<TagPath> getScriptTags(MizerContext context) throws MizerException {
         return findMizer(context).getScriptTags(context);
     }
 

@@ -22,9 +22,9 @@ public class TagSequence extends Tag {
 
     public TagSequence( Tag tag, String itemNumber) {
         this.tag = tag;
-//        singular = (itemNumber != null) && tag.isSingular();
-        singular = ( ! hasWildCard(itemNumber)) && tag.isSingular();
         this.itemNumber = (itemNumber != null)? itemNumber: String.valueOf(Tag.ITEMNUMBER_WILDCARD_CHAR);
+//        singular = (itemNumber != null) && tag.isSingular();
+        this.singular = ( ! hasWildCard(itemNumber)) && tag.isSingular();
     }
 
     public TagSequence( Tag tag, int itemNumber) {
@@ -69,17 +69,33 @@ public class TagSequence extends Tag {
         return asString();
     }
 
-    /**
-     * Return the integer value of this tag.
-     *
-     * Throws NumberFormatException if this tag has wild cards and does not map to a unique integer.
-     *
-     * @return Returns the tag value as an integer.
-     */
-    public int asInt() { return Integer.parseInt( tag.getGroup() + tag.getElement(), 16);}
-
     @Override
     public boolean isSingular() {
         return singular;
+    }
+
+    protected boolean isItemWild() {
+        return String.valueOf(Tag.ITEMNUMBER_WILDCARD_CHAR).equals( itemNumber);
+    }
+
+    /**
+     * integer less than (before) wild card.
+     *
+     * @param thatTag
+     * @return
+     */
+    @Override
+    public int compareTo( Tag thatTag) {
+        int c = super.compareTo( thatTag);
+        if( c == 0 && thatTag instanceof TagSequence) {
+            TagSequence thatSeqTag = (TagSequence) thatTag;
+            if( isItemWild()) {
+                c = ( thatSeqTag.isItemWild())? 0: 1;
+            }
+            else {
+                c = ( thatSeqTag.isItemWild())? -1: this.getItemNumberAsInt() - thatSeqTag.getItemNumberAsInt();
+            }
+        }
+        return c;
     }
 }

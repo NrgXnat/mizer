@@ -10,6 +10,7 @@
 package org.nrg.dicom.mizer.scripts;
 
 import org.nrg.dicom.mizer.service.VersionString;
+import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.variables.Variable;
 
 import java.io.InputStream;
@@ -48,7 +49,7 @@ public interface MizerScript {
      *
      * @return the set of all DICOM tags referenced in this script.
      */
-    Set<Integer> getReferencedTags();
+    Set<TagPath> getReferencedTags();
 
     /**
      * Return all of the variables referenced in the script, keyed by the variable names.

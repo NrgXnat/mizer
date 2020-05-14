@@ -48,15 +48,6 @@ public class TagPublic extends Tag {
         return asString();
     }
 
-    /**
-     * Return the integer value of this tag.
-     *
-     * Throws NumberFormatException if this tag has wild cards and does not map to a unique integer.
-     *
-     * @return Returns the tag value as an integer.
-     */
-    public int asInt() { return Integer.parseInt( group + element, 16);}
-
     @Override
     public boolean isSingular() {
         return singular;

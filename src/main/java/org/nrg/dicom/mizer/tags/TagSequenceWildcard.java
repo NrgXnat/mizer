@@ -44,4 +44,15 @@ public class TagSequenceWildcard extends Tag {
     public boolean isSingular() {
         return false;
     }
+
+    /**
+     * integer less than (before) wild card.
+     *
+     * @param thatTag
+     * @return
+     */
+    @Override
+    public int compareTo( Tag thatTag) {
+        return (thatTag instanceof TagSequenceWildcard)? 0: -1;
+    }
 }
