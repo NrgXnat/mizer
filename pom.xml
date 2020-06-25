@@ -13,12 +13,12 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.6</version>
+        <version>1.7.7-ACTIVE-SNAPSHOT</version>
     </parent>
 
     <groupId>org.nrg.dicom</groupId>
     <artifactId>mizer</artifactId>
-    <version>1.1.1</version>
+    <version>1.2.0-SNAPSHOT</version>
 
     <name>NRG Mizer Framework</name>
     <description>Common Service API For anonymizing DICOM images</description>
@@ -76,11 +76,6 @@
             <groupId>dcm4che</groupId>
             <artifactId>dcm4che-iod</artifactId>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>org.dcm4che</groupId>-->
-<!--            <artifactId>dcm4che-core</artifactId>-->
-<!--            <version>5.18.0</version>-->
-<!--        </dependency>-->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-orm</artifactId>
@@ -142,17 +137,6 @@
             <artifactId>spring-test</artifactId>
             <scope>test</scope>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>org.nrg.dicom</groupId>-->
-<!--            <artifactId>dicom-edit6</artifactId>-->
-<!--            <scope>test</scope>-->
-<!--        </dependency>-->
-<!--        <dependency>-->
-<!--            <groupId>org.nrg.dicom</groupId>-->
-<!--            <artifactId>pixelEditor</artifactId>-->
-<!--            <version>1.0.0-SNAPSHOT</version>-->
-<!--            <scope>test</scope>-->
-<!--        </dependency>-->
         <!-- END Test dependencies -->
     </dependencies>
 
@@ -205,15 +189,6 @@
                 <checksumPolicy>fail</checksumPolicy>
             </snapshots>
         </repository>
-                <repository>
-                    <id>www.dcm4che.org</id>
-                    <name>dcm4che Repository</name>
-                    <url>https://www.dcm4che.org/maven2/</url>
-                </repository>
-                <repository>
-                    <id>nroduit-mvn-repo-master</id>
-                    <url>https://raw.github.com/nroduit/mvn-repo/master/</url>
-                </repository>
     </repositories>
 
  </project>
