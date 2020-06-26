@@ -2,6 +2,7 @@ package org.nrg.dicom.mizer.service;
 
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.nrg.dicom.mizer.exceptions.MizerException;
@@ -26,6 +27,9 @@ import static org.junit.Assert.*;
 @ContextConfiguration(classes = TestMizerConfig.class)
 public class BaseMizerServiceTest {
     @Test
+    // Ignoring these tests here. They are more integration tests requiring implementatations of Mizers that are external
+    // and dependent on the Mizer lib.
+    @Ignore
     public void testService() throws MizerException {
 //        try {
 //            List<Mizer> mizers = new ArrayList<>();

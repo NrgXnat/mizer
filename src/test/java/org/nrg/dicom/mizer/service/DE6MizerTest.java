@@ -2,6 +2,7 @@ package org.nrg.dicom.mizer.service;
 
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.nrg.dicom.mizer.exceptions.MizerException;
@@ -26,6 +27,7 @@ import static org.junit.Assert.*;
 @ContextConfiguration(classes = TestMizerConfig.class)
 public class DE6MizerTest {
     @Test
+    @Ignore
     public void testMizerAlterPixels() throws MizerException {
         try {
             final File testFile = File.createTempFile("mizer.", ".dcm");
