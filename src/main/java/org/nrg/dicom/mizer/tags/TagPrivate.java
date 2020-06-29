@@ -33,14 +33,16 @@ public class TagPrivate extends Tag {
     public TagPrivate( String group, String pvtCreatorID, String element) {
         this.group = group;
         this.pvtCreatorID = pvtCreatorID;
-        this.element = element;
+        this.element = DEFAULT_ELEMENT_BLOCK + element;
+//        this.element = element;
         this.singular = ! (hasWildCard( group) || hasWildCard( element) );
     }
 
     public TagPrivate( int tag, String pvtCreatorID) {
         String s = padLeft( Integer.toHexString( tag), 8, '0');
         this.group = s.substring(0,4);
-        this.element = s.substring(6,8);
+        this.element = DEFAULT_ELEMENT_BLOCK + s.substring(6,8);
+//        this.element = s.substring(6,8);
         this.pvtCreatorID = pvtCreatorID;
         this.singular = false;
     }
@@ -73,6 +75,19 @@ public class TagPrivate extends Tag {
 //        else
 //            return group + Tag.VERBATIM_MODE_CHAR + pvtCreatorID + Tag.VERBATIM_MODE_CHAR + element;
 //    }
+
+    /**
+     * Return the integer value of this tag.
+     *
+     * Throws NumberFormatException if this tag has wild cards and does not map to a unique integer.
+     *
+     * This will always return the tag in block 10, i.e. gggg,10ee.  The actual tag value can only be resolved in the context
+     * of the specific dicom object that contains this tag.
+     * Use DicomObject's resolveTag method to do this.
+     *
+     * @return Returns the tag value as an integer.
+     */
+    public int asInt() { return Integer.parseInt( group + element, 16);}
 
     public String toString() {
         return asString();
