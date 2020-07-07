@@ -10,6 +10,7 @@ import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.values.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.method.P;
 
 import java.io.*;
 import java.util.*;
@@ -286,27 +287,42 @@ public class DicomObjectFactory {
             dobj.clear();
         }
 
+        private static int PIXELDATA = 0x7FE00010;
+
+        // This can't be anonymous class and still call super.visitSequenceTag().
+        private class DeleteDicomObjectVisitor extends DicomObjectVisitor {
+            private TagPath tagPathToDelete;
+
+            public void setTagPathToDelete(TagPath tagPathToDelete) {
+                this.tagPathToDelete = tagPathToDelete;
+            }
+
+            @Override
+            public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
+                logger.debug("Testing " + tagPath + " against " + tagPathToDelete + " with regex " + tagPathToDelete.getRegex());
+                if (tagPathToDelete.isExtendedMatch(tagPath)) {
+                    logger.debug("Delete tagPath = " + tagPath);
+                    dicomObject.delete( dicomElement.tag());
+                }
+            }
+            @Override
+            public void visitSequenceTag(Tag tag, TagPath tagPath, DicomElementI dicomElement) {
+                logger.info("Tag");
+                if( PIXELDATA != tag.asInt()) {
+                    super.visitSequenceTag( tag, tagPath, dicomElement);
+                }
+            }
+        }
+
+        private DeleteDicomObjectVisitor deleteVisitor = new DeleteDicomObjectVisitor();
+
         @Override
         public void delete(final TagPath tagPathToDelete) {
-            DicomObjectVisitor deleteVisitor = new DicomObjectVisitor() {
-                @Override
-                public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
-                    logger.debug("Testing " + tagPath + " against " + tagPathToDelete + " with regex " + tagPathToDelete.getRegex());
-                    if (tagPathToDelete.isExtendedMatch(tagPath)) {
-                        logger.debug("Delete tagPath = " + tagPath);
-                        dicomObject.delete( dicomElement.tag());
-                    }
-                }
-
-                @Override
-                public void visitSequenceTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
-                }
-            };
-
+            deleteVisitor.setTagPathToDelete( tagPathToDelete);
             deleteVisitor.visit(this);
             // TODO: do we want to leave empty items?
-            deleteEmptyItems(dobj);
-            deleteEmptyPrivateBlocks(dobj);
+//            deleteEmptyItems(dobj);
+//            deleteEmptyPrivateBlocks(dobj);
         }
 
         @Override

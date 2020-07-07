@@ -56,12 +56,8 @@ public abstract class DicomObjectVisitor {
 
         if( dicomElement.hasItems()) {
 
-            visitSequenceTag( (new TagPath(tpContext)).addTag(tag), dicomElement, parentDicomObject);
+            visitSequenceTag( tag, tpContext, dicomElement);
 
-            for( int i = 0; i < dicomElement.countItems(); i++) {
-                Tag tagSequence = new TagSequence( tag, i);
-                visit( (new TagPath(tpContext)).addTag(tagSequence), dicomElement.getDicomObject(i));
-            }
         }
         else {
             visitTag( (new TagPath(tpContext)).addTag(tag), dicomElement, parentDicomObject);
@@ -70,5 +66,11 @@ public abstract class DicomObjectVisitor {
 
     public abstract void visitTag( TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject);
 
-    public abstract void visitSequenceTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject);
+    public void visitSequenceTag( Tag tag, TagPath tpContext, DicomElementI dicomElement) {
+
+        for( int i = 0; i < dicomElement.countItems(); i++) {
+            Tag tagSequence = new TagSequence( tag, i);
+            visit( (new TagPath(tpContext)).addTag(tagSequence), dicomElement.getDicomObject(i));
+        }
+    }
 }
