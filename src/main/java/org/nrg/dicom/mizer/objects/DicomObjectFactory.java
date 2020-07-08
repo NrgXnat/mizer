@@ -321,8 +321,8 @@ public class DicomObjectFactory {
             deleteVisitor.setTagPathToDelete( tagPathToDelete);
             deleteVisitor.visit(this);
             // TODO: do we want to leave empty items?
-//            deleteEmptyItems(dobj);
-//            deleteEmptyPrivateBlocks(dobj);
+            deleteEmptyItems(dobj);
+            deleteEmptyPrivateBlocks(dobj);
         }
 
         @Override
@@ -573,18 +573,19 @@ public class DicomObjectFactory {
         private void deleteEmptyItems(DicomElement de, DicomObject parent) {
             if (de.hasItems()) {
                 if( ! de.isEmpty()) {
-                    List<DicomObject> items = getItems( de);
+                    if( 0x7FE00010 != de.tag()) {
+                        List<DicomObject> items = getItems(de);
 
-                    for(DicomObject item: items) {
-                        if( item.isEmpty()) {
-                            de.removeDicomObject( item);
+                        for (DicomObject item : items) {
+                            if (item.isEmpty()) {
+                                de.removeDicomObject(item);
+                            } else {
+                                deleteEmptyItems(item);
+                            }
                         }
-                        else {
-                            deleteEmptyItems(item);
+                        if (ifItemsAreEmpty(items)) {
+                            parent.remove(de.tag());
                         }
-                    }
-                    if( ifItemsAreEmpty( items)) {
-                        parent.remove(de.tag());
                     }
                 }
                 else {
