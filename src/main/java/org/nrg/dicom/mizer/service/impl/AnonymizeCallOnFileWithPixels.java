@@ -43,8 +43,8 @@ public class AnonymizeCallOnFileWithPixels extends CallOnFile<Void> {
         _mizerContext = mizerContext;
     }
 
-    // The dicom data is read from the given file, but the unchanged pixel data and
-    // changed headers are written to a temporary file in the system's temp directory under
+    // The dicom data is read from the given file, but the changed pixel data and
+    // headers are written to a temporary file in the system's temp directory
     // in the "anon_backup" directory. The given file is replaced with the
     // temporary file if the anonymization process is successful. The "anon_backup" directory
     // is left in place.
@@ -62,14 +62,12 @@ public class AnonymizeCallOnFileWithPixels extends CallOnFile<Void> {
             final DicomObjectI anonymized = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
             final DicomObject  internal   = anonymized.getDcm4che2Object();
 
-            final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
-            if (internal.contains(Tag.FileMetaInformationVersion)) {
-                dicomOutput.writeFileMetaInformation(internal);
-            } else {
-                final DicomObject fileMetaInformation = new BasicDicomObject();
-                fileMetaInformation.initFileMetaInformation(internal.getString(Tag.SOPClassUID), internal.getString(Tag.SOPInstanceUID), tsuid);
-                dicomOutput.writeFileMetaInformation(fileMetaInformation);
-            }
+            final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ExplicitVRLittleEndian);
+
+            final DicomObject fileMetaInformation = new BasicDicomObject();
+            fileMetaInformation.initFileMetaInformation(internal.getString(Tag.SOPClassUID), internal.getString(Tag.SOPInstanceUID), tsuid);
+            dicomOutput.writeFileMetaInformation(fileMetaInformation);
+
             dicomOutput.writeDataset(internal, tsuid);
         } catch (DicomCodingException e) {
             throw new IOException(e);

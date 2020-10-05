@@ -64,14 +64,12 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
             final DicomObjectI anonymized = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
             final DicomObject  internal   = anonymized.getDcm4che2Object();
 
-            final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
-            if (internal.contains(Tag.FileMetaInformationVersion)) {
-                dicomOutput.writeFileMetaInformation(internal);
-            } else {
-                final DicomObject fileMetaInformation = new BasicDicomObject();
-                fileMetaInformation.initFileMetaInformation(internal.getString(Tag.SOPClassUID), internal.getString(Tag.SOPInstanceUID), tsuid);
-                dicomOutput.writeFileMetaInformation(fileMetaInformation);
-            }
+            final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ExplicitVRLittleEndian);
+
+            final DicomObject fileMetaInformation = new BasicDicomObject();
+            fileMetaInformation.initFileMetaInformation(internal.getString(Tag.SOPClassUID), internal.getString(Tag.SOPInstanceUID), tsuid);
+            dicomOutput.writeFileMetaInformation(fileMetaInformation);
+
             dicomOutput.writeDataset(internal, tsuid);
             buffer.reset();
             ByteStreams.copy(buffer, output);
