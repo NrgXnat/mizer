@@ -9,6 +9,9 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Model Tags of type sequence (VR == SQ).
  *
@@ -19,12 +22,14 @@ public class TagSequence extends Tag {
     private final Tag tag;
     private final String itemNumber;
     private final boolean singular;
+    private String regex;
+
+    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
 
     public TagSequence( Tag tag, String itemNumber) {
         this.tag = tag;
-//        singular = (itemNumber != null) && tag.isSingular();
-        singular = ( ! hasWildCard(itemNumber)) && tag.isSingular();
         this.itemNumber = (itemNumber != null)? itemNumber: String.valueOf(Tag.ITEMNUMBER_WILDCARD_CHAR);
+        this.singular = ( ! hasWildCard(itemNumber)) && tag.isSingular();
     }
 
     public TagSequence( Tag tag, int itemNumber) {
@@ -62,24 +67,62 @@ public class TagSequence extends Tag {
 
     @Override
     public String asString() {
-        return tag.asString() + Tag.ITEMNUMBER_DELIMITER_START_CHAR + itemNumber + Tag.ITEMNUMBER_DELIMITER_END_CHAR;
+        String item = "";
+        if( itemNumber != null) item = "[" + itemNumber + "]";
+        return tag.asString() + item;
     }
 
     public String toString() {
         return asString();
     }
 
-    /**
-     * Return the integer value of this tag.
-     *
-     * Throws NumberFormatException if this tag has wild cards and does not map to a unique integer.
-     *
-     * @return Returns the tag value as an integer.
-     */
-    public int asInt() { return Integer.parseInt( tag.getGroup() + tag.getElement(), 16);}
-
     @Override
     public boolean isSingular() {
         return singular;
+    }
+
+    protected boolean isItemWild() {
+        return String.valueOf(Tag.ITEMNUMBER_WILDCARD_CHAR).equals( itemNumber);
+    }
+
+    /**
+     * integer less than (before) wild card.
+     *
+     * @param thatTag
+     * @return
+     */
+    @Override
+    public int compareTo( Tag thatTag) {
+        int c = super.compareTo( thatTag);
+        if( c == 0 && thatTag instanceof TagSequence) {
+            TagSequence thatSeqTag = (TagSequence) thatTag;
+            if( isItemWild()) {
+                c = ( thatSeqTag.isItemWild())? 0: 1;
+            }
+            else {
+                c = ( thatSeqTag.isItemWild())? -1: this.getItemNumberAsInt() - thatSeqTag.getItemNumberAsInt();
+            }
+        }
+        return c;
+    }
+
+    @Override
+    public String getRegex() {
+        regex = (regex != null)? regex: computeRegex();
+        return regex;
+    }
+
+    private String computeRegex() {
+        String itemNumberRegex = "";
+        String item = ( itemNumber != null)? itemNumber: "%";
+        switch (item) {
+            case "%":
+                itemNumberRegex = "(\\[[0-9]+\\])?+";
+                break;
+            default:
+                itemNumberRegex = "\\[" + item + "\\]";
+                break;
+        }
+        return tag.getRegex() + itemNumberRegex;
     }
 }

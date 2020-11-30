@@ -9,6 +9,9 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Implements a container for public tags.
  */
@@ -17,6 +20,9 @@ public class TagPublic extends Tag {
     private final String group;
     private final String element;
     private final boolean singular;
+    private String regex;
+
+    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
 
     public TagPublic(String group, String element) {
         this.group = group;
@@ -48,18 +54,14 @@ public class TagPublic extends Tag {
         return asString();
     }
 
-    /**
-     * Return the integer value of this tag.
-     *
-     * Throws NumberFormatException if this tag has wild cards and does not map to a unique integer.
-     *
-     * @return Returns the tag value as an integer.
-     */
-    public int asInt() { return Integer.parseInt( group + element, 16);}
-
     @Override
     public boolean isSingular() {
         return singular;
     }
 
+    @Override
+    public String getRegex() {
+        regex = (regex != null)? regex: computeBlockRegex( group) + computeBlockRegex( element);
+        return regex;
+    }
 }

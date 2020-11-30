@@ -10,6 +10,7 @@ import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.values.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.method.P;
 
 import java.io.*;
 import java.util.*;
@@ -53,7 +54,7 @@ public class DicomObjectFactory {
 
     private static class MizerDicomObject implements DicomObjectI {
 
-        private final DicomObject dobj;
+        private DicomObject dobj;
 
         public MizerDicomObject() {
             this.dobj = new BasicDicomObject();
@@ -113,6 +114,34 @@ public class DicomObjectFactory {
             logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
             return value;
         }
+
+        @Override
+        public byte[] getBytes( int tag) {
+            return dobj.getBytes( tag);
+        }
+
+        @Override
+        public void putBytes( int tag, String vrString, byte[] b) {
+            VR vr = VR.UN;
+            switch( vrString) {
+                case "OB":
+                    vr = VR.OB;
+                    break;
+                case "OW":
+                    vr = vr.OW;
+                    break;
+                default:
+                    logger.debug("setting bytes with VR UN.");
+                    break;
+            }
+            dobj.putBytes( tag, vr, b);
+        }
+
+        @Override
+        public String getVR( int tag) {
+            return dobj.vrOf( tag).toString();
+        }
+
 
         /**
          * Return the value(s) at the specified tag array as a String.
@@ -254,22 +283,42 @@ public class DicomObjectFactory {
         }
 
         @Override
+        public void deleteAllTags() {
+            dobj.clear();
+        }
+
+        private static int PIXELDATA = 0x7FE00010;
+
+        // This can't be anonymous class and still call super.visitSequenceTag().
+        private class DeleteDicomObjectVisitor extends DicomObjectVisitor {
+            private TagPath tagPathToDelete;
+
+            public void setTagPathToDelete(TagPath tagPathToDelete) {
+                this.tagPathToDelete = tagPathToDelete;
+            }
+
+            @Override
+            public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
+                logger.debug("Testing " + tagPath + " against " + tagPathToDelete + " with regex " + tagPathToDelete.getRegex());
+                if (tagPathToDelete.isExtendedMatch(tagPath)) {
+                    logger.debug("Delete tagPath = " + tagPath);
+                    dicomObject.delete( dicomElement.tag());
+                }
+            }
+            @Override
+            public void visitSequenceTag(Tag tag, TagPath tagPath, DicomElementI dicomElement) {
+                logger.info("Tag");
+                if( PIXELDATA != tag.asInt()) {
+                    super.visitSequenceTag( tag, tagPath, dicomElement);
+                }
+            }
+        }
+
+        private DeleteDicomObjectVisitor deleteVisitor = new DeleteDicomObjectVisitor();
+
+        @Override
         public void delete(final TagPath tagPathToDelete) {
-            DicomObjectVisitor deleteVisitor = new DicomObjectVisitor() {
-                @Override
-                public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
-                    logger.debug("Testing " + tagPath + " against " + tagPathToDelete + " with regex " + tagPathToDelete.getRegex());
-                    if (tagPathToDelete.isExtendedMatch(tagPath)) {
-                        logger.debug("Delete tagPath = " + tagPath);
-                        dicomObject.delete( dicomElement.tag());
-                    }
-                }
-
-                @Override
-                public void visitSequenceTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
-                }
-            };
-
+            deleteVisitor.setTagPathToDelete( tagPathToDelete);
             deleteVisitor.visit(this);
             // TODO: do we want to leave empty items?
             deleteEmptyItems(dobj);
@@ -398,6 +447,14 @@ public class DicomObjectFactory {
             dobj.remove(dobj.resolveTag(tag, pvtCreatorID));
         }
 
+        /**
+         * Write the object to the output Stream.
+         *
+         * Insure group 2 attributes match object's.
+         *
+         * @param os
+         * @throws MizerException
+         */
         @Override
         public void write(OutputStream os) throws MizerException {
             try (final DicomOutputStream out = new DicomOutputStream(os)) {
@@ -405,8 +462,30 @@ public class DicomObjectFactory {
                 if( tsString == null) {
                     dobj.putString( 0x00020010, VR.UI, "1.2.840.10008.1.2.1"); // ExplicitVRLittleEndian
                 }
+                String sopClassUID = dobj.getString( 0x00080016);
+                dobj.putString( 0x00020002, VR.UI, sopClassUID);
+                String sopInstanceUID = dobj.getString( 0x00080018);
+                dobj.putString( 0x00020003, VR.UI, sopInstanceUID);
                 out.writeDicomFile(dobj);
                 logger.debug(dobj.toString());
+            } catch (IOException e) {
+                throw new MizerException(e);
+            }
+        }
+
+        @Override
+        public void read( InputStream is) throws MizerException {
+            try (final DicomInputStream dis = new DicomInputStream(is)) {
+                dobj = dis.readDicomObject();
+            } catch (IOException e) {
+                throw new MizerException(e);
+            }
+        }
+
+        @Override
+        public void read( File f) throws MizerException {
+            try (final InputStream fin = getInputStream(f); final DicomInputStream dis = new DicomInputStream(fin)) {
+                dobj = dis.readDicomObject();
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -494,18 +573,19 @@ public class DicomObjectFactory {
         private void deleteEmptyItems(DicomElement de, DicomObject parent) {
             if (de.hasItems()) {
                 if( ! de.isEmpty()) {
-                    List<DicomObject> items = getItems( de);
+                    if( 0x7FE00010 != de.tag()) {
+                        List<DicomObject> items = getItems(de);
 
-                    for(DicomObject item: items) {
-                        if( item.isEmpty()) {
-                            de.removeDicomObject( item);
+                        for (DicomObject item : items) {
+                            if (item.isEmpty()) {
+                                de.removeDicomObject(item);
+                            } else {
+                                deleteEmptyItems(item);
+                            }
                         }
-                        else {
-                            deleteEmptyItems(item);
+                        if (ifItemsAreEmpty(items)) {
+                            parent.remove(de.tag());
                         }
-                    }
-                    if( ifItemsAreEmpty( items)) {
-                        parent.remove(de.tag());
                     }
                 }
                 else {

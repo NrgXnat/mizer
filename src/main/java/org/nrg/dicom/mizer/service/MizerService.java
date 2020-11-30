@@ -5,6 +5,7 @@ import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
+import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.variables.Variable;
 
 import java.io.File;
@@ -174,7 +175,7 @@ public interface MizerService {
      *
      * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<Integer> getScriptTags(final List<MizerContext> contexts) throws MizerException;
+    Set<TagPath> getScriptTags(final List<MizerContext> contexts) throws MizerException;
 
     /**
      * Returns a set containing all of the DICOM tags referenced in the submitted script.  The mizer service determines
@@ -187,7 +188,7 @@ public interface MizerService {
      *
      * @throws MizerException When an error occurs evaluating the submitted script.
      */
-    Set<Integer> getScriptTags(final MizerContext context) throws MizerException;
+    Set<TagPath> getScriptTags(final MizerContext context) throws MizerException;
 
     /**
      * Returns a set containing all of the variables referenced in the submitted scripts.

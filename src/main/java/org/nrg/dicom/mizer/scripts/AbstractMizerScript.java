@@ -16,6 +16,7 @@ import com.google.common.collect.Sets;
 import com.google.common.io.CharStreams;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
+import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.variables.Variable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,7 +59,7 @@ public abstract class AbstractMizerScript implements MizerScript {
     }
 
     @Override
-    public Set<Integer> getReferencedTags() {
+    public Set<TagPath> getReferencedTags() {
         if (!_initialized) {
             initialize();
         }
@@ -137,17 +138,17 @@ public abstract class AbstractMizerScript implements MizerScript {
 
     protected abstract void initialize();
 
-    protected void setEntities(final Map<String, Variable> variables, final Map<String, Variable> externalVariables, final Set<Integer> referencedTags) {
+    protected void setEntities(final Map<String, Variable> variables, final Map<String, Variable> externalVariables, final Set<TagPath> referencedTags) {
         _variables.putAll(variables);
         _externalVariables.putAll(externalVariables);
-        _referencedTags.addAll(referencedTags);
+        _referencedTags.addAll( referencedTags);
         _initialized = true;
     }
 
     private static final Logger _log = LoggerFactory.getLogger(AbstractMizerScript.class);
 
     private final List<String>          _statements        = Lists.newArrayList();
-    private final Set<Integer>          _referencedTags    = Sets.newHashSet();
+    private final Set<TagPath>          _referencedTags    = Sets.newHashSet();
     private final Map<String, Variable> _variables         = Maps.newHashMap();
     private final Map<String, Variable> _externalVariables = Maps.newHashMap();
 

@@ -15,6 +15,9 @@ import org.nrg.dicom.mizer.tags.Tag;
 import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.values.Value;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Iterator;
 
@@ -40,6 +43,12 @@ public interface DicomObjectI {
 
     String getString(int tag);
 
+    byte[] getBytes( int tag) throws IOException;
+
+    void putBytes( int tag, String vr, byte[] b);
+
+    String getVR( int tag);
+
     String getString(int... tag);
 
     int resolvePrivateTag(int tag, String pvtCreator, boolean create);
@@ -55,6 +64,12 @@ public interface DicomObjectI {
     void delete(int tag);
 
     void delete(int[] tags);
+
+    void deleteAllTags();
+
+    void read( InputStream is) throws MizerException;
+
+    void read( File file) throws MizerException;
 
     void write(OutputStream os) throws MizerException;
 

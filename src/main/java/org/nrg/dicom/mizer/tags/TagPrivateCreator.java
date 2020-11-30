@@ -9,6 +9,11 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.regex.Pattern;
+
 /**
  * Implements a container for private tag creators.
  */
@@ -18,6 +23,9 @@ public class TagPrivateCreator extends Tag {
     private final String pvtCreatorID;
     private final String element;
     private final boolean singular;
+    private String regex;
+
+    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
 
     private final static String DEFAULT_ELEMENT_BLOCK = "10";
     private final static String DEFAULT_PRIVATE_CREATOR_BLOCK = "00";
@@ -56,29 +64,25 @@ public class TagPrivateCreator extends Tag {
 
     @Override
     public String asString() {
-        return group + Tag.VERBATIM_MODE_CHAR + pvtCreatorID + Tag.VERBATIM_MODE_CHAR + element;
+        return group + Pattern.quote( pvtCreatorID) + element;
     }
 
     public String toString() {
         return asString();
     }
 
-    /**
-     * Return the integer value of this tag.
-     *
-     * Throws NumberFormatException if this tag has wild cards and does not map to a unique integer.
-     *
-     * This will always return the tag in block 10, i.e. gggg,10ee.  The actual tag value can only be resolved in the context
-     * of the specific dicom object that contains this tag.
-     * Use DicomObject's resolveTag method to do this.
-     *
-     * @return Returns the tag value as an integer.
-     */
-    public int asInt() { return Integer.parseInt( group + element, 16);}
-
     @Override
     public boolean isSingular() {
         return singular;
     }
 
+    @Override
+    public String getRegex() {
+        regex = (regex != null)? regex: computeBlockRegex( group) + computePvtCreatorRegex( pvtCreatorID) + computeBlockRegex( element);
+        return regex;
+    }
+
+    private String computePvtCreatorRegex(String s) {
+        return "\\Q" + pvtCreatorID + "\\E";
+    }
 }

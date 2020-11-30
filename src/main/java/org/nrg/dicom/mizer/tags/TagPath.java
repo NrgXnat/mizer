@@ -12,13 +12,17 @@ package org.nrg.dicom.mizer.tags;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Contains the path for a DICOM tag.
+ * The primary model for addressing attributes in DICOM objects.
+ * A collection of Tags specifying a unique DICOM attribute, or a set of attriubtes if the TagPath contains
+ * wildcards.
+ *
  */
-public class TagPath {
+public class TagPath  implements Comparable<TagPath> {
     private final List<Tag> tags;
     private String path;
     private String regex;
@@ -115,13 +119,18 @@ public class TagPath {
         return intArray;
     }
 
+    /**
+     * Return a String representation of this TagPath.
+     *
+     * @return
+     */
     public String getPath() {
         if( path == null) {
             StringBuilder sb = new StringBuilder();
             for (Tag t : tags) {
                 sb.append( t.asString()).append(Tag.SEQUENCE_TAG_SEPARATOR);
             }
-            if (sb.length() > 0) sb.deleteCharAt(sb.length() - 1);
+            sb.setLength(Math.max(sb.length() - 1, 0));
             path = sb.toString();
         }
         return path;
@@ -131,10 +140,12 @@ public class TagPath {
         return tags.size();
     }
 
-//    public int getTag(int i) {
-//        return tags.get(i).asInteger();
-//    }
-
+    /**
+     * Return a Regular Expression that can be used to match this tagPath against the string
+     * representations of other tagPaths.  This regex is used by the isMatch method.
+     *
+     * @return
+     */
     public String getRegex() {
         if (regex == null) regex = computeRegex();
         return regex;
@@ -151,7 +162,7 @@ public class TagPath {
         if (regex == null) {
             regex = computeRegex();
         }
-        regex = regex + ".*";
+        regex = regex.endsWith(".*")? regex: regex + ".*";
         return testpath.getPath().matches(regex);
     }
 
@@ -168,87 +179,135 @@ public class TagPath {
 
     private String computeRegex() {
         StringBuilder sb = new StringBuilder();
-        String[] tokens = getPath().split(VERBATIM_MODE_CHAR);
-        for( int i = 0; i < tokens.length; i++) {
-            if( i % 2 == 0) {
-                sb.append( computeRegex( tokens[i]));
-            }
-            else {
-                sb.append(Pattern.quote( VERBATIM_MODE_CHAR + tokens[i] + VERBATIM_MODE_CHAR));
-            }
-        }
-//        return  sb.toString() + ".*";
-        return  sb.toString();
-    }
+        Iterator<Tag> iterator = tags.iterator();
+        Tag thisTag = null, nextTag = null;
+        while(iterator.hasNext()) {
+            thisTag = (thisTag == null)? iterator.next(): nextTag;
+            nextTag = (iterator.hasNext())? iterator.next(): null;
 
-    private String computeRegex(String s) {
-        StringBuilder sb = new StringBuilder();
-        char[] chars = s.toCharArray();
-        for (char c: chars) {
-            switch (c) {
-                case 'a':
-                case 'A':
-                    sb.append("[aA]");
-                    break;
-                case 'b':
-                case 'B':
-                    sb.append("[bB]");
-                    break;
-                case 'c':
-                case 'C':
-                    sb.append("[cC]");
-                    break;
-                case 'd':
-                case 'D':
-                    sb.append("[dD]");
-                    break;
-                case 'e':
-                case 'E':
-                    sb.append("[eE]");
-                    break;
-                case 'f':
-                case 'F':
-                    sb.append("[fF]");
-                    break;
-                case '.':
-                    sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/){1}");
-                    break;
-                case '?':
-                    sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/)?");
-                    break;
-                case '*':
-                    sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/)*");
-                    break;
-                case '+':
-                    sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/)+");
-                    break;
-                case '/':
-                    break;
-                case 'X':
-                case 'x':
-                    sb.append("[0-9a-fA-F]");
-                    break;
-                case '#':
-                    sb.append("[13579bdfBDF]");
-                    break;
-                case '@':
-                    sb.append("[02468aceACE]");
-                    break;
-                case '%':
-                    sb.append("[0-9]+");
-                    break;
-                case '[':
-                    sb.append("\\[");
-                    break;
-                case ']':
-                    sb.append("\\]\\/");
-                    break;
-                default:
-                    sb.append(c);
+            if( thisTag.isSubsequentTagRequired()) {
+                thisTag.setSubsequentTag( nextTag);
+            }
+
+            sb.append( thisTag.getRegex());
+            // TagSequenceWildCards emit the trailing '/'.
+            if( ! ((thisTag instanceof TagSequenceWildcard) || nextTag instanceof TagSequenceWildcard)) {
+                sb.append("/");
+            }
+
+        }
+        if( nextTag != null) {
+            sb.append( nextTag.getRegex());
+        }
+        else {
+            if( sb.charAt( sb.length()-1) == '/') {
+                sb.setLength(Math.max(sb.length() - 1, 0));
             }
         }
         return sb.toString();
     }
+
+//    private String computeRegex() {
+//        StringBuilder sb = new StringBuilder();
+//        for( Tag tag: tags) {
+//            sb.append( tag.getRegex());
+//            // TagSequenceWildCards emit the trailing '/'.
+//            if( ! (tag instanceof TagSequenceWildcard)) {
+//                sb.append("/");
+//            }
+//        }
+//        // remove a trailing '/'.
+//        if( sb.charAt( sb.length()-1) == '/') {
+//            sb.setLength(Math.max(sb.length() - 1, 0));
+//        }
+//        return sb.toString();
+//    }
+
+//    private String computeRegex() {
+//        StringBuilder sb = new StringBuilder();
+//        String[] tokens = getPath().split(VERBATIM_MODE_CHAR);
+//        for( int i = 0; i < tokens.length; i++) {
+//            if( i % 2 == 0) {
+//                sb.append( computeRegex( tokens[i]));
+//            }
+//            else {
+//                sb.append(Pattern.quote( VERBATIM_MODE_CHAR + tokens[i] + VERBATIM_MODE_CHAR));
+//            }
+//        }
+////        return  sb.toString() + ".*";
+//        return  sb.toString();
+//    }
+//
+//    private String computeRegex(String s) {
+//        StringBuilder sb = new StringBuilder();
+//        char[] chars = s.toCharArray();
+//        for (char c: chars) {
+//            switch (c) {
+//                case 'a':
+//                case 'A':
+//                    sb.append("[aA]");
+//                    break;
+//                case 'b':
+//                case 'B':
+//                    sb.append("[bB]");
+//                    break;
+//                case 'c':
+//                case 'C':
+//                    sb.append("[cC]");
+//                    break;
+//                case 'd':
+//                case 'D':
+//                    sb.append("[dD]");
+//                    break;
+//                case 'e':
+//                case 'E':
+//                    sb.append("[eE]");
+//                    break;
+//                case 'f':
+//                case 'F':
+//                    sb.append("[fF]");
+//                    break;
+//                case '.':
+//                    sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/){1}");
+//                    break;
+//                case '?':
+//                    sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/)?");
+//                    break;
+//                case '*':
+//                    sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/)*");
+//                    break;
+//                case '+':
+//                    sb.append("([0-9a-fA-F]{8}(\\[[0-9]+\\])?\\/)+");
+//                    break;
+//                case '/':
+//                    sb.append("/");
+//                    break;
+//                case 'X':
+//                case 'x':
+//                    sb.append("[0-9a-fA-F]");
+//                    break;
+//                case '#':
+//                    sb.append("[13579bdfBDF]");
+//                    break;
+//                case '@':
+//                    sb.append("[02468aceACE]");
+//                    break;
+//                case '%':
+//                    sb.append("[0-9]+");
+//                    break;
+//                case '[':
+//                    sb.append("\\[");
+//                    break;
+//                case ']':
+////                    sb.append("\\]\\/");
+//                    sb.append("\\]");
+//                    break;
+//                default:
+//                    sb.append(c);
+//            }
+//        }
+//        return sb.toString();
+//    }
 
     @Override
     public String toString() {
@@ -285,4 +344,20 @@ public class TagPath {
         return null;
     }
 
+    @Override
+    public int compareTo(TagPath o) {
+        if( tags.size() <= o.getTags().size()) {
+            int c = 0;
+            for( int i = 0; i < tags.size(); i++) {
+                c = tags.get(i).compareTo( o.getTags().get(i));
+                if( c != 0) {
+                    return c;
+                }
+            }
+            return (tags.size() < o.getTags().size())? -1: 0;
+        }
+        else {
+            return -1 * o.compareTo( this);
+        }
+    }
 }

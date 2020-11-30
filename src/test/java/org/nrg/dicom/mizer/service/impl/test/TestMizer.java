@@ -17,6 +17,8 @@ import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.VersionString;
 import org.nrg.dicom.mizer.service.impl.AbstractMizer;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
+import org.nrg.dicom.mizer.tags.TagPath;
+import org.nrg.dicom.mizer.tags.TagPublic;
 import org.nrg.dicom.mizer.variables.BasicVariable;
 import org.nrg.dicom.mizer.variables.Variable;
 
@@ -71,8 +73,8 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final List<MizerContext> contexts) {
-        return new HashSet<Integer>() {{
+    public Set<org.nrg.dicom.mizer.tags.TagPath> getScriptTags(final List<MizerContext> contexts) {
+        return new HashSet<org.nrg.dicom.mizer.tags.TagPath>() {{
             for (final MizerContext context : contexts) {
                 addAll(getScriptTags(context));
             }
@@ -83,8 +85,10 @@ public class TestMizer extends AbstractMizer {
      * {@inheritDoc}
      */
     @Override
-    public Set<Integer> getScriptTags(final MizerContext context) {
-        return Collections.singleton(Tag.PixelData - 1);
+    public Set<org.nrg.dicom.mizer.tags.TagPath> getScriptTags(final MizerContext context) {
+        TagPath tagPath = new TagPath();
+        tagPath.addTag( new TagPublic( Tag.PixelData - 1));
+        return Collections.singleton( tagPath);
     }
 
     /**

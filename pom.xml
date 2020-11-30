@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   ~ mizer: pom.xml
-  ~ XNAT http://www.xnat.org
-  ~ Copyright (c) 2019, Washington University School of Medicine
+  ~ XNAT https://www.xnat.org
+  ~ Copyright (c) 2020, Washington University School of Medicine
   ~ All Rights Reserved
   ~
   ~ Released under the Simplified BSD.
   -->
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
@@ -18,7 +18,7 @@
 
     <groupId>org.nrg.dicom</groupId>
     <artifactId>mizer</artifactId>
-    <version>1.0.6.1</version>
+    <version>1.1.2</version>
 
     <name>NRG Mizer Framework</name>
     <description>Common Service API For anonymizing DICOM images</description>
@@ -37,13 +37,13 @@
     <licenses>
         <license>
             <name>Simplified BSD License</name>
-            <url>http://www.opensource.org/licenses/BSD-2-Clause</url>
+            <url>https://www.opensource.org/licenses/BSD-2-Clause</url>
         </license>
     </licenses>
 
     <organization>
         <name>Neuroinformatics Research Group</name>
-        <url>http://nrg.wustl.edu</url>
+        <url>https://nrg.wustl.edu</url>
     </organization>
 
     <dependencies>
@@ -189,6 +189,15 @@
                 <checksumPolicy>fail</checksumPolicy>
             </snapshots>
         </repository>
+                <repository>
+                    <id>www.dcm4che.org</id>
+                    <name>dcm4che Repository</name>
+                    <url>https://www.dcm4che.org/maven2/</url>
+                </repository>
+                <repository>
+                    <id>nroduit-mvn-repo-master</id>
+                    <url>https://raw.github.com/nroduit/mvn-repo/master/</url>
+                </repository>
     </repositories>
 
  </project>
