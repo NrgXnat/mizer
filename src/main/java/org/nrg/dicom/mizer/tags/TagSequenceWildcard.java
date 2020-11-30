@@ -75,7 +75,8 @@ public class TagSequenceWildcard extends Tag {
         String s = "";
         switch (wildcard) {
             case "*":
-                s = "(/?[^/]*/?)*";
+//                s = "(/?[^/]*/?)*";
+                s = "[\\s\\S]*";
                 break;
             case "?":
                 s = "nertz.";

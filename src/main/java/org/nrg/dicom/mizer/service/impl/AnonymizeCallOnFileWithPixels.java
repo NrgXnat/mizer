@@ -43,8 +43,8 @@ public class AnonymizeCallOnFileWithPixels extends CallOnFile<Void> {
         _mizerContext = mizerContext;
     }
 
-    // The dicom data is read from the given file, but the changed data
-    // are written to a temporary file in the system's temp directory
+    // The dicom data is read from the given file, but the changed pixel data and
+    // headers are written to a temporary file in the system's temp directory
     // in the "anon_backup" directory. The given file is replaced with the
     // temporary file if the anonymization process is successful. The "anon_backup" directory
     // is left in place.
