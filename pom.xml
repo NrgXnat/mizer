@@ -18,7 +18,7 @@
 
     <groupId>org.nrg.dicom</groupId>
     <artifactId>mizer</artifactId>
-    <version>1.2.0</version>
+    <version>${nrg.mizer.version}</version>
 
     <name>NRG Mizer Framework</name>
     <description>Common Service API For anonymizing DICOM images</description>
