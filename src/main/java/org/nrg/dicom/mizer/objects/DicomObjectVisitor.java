@@ -54,10 +54,8 @@ public abstract class DicomObjectVisitor {
             tag = new TagPublic(t);
         }
 
-        if( dicomElement.hasItems()) {
-
+        if( dicomElement.hasItems() && ( ! dicomElement.isPixelData())) {
             visitSequenceTag( tag, tpContext, dicomElement);
-
         }
         else {
             visitTag( (new TagPath(tpContext)).addTag(tag), dicomElement, parentDicomObject);

@@ -653,7 +653,7 @@ public class DicomObjectFactory {
                 DicomElement de = it.next();
                 if (isPrivateDataElement(de.tag())) {
                     dicomObject.remove(de.tag());
-                } else if (de.hasItems()) {
+                } else if (de.hasItems() && ( de.tag() != 0x7FE00010)) {
                     for (int i = 0; i < de.countItems(); i++) {
                         deleteAllPrivateTags(de.getDicomObject(i));
                     }

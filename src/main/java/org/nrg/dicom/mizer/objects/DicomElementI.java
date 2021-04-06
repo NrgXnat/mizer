@@ -27,4 +27,8 @@ public interface DicomElementI {
     DicomObjectI getDicomObject( int i);
 
     void removeItem( int i);
+
+    default boolean isPixelData() {
+        return 0x7FE00010 == tag();
+    }
 }
