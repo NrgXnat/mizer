@@ -10,7 +10,6 @@ import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.values.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.method.P;
 
 import java.io.*;
 import java.util.*;
@@ -210,14 +209,15 @@ public class DicomObjectFactory {
                 int tag = tagPath.getLastTag().asInt();
                 VR vr = vrmap.vrOf(tag);
 
+                int[] ia = this.resolve(tagPath, true);
+                logger.debug("Assign: " + TagPath.toString(ia) + " = " + value + "with VR of " + vr);
                 if (VR.UN == vr) {
                     logger.warn("Warning: VR for tag " + TagUtils.toString(tag) + " is unknown. Using VR = UN.");
-                    vr = VR.UN;
+                    dobj.putBytes( ia, vr, value.getBytes());
                 }
-//            dobj.putString( this.resolve(tagPath), vr, value);
-                int[] ia = this.resolve(tagPath, true);
-                logger.debug("Assign: " + TagPath.toString(ia) + " = " + value);
-                dobj.putBytes(ia, vr, value.getBytes());
+                else {
+                    dobj.putString( ia, vr, value);
+                }
 
             } else {
                 logger.warn("You can't assign to a tagpath that maps to multiple tags.");
