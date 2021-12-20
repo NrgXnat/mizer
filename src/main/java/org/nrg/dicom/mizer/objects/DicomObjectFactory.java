@@ -306,9 +306,9 @@ public class DicomObjectFactory {
                 }
             }
             @Override
-            public void visitSequenceTag(Tag tag, TagPath tagPath, DicomElementI dicomElement) {
+            public void visitSequenceTag(Tag tag, TagPath tagPath, DicomElementI dicomElement, DicomObjectI parentDicomObject) {
                 if( PIXELDATA != tag.asInt()) {
-                    super.visitSequenceTag( tag, tagPath, dicomElement);
+                    super.visitSequenceTag( tag, tagPath, dicomElement, parentDicomObject);
                 }
             }
         }

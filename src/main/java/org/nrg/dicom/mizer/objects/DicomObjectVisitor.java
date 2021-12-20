@@ -55,7 +55,7 @@ public abstract class DicomObjectVisitor {
         }
 
         if( dicomElement.hasItems() && ( ! dicomElement.isPixelData())) {
-            visitSequenceTag( tag, tpContext, dicomElement);
+            visitSequenceTag( tag, tpContext, dicomElement, parentDicomObject);
         }
         else {
             visitTag( (new TagPath(tpContext)).addTag(tag), dicomElement, parentDicomObject);
@@ -64,7 +64,7 @@ public abstract class DicomObjectVisitor {
 
     public abstract void visitTag( TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject);
 
-    public void visitSequenceTag( Tag tag, TagPath tpContext, DicomElementI dicomElement) {
+    public void visitSequenceTag( Tag tag, TagPath tpContext, DicomElementI dicomElement, DicomObjectI parentDicomObject) {
 
         for( int i = 0; i < dicomElement.countItems(); i++) {
             Tag tagSequence = new TagSequence( tag, i);
