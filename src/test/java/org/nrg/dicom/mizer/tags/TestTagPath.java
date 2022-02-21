@@ -1,9 +1,9 @@
 package org.nrg.dicom.mizer.tags;
 
-import org.junit.Ignore;
 import org.junit.Test;
 
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 
 public class TestTagPath {
 
@@ -165,4 +165,43 @@ public class TestTagPath {
         testPath.addTag( new TagPublic(0x001000F1));
         assertTrue( tagPath.compareTo( testPath) < 0);
     }
+
+    @Test
+    public void testParentTagPath() {
+        TagPath tagPath = new TagPath();
+        TagPath parent = tagPath.getParentTagPath();
+        assertEquals( 0, parent.size());
+
+        tagPath = new TagPath();
+        tagPath.addTag( new TagPublic(0x00100010));
+        parent = tagPath.getParentTagPath();
+        assertEquals( 0, parent.size());
+
+        tagPath = new TagPath();
+        tagPath.addTag( new TagSequence( new TagPublic(0x00100010), null));
+        parent = tagPath.getParentTagPath();
+        assertEquals( 0, parent.size());
+
+        tagPath = new TagPath();
+        tagPath.addTag( new TagSequence( new TagPublic(0x00100010), 0));
+        parent = tagPath.getParentTagPath();
+        assertEquals( 0, parent.size());
+
+        tagPath = new TagPath();
+        tagPath.addTag( new TagSequence( new TagPublic(0x00120010), 0));
+        tagPath.addTag( new TagPublic( 0x00100010));
+        parent = tagPath.getParentTagPath();
+        assertEquals( 1, parent.size());
+
+    }
+
+    @Test
+    public void testExpectedPvtCreatorID() {
+        TagPath tagPath = new TagPath();
+        tagPath.addTag( new TagSequence( new TagPublic(0x00120010), 0));
+        tagPath.addTag( new TagPrivate( 0x00211113, null));
+        TagPath tpc = tagPath.getExpectedPvtCreatorID();
+        assertEquals( 0x00210011, tpc.getLastTag().asInt());
+    }
+
 }

@@ -15,4 +15,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @ComponentScan({ "org.nrg.dicom.mizer.service.impl"})
 public class TestMizerConfig {
+//    @Bean
+//    public Mizer de6Mizer() {
+//        return new DE6Mizer();
+//    }
+
 }

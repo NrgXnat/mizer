@@ -20,9 +20,10 @@ public class TagSequenceWildcard extends Tag {
     private String wildcard;
     private String regex;
 
-    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
+    private static final Logger logger = LoggerFactory.getLogger( TagSequenceWildcard.class);
 
     public TagSequenceWildcard( String wildcard) {
+        super();
         this.wildcard = wildcard;
     }
 
@@ -62,6 +63,16 @@ public class TagSequenceWildcard extends Tag {
 
     @Override
     public boolean isSingular() {
+        return false;
+    }
+
+    @Override
+    public boolean isPrivate() {
+        return false;
+    }
+
+    @Override
+    public boolean isPrivateCreatorID() {
         return false;
     }
 

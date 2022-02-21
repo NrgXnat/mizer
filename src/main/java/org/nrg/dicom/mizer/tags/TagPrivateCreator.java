@@ -9,80 +9,45 @@
 
 package org.nrg.dicom.mizer.tags;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.regex.Pattern;
-
 /**
  * Implements a container for private tag creators.
  */
-public class TagPrivateCreator extends Tag {
+public class TagPrivateCreator extends TagPrivate {
 
-    private final String group;
-    private final String pvtCreatorID;
-    private final String element;
-    private final boolean singular;
-    private String regex;
-
-    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
-
-    private final static String DEFAULT_ELEMENT_BLOCK = "10";
-    private final static String DEFAULT_PRIVATE_CREATOR_BLOCK = "00";
-    private final static String DEFAULT_PRIVATE_CREATOR_ELEMENT = "0010";
-
-    public TagPrivateCreator(String group, String pvtCreatorID, String element) {
-        this.group = group;
-        this.pvtCreatorID = pvtCreatorID;
-        this.element = DEFAULT_PRIVATE_CREATOR_BLOCK + element;
-        this.singular = ! (hasWildCard( group) || hasWildCard( element));
+    public TagPrivateCreator( String group, String pvtCreatorID, String element) {
+        super( group, pvtCreatorID, element);
     }
 
-    public TagPrivateCreator(int tag, String pvtCreatorID) {
-        String s = padLeft( Integer.toHexString( tag), 8, '0');
-        this.group = s.substring(0,4);
-        this.element = DEFAULT_PRIVATE_CREATOR_BLOCK + s.substring(6,8);
-        this.pvtCreatorID = pvtCreatorID;
-        this.singular = true;
+    public TagPrivateCreator( int tag, String pvtCreatorID) {
+        super( tag, pvtCreatorID);
     }
 
-    public String getGroup() {
-        return group;
-    }
-
-    public String getPvtCreatorID() {
-        return pvtCreatorID;
+    public int getPrivateBlock() {
+        return Tag.getPrivateCreatorBlock( getElementAsInt());
     }
 
     public int getPvtCreatorIDTag() {
-        return Integer.parseInt( group + DEFAULT_PRIVATE_CREATOR_ELEMENT, 16);
-    }
-
-    public String getElement() {
-        return element;
+        return asInt();
     }
 
     @Override
-    public String asString() {
-        return group + Pattern.quote( pvtCreatorID) + element;
+    public boolean isPrivateCreatorID() {
+        return true;
     }
 
-    public String toString() {
-        return asString();
+    /**
+     * isInPrivateBlock
+     *
+     * @param group private-element group
+     * @param block private-element block.
+     * @return true if this tag is singular and in the same private block (group and block) of the specified tag.
+     */
+    public boolean isInPrivateBlock( int group, int block) {
+        return getGroupAsInt() == group && getPrivateBlock() == block;
     }
 
-    @Override
-    public boolean isSingular() {
-        return singular;
+    public boolean isInPrivateBlock( TagPrivate pvtCreatorIDtag) {
+        return isInPrivateBlock( pvtCreatorIDtag.getGroupAsInt(), pvtCreatorIDtag.getPrivateBlock());
     }
 
-    @Override
-    public String getRegex() {
-        regex = (regex != null)? regex: computeBlockRegex( group) + computePvtCreatorRegex( pvtCreatorID) + computeBlockRegex( element);
-        return regex;
-    }
-
-    private String computePvtCreatorRegex(String s) {
-        return "\\Q" + pvtCreatorID + "\\E";
-    }
 }

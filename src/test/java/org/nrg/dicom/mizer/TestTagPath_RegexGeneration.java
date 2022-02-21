@@ -65,7 +65,7 @@ public class TestTagPath_RegexGeneration {
         Tag tag = new TagPrivate( 0x00191000, "P. C. ID");
         tp.addTag( tag);
         String regex = tp.getRegex();
-        assertEquals( "0019\"\\QP. C. ID\\E\"1000", regex);
+        assertEquals( "0019\"\\QP. C. ID\\E\"[0-9a-fA-F]{2}00", regex);
     }
 
     @Test

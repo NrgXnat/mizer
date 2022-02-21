@@ -10,6 +10,10 @@
 package org.nrg.dicom.mizer.objects;
 
 import org.nrg.dicom.mizer.tags.Tag;
+import org.nrg.dicom.mizer.tags.TagPrivate;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Encapsulate the group number, block tag, and creator ID string that constitute a private block.
@@ -29,20 +33,55 @@ import org.nrg.dicom.mizer.tags.Tag;
  *
  */
 public class PrivateBlock {
+    /**
+     * item is the tag array of the dataset item.
+     * item is int[0] if the block is in the root dataset. If the block is in a sequence item, item will be the
+     * tag and item numbers of the containing sequence. For example, the tag (52009230[0]/2005140f[0]/20010010 = Philips Imaging DD 001
+     * defines the PrivateBlock with item = {0x52009230,0,2005140f,0}, group = 2005, blockTag = 10, creatorID = "Philips Imaging DD 001"
+     */
+    private final int[] item;
     private final short group;
     private final short blockTag;
+    /**
+     * creatorID will have value TagPrivate.UNKNOWN_PVT_CREATOR_ID_LABEL if PrivateBlock is created from tagPath.getPrivateBlock() when tagPath
+     * is not to a private creator ID.
+     */
     private final String creatorID;
 
     public PrivateBlock( int tag, String creatorID) {
+        this(new int[0], tag, creatorID);
+    }
+
+    public PrivateBlock( short group, String creatorID) {
+        this.item = new int[0];
+        this.group = group;
+        this.blockTag = 0;
+        this.creatorID = creatorID;
+    }
+
+    public PrivateBlock( int[] item, int tag, String creatorID) {
+        this.item = item;
         this.group = (short) (tag >>> 16);
         this.blockTag = getBlockTag( tag);
         this.creatorID = creatorID;
     }
 
-    public PrivateBlock( short group, String creatorID) {
-        this.group = group;
-        this.blockTag = 0;
-        this.creatorID = creatorID;
+    /**
+     * the int[] of the dataset containing this private block.
+     * int[] = int[0] if the dataset is top level.
+     *
+     * @return the int[] of the dataset containing this private block.
+     */
+    public int[] getItem() {
+        return item;
+    }
+
+    /**
+     * The integer tag of this private block
+     * @return
+     */
+    public int getTag() {
+        return (group << 16) + blockTag;
     }
 
     public short getGroup() {
@@ -64,6 +103,29 @@ public class PrivateBlock {
         return blockTag;
     }
 
+    public boolean isPvtCreatorForTag( List<Integer> tags) {
+        return isPvtCreatorForTag( tags.stream().mapToInt(i->i).toArray());
+    }
+    public boolean isPvtCreatorForTag( int[] tags) {
+        return isSameItem( tags) && isSamePvtBlock( tags) && !TagPrivate.UNKNOWN_PVT_CREATOR_ID_LABEL.equals( creatorID);
+    }
+    private boolean isSameItem( int[] tags) {
+        return (item.length == tags.length - 1)? Arrays.equals( item, Arrays.copyOf( tags, item.length)): false;
+    }
+    private boolean isSamePvtBlock( int[] tags) {
+        if( tags.length > 1) {
+            int t = tags[tags.length - 1];
+            return isSameGroup( t) && isSameBlock( t);
+        }
+        return false;
+    }
+    private boolean isSameGroup( int tag) {
+        return group == (tag >>> 16);
+    }
+    private boolean isSameBlock( int tag) {
+        return blockTag == getBlockTag( tag);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -71,6 +133,7 @@ public class PrivateBlock {
 
         PrivateBlock that = (PrivateBlock) o;
 
+        if( ! Arrays.equals( getItem(), that.getItem())) return false;
         if (getGroup() != that.getGroup()) return false;
         if (getBlockTag() != that.getBlockTag()) return false;
         return getCreatorID() != null ? getCreatorID().equals(that.getCreatorID()) : that.getCreatorID() == null;
@@ -79,7 +142,7 @@ public class PrivateBlock {
 
     @Override
     public int hashCode() {
-        int result = getGroup() + getBlockTag();
+        int result = getGroup() + getBlockTag() + Arrays.hashCode( item);
         result = 31 * result + (getCreatorID() != null ? getCreatorID().hashCode() : 0);
         return result;
     }
