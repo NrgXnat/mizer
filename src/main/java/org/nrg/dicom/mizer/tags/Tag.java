@@ -12,6 +12,8 @@ package org.nrg.dicom.mizer.tags;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.regex.Pattern;
+
 /**
  * The abstract base class for DICOM tags.
  *
@@ -32,6 +34,11 @@ public abstract class Tag implements Comparable<Tag> {
     public static final char SEQUENCE_TAG_SEPARATOR          = '/';
     public static final char HEX_DIGIT_WILDCARD_CHAR1        = 'X';
     public static final char HEX_DIGIT_WILDCARD_CHAR2        = 'x';
+    public static final char HEX_DIGIT_EVEN_WILDCARD         = '@';
+    public static final char HEX_DIGIT_ODD_WILDCARD          = '#';
+
+    public static final Pattern fourHexDigitsAndWildCards = Pattern.compile("[0-9a-fA-FxX@#]{4}");
+    public static final Pattern twoHexDigitsAndWildCards = Pattern.compile("[0-9a-fA-FxX@#]{2}");
 
     protected Tag _subsequentTag;
 
@@ -80,6 +87,22 @@ public abstract class Tag implements Comparable<Tag> {
     public int asInt() { return (int) Long.parseLong( getGroup() + getElement(), 16);}
 
     /**
+     * getGroupAsInt
+     *
+     * @return the integer value of this tag's group.
+     * @throws NumberFormatException if this tag does not resolve to a single group due to wild cards.
+     */
+    public int getGroupAsInt() { return (int) Long.parseLong( getGroup(), 16);}
+
+    /**
+     * getElementAsInt
+     *
+     * @return the integer value of this tag's element (default block for private tags).
+     * @throws NumberFormatException if this tag does not resolve to a single element due to wild cards.
+     */
+    public int getElementAsInt() { return (int) Long.parseLong( getElement(), 16);}
+
+    /**
      * Map digit wild cards to their max value for purposes of uniqueness and ordering.
      * @return
      */
@@ -96,6 +119,8 @@ public abstract class Tag implements Comparable<Tag> {
      * @return Whether the tag is singular.
      */
     public abstract boolean isSingular();
+
+    public abstract boolean isPrivate();
 
     /**
      * Return true if wild card char is detected in string.
@@ -115,6 +140,8 @@ public abstract class Tag implements Comparable<Tag> {
                     case ITEMNUMBER_WILDCARD_CHAR:
                     case HEX_DIGIT_WILDCARD_CHAR1:
                     case HEX_DIGIT_WILDCARD_CHAR2:
+                    case HEX_DIGIT_EVEN_WILDCARD:
+                    case HEX_DIGIT_ODD_WILDCARD:
                         b = true;
                         break;
                     default:
@@ -123,6 +150,27 @@ public abstract class Tag implements Comparable<Tag> {
             }
         }
         return b;
+    }
+
+    public String getValidGroup( String s) {
+        if( fourHexDigitsAndWildCards.matcher(s).matches()) {
+            return s;
+        }
+        else {
+            throw new IllegalArgumentException(String.format("Invalid group: '%s'", s));
+        }
+    }
+
+    public String getValidElement( String s) {
+        if( fourHexDigitsAndWildCards.matcher(s).matches()) {
+            return s;
+        }
+        else if( twoHexDigitsAndWildCards.matcher( s).matches()) {
+            return TagPrivate.DEFAULT_ELEMENT_BLOCK + s;
+        }
+        else {
+            throw new IllegalArgumentException(String.format("Invalid element: '%s'", s));
+        }
     }
 
     /**
@@ -194,10 +242,10 @@ public abstract class Tag implements Comparable<Tag> {
                 case HEX_DIGIT_WILDCARD_CHAR2:
                     sb.append("[0-9a-fA-F]");
                     break;
-                case '#':
+                case HEX_DIGIT_ODD_WILDCARD:
                     sb.append("[13579bdfBDF]");
                     break;
-                case '@':
+                case HEX_DIGIT_EVEN_WILDCARD:
                     sb.append("[02468aceACE]");
                     break;
                 default:
@@ -226,4 +274,22 @@ public abstract class Tag implements Comparable<Tag> {
         else if( delta >0) return 1;
         else return 0;
     }
+
+    public static int getGroup( int tag) { return (tag & 0xFFFF0000) >>> 16; }
+    public static int getPrivateCreatorBlock( int privateCreatorIDTag) { return (privateCreatorIDTag & 0x000000FF); }
+    public static int getPrivateBlock( int privateTag) { return (privateTag & 0x0000FF00) >>> 8; }
+    public static int getTag( int group, int block, int element) {
+        int tag = group << 16;
+        tag += (block & 0x000000FF) << 8;
+        tag += (element & 0x000000FF);
+        return tag;
+    }
+    public static boolean isPrivateDataTag(int tag) { return (tag & 0x00010000) != 0; }
+    public static boolean isPrivateCreatorDataTag( int tag) { return (tag & 0x00010000) != 0 && (tag & '\uff00') == 0; }
+    public static int getPrivateCreatorIDTag( int tag) throws IllegalArgumentException {
+        if( Tag.isPrivateCreatorDataTag( tag)) return tag;
+        else if( Tag.isPrivateDataTag( tag)) return Tag.getTag( Tag.getGroup(tag), 0, Tag.getPrivateBlock( tag));
+        else throw new IllegalArgumentException( String.format("Cannot find private-creator-id tag for tag 0x%08X", tag));
+    }
+
 }

@@ -12,6 +12,8 @@ package org.nrg.dicom.mizer.tags;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Objects;
+
 /**
  * Model Tags of type sequence (VR == SQ).
  *
@@ -24,7 +26,7 @@ public class TagSequence extends Tag {
     private final boolean singular;
     private String regex;
 
-    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
+    private static final Logger logger = LoggerFactory.getLogger( TagSequence.class);
 
     public TagSequence( Tag tag, String itemNumber) {
         this.tag = tag;
@@ -81,6 +83,9 @@ public class TagSequence extends Tag {
         return singular;
     }
 
+    @Override
+    public boolean isPrivate() { return tag.isPrivate();}
+
     protected boolean isItemWild() {
         return String.valueOf(Tag.ITEMNUMBER_WILDCARD_CHAR).equals( itemNumber);
     }
@@ -124,5 +129,18 @@ public class TagSequence extends Tag {
                 break;
         }
         return tag.getRegex() + itemNumberRegex;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        TagSequence that = (TagSequence) o;
+        return isSingular() == that.isSingular() && getTag().equals(that.getTag()) && getItemNumber().equals(that.getItemNumber());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(getTag(), getItemNumber(), isSingular());
     }
 }

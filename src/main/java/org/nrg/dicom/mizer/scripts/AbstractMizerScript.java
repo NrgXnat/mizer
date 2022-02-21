@@ -113,6 +113,18 @@ public abstract class AbstractMizerScript implements MizerScript {
         return sb.toString();
     }
 
+    public List<String> getStatements() {
+        return _statements;
+    }
+
+    public void addStatement( String statement) {
+        _statements.add(statement);
+    }
+
+    public void addStatements( List<String> statements) {
+        _statements.addAll( statements);
+    }
+
     /**
      * Parse the version string out of the script file.
      *

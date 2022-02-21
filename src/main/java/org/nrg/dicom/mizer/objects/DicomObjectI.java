@@ -75,6 +75,7 @@ public interface DicomObjectI {
 
     boolean contains( int tag);
     boolean contains( int[] tags);
+    boolean contains( int tag, String pvtCreatorID);
 
     String getPrivateCreator( int tag);
 
@@ -107,6 +108,14 @@ public interface DicomObjectI {
     void deleteAllPrivateTags();
 
     void deleteEmptyPrivateBlocks();
+
+    boolean isEmptyPrivateBlock( int tag);
+
+    /**
+     * Delete the tag if it represents an empty private block.
+     * @param tag
+     */
+    void deleteIfEmptyPrivateBlock( int tag);
 
     /**
      * poke a hole for DicomEdit v4.

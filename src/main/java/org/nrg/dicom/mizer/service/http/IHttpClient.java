@@ -11,7 +11,8 @@ package org.nrg.dicom.mizer.service.http;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.List;
 
 public interface IHttpClient {
-	String request(URL url) throws IOException;
+	List<String> request(URL url) throws IOException;
 }

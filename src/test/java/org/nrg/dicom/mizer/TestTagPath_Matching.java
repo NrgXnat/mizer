@@ -107,7 +107,7 @@ public class TestTagPath_Matching {
 
         // (1110,432@)   false
         testPath = new TagPath();
-        tag = new TagPublic( "1110@","432@");
+        tag = new TagPublic( "111@","432@");
         testPath.addTag( tag);
         assertFalse( tagPath.isMatch( testPath));
     }
@@ -156,12 +156,12 @@ public class TestTagPath_Matching {
     public void testSimplePrivateTag() {
         // (001B,{A private tag.}1f)
         TagPath tagPath = new TagPath();
-        Tag tag = new TagPrivate( "001B", "A private tag.", "001f");
+        Tag tag = new TagPrivate( "001B", "A private tag.", "1f");
         tagPath.addTag( tag);
 
         // (001B,{A private tag.}1f)   true
         TagPath testPath = new TagPath();
-        tag = new TagPrivate( "001B", "A private tag.", "001f");
+        tag = new TagPrivate( "001B", "A private tag.", "1f");
         testPath.addTag( tag);
         assertTrue( tagPath.isMatch( testPath));
     }
@@ -303,7 +303,7 @@ public class TestTagPath_Matching {
     public void testTagInSpecificPvtSeqItem() {
         // (0013,{CTP}33)[0]/(0010,0010)
         TagPath tagPath = new TagPath();
-        Tag tag = new TagPrivate( "0013","CTP", "0033");
+        Tag tag = new TagPrivate( "0013","CTP", "33");
         Tag tagseq = new TagSequence(tag, "0");
         tagPath.addTag(tagseq);
         tag = new TagPublic( 0x00100010);
@@ -311,7 +311,7 @@ public class TestTagPath_Matching {
 
         // (0013,{CTP}33)[0]/(0010,0010)   true
         TagPath testPath = new TagPath();
-        tag = new TagPrivate( "0013","CTP", "0033");
+        tag = new TagPrivate( "0013","CTP", "33");
         tagseq = new TagSequence(tag, "0");
         testPath.addTag(tagseq);
         tag = new TagPublic( 0x00100010);
@@ -323,18 +323,18 @@ public class TestTagPath_Matching {
     public void testPvtTagInSpecificPvtSeqItem(){
         // (0013,{CTP}33)[0]/(0013,{ C.T P. 1}10)
         TagPath tagPath = new TagPath();
-        Tag tag = new TagPrivate( "0013","CTP", "0033");
+        Tag tag = new TagPrivate( "0013","CTP", "33");
         Tag tagseq = new TagSequence(tag, "0");
         tagPath.addTag(tagseq);
-        tag = new TagPrivate( "0013"," C.T P. 1", "0010");
+        tag = new TagPrivate( "0013"," C.T P. 1", "10");
         tagPath.addTag( tag);
 
         // (0013,{CTP}33)[0]/(0013,{ C.T P. 1}10)   true
         TagPath testPath = new TagPath();
-        tag = new TagPrivate( "0013","CTP", "0033");
+        tag = new TagPrivate( "0013","CTP", "33");
         tagseq = new TagSequence(tag, "0");
         testPath.addTag(tagseq);
-        tag = new TagPrivate( "0013"," C.T P. 1", "0010");
+        tag = new TagPrivate( "0013"," C.T P. 1", "10");
         testPath.addTag( tag);
         assertTrue(tagPath.isMatch( testPath));
     }
@@ -424,18 +424,18 @@ public class TestTagPath_Matching {
         // * / (0013,{CTP}10)
         TagPath tagPath = new TagPath();
         tagPath.addTag( new TagSequenceWildcard("*"));
-        tagPath.addTag( new TagPrivate(0x00100010, "CTP"));
+        tagPath.addTag( new TagPrivate(0x00101010, "CTP"));
         String regex = tagPath.getRegex();
 
         // (0013,{CTP}10)    true
         TagPath testPath = new TagPath();
-        testPath.addTag( new TagPrivate(0x00100010, "CTP"));
+        testPath.addTag( new TagPrivate(0x00101010, "CTP"));
         assertTrue(tagPath.isMatch(testPath));
 
         // (0008,0124) / (0013,{CTP}10)    true
         testPath = new TagPath();
         testPath.addTag( new TagSequence( new TagPublic(0x00080124), null));
-        testPath.addTag( new TagPrivate(0x00100010, "CTP"));
+        testPath.addTag( new TagPrivate(0x00101010, "CTP"));
         assertTrue(tagPath.isMatch(testPath));
     }
 
@@ -472,39 +472,39 @@ public class TestTagPath_Matching {
         // + / (0013, {A. B. 1.}00)
         TagPath tagPath = new TagPath();
         tagPath.addTag( new TagSequenceWildcard("+"));
-        tagPath.addTag( new TagPrivate(0x00130000, "A. B. 1."));
+        tagPath.addTag( new TagPrivate(0x00131000, "A. B. 1."));
         String regex = tagPath.getRegex();
 
         // (0013, {A. B. 1.}00)   false
         TagPath testPath = new TagPath();
-        testPath.addTag( new TagPrivate(0x00130000, "A. B. 1."));
+        testPath.addTag( new TagPrivate(0x00131000, "A. B. 1."));
         assertFalse(tagPath.isMatch(testPath));
 
         // (0018,012A) / (0013, {A. B. 1.}00)    true
         testPath = new TagPath();
         testPath.addTag( new TagSequence( new TagPublic( 0x0018012A), null));
-        testPath.addTag( new TagPrivate(0x00130000, "A. B. 1."));
+        testPath.addTag( new TagPrivate(0x00131000, "A. B. 1."));
         assertTrue(tagPath.isMatch(testPath));
 
         // (0018,012A) / (0028,ABCD)/ (0013, {A. B. 1.}00)    true
         testPath = new TagPath();
         testPath.addTag( new TagSequence( new TagPublic( 0x0018012A), null));
         testPath.addTag( new TagSequence( new TagPublic( 0x0028ABCD), null));
-        testPath.addTag( new TagPrivate(0x00130000, "A. B. 1."));
+        testPath.addTag( new TagPrivate(0x00131000, "A. B. 1."));
         assertTrue(tagPath.isMatch(testPath));
 
         // (0018,012A) / (0013, {A. B. 1.}00) / (0018,1234) / (0013, {A. B. 1.}00)   true
         testPath = new TagPath();
         testPath.addTag(  new TagSequence( new TagPublic( 0x0018012A), null));
-        testPath.addTag( new TagSequence( new TagPrivate(0x00130000, "A. B. 1."), null));
+        testPath.addTag( new TagSequence( new TagPrivate(0x00131000, "A. B. 1."), null));
         testPath.addTag( new TagSequence( new TagPublic( 0x00181234), null));
-        testPath.addTag( new TagPrivate(0x00130000, "A. B. 1."));
+        testPath.addTag( new TagPrivate(0x00131000, "A. B. 1."));
         assertTrue(tagPath.isMatch(testPath));
 
         // (0018,012A) / (0013, {A. B. 1.}00) / (0018,1234)    false
         testPath = new TagPath();
         testPath.addTag( new TagSequence( new TagPublic( 0x0018012A), null));
-        testPath.addTag( new TagSequence( new TagPrivate(0x00130000, "A. B. 1."), null));
+        testPath.addTag( new TagSequence( new TagPrivate(0x00131000, "A. B. 1."), null));
         testPath.addTag( new TagPublic( 0x00181234));
         assertFalse( tagPath.isMatch(testPath));
     }

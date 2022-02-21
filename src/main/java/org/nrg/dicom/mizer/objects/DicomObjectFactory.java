@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.*;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 
 import static org.dcm4che2.util.TagUtils.isPrivateCreatorDataElement;
@@ -220,7 +221,7 @@ public class DicomObjectFactory {
                 }
 
             } else {
-                logger.warn("You can't assign to a tagpath that maps to multiple tags.");
+                throw new UnsupportedOperationException("Assigning to a tagpath that maps to multiple attributes in not supported. TagPath: " + tagPath);
             }
         }
 
@@ -300,9 +301,12 @@ public class DicomObjectFactory {
             @Override
             public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
                 logger.debug("Testing " + tagPath + " against " + tagPathToDelete + " with regex " + tagPathToDelete.getRegex());
-                if (tagPathToDelete.isExtendedMatch(tagPath)) {
-                    logger.debug("Delete tagPath = " + tagPath);
-                    dicomObject.delete( dicomElement.tag());
+                // don't delete private creator ID tags here. Delete "empty" tags at end if desired.
+                if( ! tagPath.isPrivateCreatorID()) {
+                    if (tagPathToDelete.isExtendedMatch(tagPath)) {
+                        logger.debug("Delete tagPath = " + tagPath);
+                        dicomObject.delete(dicomElement.tag());
+                    }
                 }
             }
             @Override
@@ -315,17 +319,37 @@ public class DicomObjectFactory {
 
         private DeleteDicomObjectVisitor deleteVisitor = new DeleteDicomObjectVisitor();
 
+//        @Override
+//        public void delete(final TagPath tagPathToDelete) {
+//            deleteVisitor.setTagPathToDelete( tagPathToDelete);
+//            deleteVisitor.visit(this);
+//            // TODO: do we want to leave empty items?
+//            deleteEmptyItems(dobj);
+////            deleteEmptyPrivateBlocks(dobj);
+//        }
+
         @Override
         public void delete(final TagPath tagPathToDelete) {
-            deleteVisitor.setTagPathToDelete( tagPathToDelete);
-            deleteVisitor.visit(this);
+            if( tagPathToDelete.isSingular()) {
+//                delete( tagPathToDelete.getTagsAsArray());
+                delete( resolve( tagPathToDelete, false));
+            }
+            else {
+                deleteVisitor.setTagPathToDelete(tagPathToDelete);
+                deleteVisitor.visit(this);
+            }
             // TODO: do we want to leave empty items?
             deleteEmptyItems(dobj);
-            deleteEmptyPrivateBlocks(dobj);
+//            deleteEmptyPrivateBlocks(dobj);
         }
 
         @Override
         public void deleteEmptyPrivateBlocks() {
+            deleteEmptyPrivateBlocks(dobj);
+        }
+
+        @Override
+        public void deleteIfEmptyPrivateBlock( int tag) {
             deleteEmptyPrivateBlocks(dobj);
         }
 
@@ -376,6 +400,10 @@ public class DicomObjectFactory {
                     }
                 } else if (t instanceof TagPublic) {
                     tagArray.add(t.asInt());
+                } else if (t instanceof TagPrivateCreator) {
+                    TagPrivateCreator tpc = (TagPrivateCreator) t;
+                    int resolvedTag = tmpdobj.resolveTag(t.asInt(), tpc.getPvtCreatorID(), false);
+                    tagArray.add(resolvedTag);
                 } else if (t instanceof TagPrivate) {
                     TagPrivate tagPrivate = (TagPrivate) t;
                     int resolvedTag = tmpdobj.resolveTag(t.asInt(), tagPrivate.getPvtCreatorID(), true);
@@ -383,10 +411,6 @@ public class DicomObjectFactory {
                         tmpdobj.putString(tagPrivate.getPvtCreatorIDTag(), VR.LO, tagPrivate.getPvtCreatorID());
                         resolvedTag = tagPrivate.getPvtCreatorIDTag();
                     }
-                    tagArray.add(resolvedTag);
-                } else if (t instanceof TagPrivateCreator) {
-                    TagPrivateCreator tpc = (TagPrivateCreator) t;
-                    int resolvedTag = tmpdobj.resolveTag(t.asInt(), tpc.getPvtCreatorID(), false);
                     tagArray.add(resolvedTag);
                 } else {
                     // TODO: Need good logging here.  Or die?
@@ -512,6 +536,11 @@ public class DicomObjectFactory {
             return dobj.contains(tag);
         }
 
+        @Override
+        public boolean contains(int tag, String pvtCreatorID) {
+            return ! Objects.isNull( dobj.getString( dobj.resolveTag( tag, pvtCreatorID)));
+        }
+
         /**
          * return true if an element exists at the tagpath.
          *
@@ -632,12 +661,61 @@ public class DicomObjectFactory {
             return privateBlockTagMap;
         }
 
+        /**
+         * listPrivateBlock
+         * Return a list of all tags in the specified private block.
+         * Does not descend into sequences.
+         *
+         * @param dicomObject object under scrutiny.
+         * @param tag tag specifying private block. Can be any tag in the private block including private-creator-id tag. Returned list is empty if tag is not Private.
+         * @return list of private tags in block, excluding private-creator-id tag. List is empty if there are no private tags in block or if specified tag is not a private tag.
+         */
+        private List<Integer> listPrivateBlock( DicomObject dicomObject, int tag) {
+            List<Integer> privateTags = new ArrayList<>();
+            int privateCreatorID;
+            try {
+                privateCreatorID = Tag.getPrivateCreatorIDTag(tag);
+            }
+            catch (IllegalArgumentException e) {
+                logger.warn( e.getMessage());
+                return privateTags;
+            }
+            int group = Tag.getGroup( privateCreatorID);
+            int block = Tag.getPrivateCreatorBlock( privateCreatorID);
+
+            for( Iterator<DicomElement> it = dicomObject.datasetIterator(); it.hasNext(); ) {
+                DicomElement de = it.next();
+                if( Tag.isPrivateDataTag( de.tag()) && ! Tag.isPrivateCreatorDataTag( de.tag())) {
+                    if( group == Tag.getGroup( de.tag()) && block == Tag.getPrivateBlock( de.tag())) {
+                        privateTags.add(de.tag());
+                    }
+                }
+            }
+            return privateTags;
+        }
+
+        public boolean isEmptyPrivateBlock( int tag) {
+            return listPrivateBlock( this.dobj, tag).isEmpty();
+        }
+
         private void deleteEmptyPrivateBlocks(org.dcm4che2.data.DicomObject dicomObject) {
             Map<PrivateBlock, List<Integer>> privateBlockTagMap = listPrivateBlocks(dicomObject);
             for (PrivateBlock pb : privateBlockTagMap.keySet()) {
                 if (privateBlockTagMap.get(pb).size() == 1) {
                     int tag = privateBlockTagMap.get(pb).get(0);
                     dicomObject.remove(tag);
+                }
+            }
+        }
+
+        private void deleteEmptyPrivateBlock( int privateCreatorIDtag, org.dcm4che2.data.DicomObject dicomObject) {
+            Map<PrivateBlock, List<Integer>> privateBlockTagMap = listPrivateBlocks(dicomObject);
+            List<PrivateBlock> privateBlock = privateBlockTagMap.keySet().stream()
+                    .filter( pb -> pb.getGroup() == Tag.getGroup(privateCreatorIDtag) && pb.getBlockTag() == Tag.getPrivateCreatorBlock( privateCreatorIDtag))
+                    .collect(Collectors.toList());
+            if( ! privateBlock.isEmpty()) {
+                if( privateBlockTagMap.get( privateBlock.get(0)).isEmpty()) {
+                    dicomObject.remove( privateCreatorIDtag);
                 }
             }
         }

@@ -20,7 +20,7 @@ public class TagSequenceWildcardPublic extends Tag {
     private String wildcard;
     private String regex;
 
-    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
+    private static final Logger logger = LoggerFactory.getLogger( TagSequenceWildcardPublic.class);
 
     public TagSequenceWildcardPublic(String wildcard) {
         this.wildcard = wildcard;
@@ -50,6 +50,9 @@ public class TagSequenceWildcardPublic extends Tag {
     public boolean isSingular() {
         return false;
     }
+
+    @Override
+    public boolean isPrivate() { return false; }
 
     @Override
     public String getRegex() {

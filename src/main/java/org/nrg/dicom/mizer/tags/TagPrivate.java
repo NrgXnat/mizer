@@ -12,6 +12,7 @@ package org.nrg.dicom.mizer.tags;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -19,36 +20,53 @@ import java.util.regex.Pattern;
  */
 public class TagPrivate extends Tag {
 
-    private final String group;
+    private String group;
+    private String element;
+    private boolean singular;
     private final String pvtCreatorID;
-    private final String element;
-    private final boolean singular;
+
     private String regex;
 
-    private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
+    private static final Logger logger = LoggerFactory.getLogger( TagPrivate.class);
 
-    private final static String DEFAULT_ELEMENT_BLOCK = "10";
-    private final static String DEFAULT_PRIVATE_CREATOR_ELEMENT = "0010";
+    public final static String DEFAULT_ELEMENT_BLOCK = "10";
+    public final static String DEFAULT_PRIVATE_CREATOR_ELEMENT = "0010";
 
     public TagPrivate( String group, String pvtCreatorID, String element) {
-        this.group = group;
-        this.pvtCreatorID = pvtCreatorID;
-        this.element = DEFAULT_ELEMENT_BLOCK + element;
-//        this.element = element;
+        this.group = getValidGroup( group);
+        this.element = getValidElement( element);
         this.singular = ! (hasWildCard( group) || hasWildCard( element) );
+        this.pvtCreatorID = (pvtCreatorID != null)? pvtCreatorID: "NULL";
+        if( pvtCreatorID == null) {
+            String msg = String.format("Private tag with null creator ID. group = '%s', element = '%s'", group, element);
+            logger.warn( msg);
+        }
     }
 
     public TagPrivate( int tag, String pvtCreatorID) {
         String s = padLeft( Integer.toHexString( tag), 8, '0');
         this.group = s.substring(0,4);
-        this.element = DEFAULT_ELEMENT_BLOCK + s.substring(6,8);
-//        this.element = s.substring(6,8);
-        this.pvtCreatorID = pvtCreatorID;
-        this.singular = false;
+        this.element = s.substring(4,8);
+        this.singular = true;
+        this.pvtCreatorID = (pvtCreatorID != null)? pvtCreatorID: "NULL";
+        if( pvtCreatorID == null) {
+            String msg = String.format("Private tag with null creator ID. tag = '%08X'.", tag);
+            logger.warn( msg);
+        }
     }
 
     public String getGroup() {
         return group;
+    }
+
+    /**
+     * getPrivateBock
+     *
+     * @return return the block of this private tag.
+     * @throws NumberFormatException if this tag is not singular.
+     */
+    public int getPrivateBlock() {
+        return Tag.getPrivateBlock( getElementAsInt());
     }
 
     public String getPvtCreatorID() {
@@ -66,6 +84,29 @@ public class TagPrivate extends Tag {
     @Override
     public String asString() {
         return group + "\"" + pvtCreatorID + "\"" + element;
+    }
+
+    public boolean isSingular() { return singular;}
+
+    public boolean isPrivate() { return true; }
+
+    /**
+     * isInPrivateBlock
+     *
+     * @param group private-element group
+     * @param block private-element block.
+     * @return true if this tag is singular and in the same private block (group and block) of the specified tag.
+     */
+    public boolean isInPrivateBlock( int group, int block) {
+        return getGroupAsInt() == group && getPrivateBlock() == block;
+    }
+
+    public boolean isInPrivateBlock( TagPrivate pvtCreatorIDtag) {
+        return isInPrivateBlock( pvtCreatorIDtag.getGroupAsInt(), pvtCreatorIDtag.getPrivateBlock());
+    }
+
+    public boolean isInPrivateCreatorBlock( TagPrivateCreator pvtCreatorIDtag) {
+        return isInPrivateBlock( pvtCreatorIDtag.getGroupAsInt(), pvtCreatorIDtag.getPrivateBlock());
     }
 
 //    @Override
@@ -93,19 +134,47 @@ public class TagPrivate extends Tag {
         return asString();
     }
 
-    @Override
-    public boolean isSingular() {
-        return singular;
+    public boolean hasUnknownCreatorID() {
+        return "Null".equals( pvtCreatorID);
     }
 
     @Override
     public String getRegex() {
-        regex = (regex != null)? regex: computeBlockRegex( group) + computePvtCreatorRegex( pvtCreatorID) + computeBlockRegex( element);
+        regex = (regex != null)? regex: computeBlockRegex( group) + computePvtCreatorRegex( pvtCreatorID) + computePvtElementRegex( element);
         return regex;
     }
 
     private String computePvtCreatorRegex(String s) {
 //        return "\\Q" + pvtCreatorID + "\\E";
+        if( pvtCreatorID == null) {
+            throw new IllegalArgumentException(String.format("Null pvtCreatorID with group '%s', element '%s'", group, element));
+        }
         return "\"" + Pattern.quote(  pvtCreatorID) + "\"";
+    }
+
+    private String computePvtElementRegex(String s) {
+        StringBuilder sb = new StringBuilder( computeBlockRegex( s));
+        if( ! hasUnknownCreatorID()) {
+//            sb.replace(0,2, DEFAULT_ELEMENT_BLOCK);
+            sb.replace(0,2, "[0-9a-fA-F]{2}");
+        }
+        return sb.toString();
+    }
+
+    public TagPrivateCreator getExpectedCreatorIDTag() {
+        return new TagPrivateCreator( Tag.getTag( getGroupAsInt(), 0, getPrivateBlock()), getPvtCreatorID() );
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TagPrivate)) return false;
+        TagPrivate that = (TagPrivate) o;
+        return isSingular() == that.isSingular() && getGroup().equals(that.getGroup()) && getElement().equals(that.getElement()) && Objects.equals(getPvtCreatorID(), that.getPvtCreatorID());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(getGroup(), getElement(), isSingular(), getPvtCreatorID());
     }
 }

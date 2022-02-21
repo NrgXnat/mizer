@@ -10,11 +10,16 @@
 package org.nrg.dicom.mizer.tags;
 
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The primary model for addressing attributes in DICOM objects.
@@ -26,6 +31,7 @@ public class TagPath  implements Comparable<TagPath> {
     private final List<Tag> tags;
     private String path;
     private String regex;
+    private static final Logger logger = LoggerFactory.getLogger( TagPath.class);
 
     private static final String VERBATIM_MODE_CHAR = "\"";
     private static final String ITEMNUMBER_WILDCARD_CHAR = "%";
@@ -69,6 +75,10 @@ public class TagPath  implements Comparable<TagPath> {
 
     public Tag getLastTag() {
         return (tags.size() > 0)? tags.get(tags.size()-1): null;
+    }
+
+    public TagPath getParentTagPath() {
+        return (tags.size() < 2) ? new TagPath(): new TagPath( tags.subList(0, tags.size() -1));
     }
 
     /**
@@ -139,6 +149,7 @@ public class TagPath  implements Comparable<TagPath> {
     public int size() {
         return tags.size();
     }
+    public boolean isEmpty() { return tags.isEmpty();}
 
     /**
      * Return a Regular Expression that can be used to match this tagPath against the string
@@ -155,6 +166,7 @@ public class TagPath  implements Comparable<TagPath> {
         if (regex == null) {
             regex = computeRegex();
         }
+//        logger.trace( String.format("test path %s matches %s %s", testpath.getPath(), regex, testpath.getPath().matches(regex)));
         return testpath.getPath().matches(regex);
     }
 
@@ -166,6 +178,11 @@ public class TagPath  implements Comparable<TagPath> {
         return testpath.getPath().matches(regex);
     }
 
+    /**
+     * TagPath is singular if all the Tags are singular and the last Tag is not a sequence.
+     *
+     * @return true if this TagPath is singular.
+     */
     public boolean isSingular() {
         boolean singular = true;
         for( Tag t: tags) {
@@ -174,7 +191,79 @@ public class TagPath  implements Comparable<TagPath> {
                 break;
             }
         }
+        singular = singular && ! isLastTagSequence();
         return singular;
+    }
+
+    private boolean isLastTagSequence() {
+        return ( tags.isEmpty())? false: TagSequence.class.isInstance(tags.get(tags.size() - 1));
+    }
+
+    /**
+     * TagPath is private if any of the tags is private.
+     *
+     * @return
+     */
+    public boolean isPrivate() {
+        boolean prv = false;
+        for( Tag t: tags) {
+            if ( t instanceof TagPrivate || t instanceof TagPrivateCreator) {
+                prv = true;
+                break;
+            }
+        }
+        return prv;
+    }
+
+    /**
+     * TagPath is a Private Creator ID if the last tag is an instance of TagPrivateCreator.
+     *
+     * @return
+     */
+    public boolean isPrivateCreatorID() {
+        return (tags.isEmpty())? false: TagPrivateCreator.class.isInstance( tags.get( tags.size()-1));
+    }
+
+    /**
+     * TagPath is a Sequence if the last tag is an instance of TagSequence.
+     *
+     * @return
+     */
+    public boolean isSequence() {
+        return (tags.isEmpty())? false: TagSequence.class.isInstance( tags.get( tags.size()-1));
+    }
+
+    /**
+     * isInPrivateBlock
+     *
+     * @param pvtCreatorIDTagPath private-creator-id tag defining private block.
+     * @return true if this tagPath is in the private block.
+     */
+    public boolean isInPrivateBlock( TagPath pvtCreatorIDTagPath) {
+        if( this.isPrivate() && pvtCreatorIDTagPath.isPrivateCreatorID()) {
+            if( this.isInSameItem(pvtCreatorIDTagPath)) {
+                TagPrivate thisLastTag = (TagPrivate) getLastTag();
+                TagPrivateCreator otherLastTag = (TagPrivateCreator) pvtCreatorIDTagPath.getLastTag();
+                if (thisLastTag.isInPrivateCreatorBlock( otherLastTag)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean isInSameItem( TagPath tagPath) {
+        return tagPath.getParentTagPath().equals( getParentTagPath());
+    }
+
+    public TagPath getExpectedPvtCreatorID() {
+        TagPath path = null;
+        if( TagPrivate.class.isInstance( getLastTag())) {
+            path = new TagPath();
+            path.addTags(getParentTagPath().getTags().stream().collect(Collectors.toList()));
+            path.addTag( ((TagPrivate) getLastTag()).getExpectedCreatorIDTag());
+        }
+        return path;
     }
 
     private String computeRegex() {
@@ -360,4 +449,18 @@ public class TagPath  implements Comparable<TagPath> {
             return -1 * o.compareTo( this);
         }
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TagPath)) return false;
+        TagPath tagPath = (TagPath) o;
+        return tags.equals(tagPath.tags);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(tags);
+    }
+
 }
