@@ -54,21 +54,10 @@ public class AnonymizeCallOnFileWithPixels extends CallOnFile<Void> {
         try (final FileInputStream file = new FileInputStream(_dicomFile);
              final BufferedInputStream buffer = new BufferedInputStream(file);
              final DicomInputStream dicom = new DicomInputStream(buffer);
-             final FileOutputStream output = new FileOutputStream(getFile());
-             final DicomOutputStream dicomOutput = new DicomOutputStream(output)) {
-
-            dicomOutput.setAutoFinish(false);
+             final FileOutputStream output = new FileOutputStream(getFile())) {
 
             final DicomObjectI anonymized = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
-            final DicomObject  internal   = anonymized.getDcm4che2Object();
-
-            final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ExplicitVRLittleEndian);
-
-            final DicomObject fileMetaInformation = new BasicDicomObject();
-            fileMetaInformation.initFileMetaInformation(internal.getString(Tag.SOPClassUID), internal.getString(Tag.SOPInstanceUID), tsuid);
-            dicomOutput.writeFileMetaInformation(fileMetaInformation);
-
-            dicomOutput.writeDataset(internal, tsuid);
+            anonymized.write( output);
         } catch (DicomCodingException e) {
             throw new IOException(e);
         }
