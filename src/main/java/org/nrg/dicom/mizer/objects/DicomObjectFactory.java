@@ -504,12 +504,7 @@ public class DicomObjectFactory {
 
         @Override
         public boolean contains(TagPath tagPath) {
-            for (final Tag t : tagPath.getTags()) {
-                if (!contains(t)) {
-                    return false;
-                }
-            }
-            return true;
+            return contains( tagPath.getTagsAsArray());
         }
 
         @Override
