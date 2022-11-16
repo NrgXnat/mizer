@@ -26,4 +26,12 @@ public class TestUtils {
         }
     }
 
+    public static void put( DicomObjectI dobj, TestTag tag) {
+        dobj.putString( tag.tag, tag.value);
+    }
+
+    public static void put( DicomObjectI dobj, TestSeqTag tag) {
+        dobj.putString( tag.tag, tag.value);
+    }
+
 }

@@ -202,10 +202,6 @@ public class DicomObjectFactory {
         @Override
         public void assign(TagPath tagPath, String value) {
             if (tagPath.isSingular()) {
-            	if (value == null) {
-                    logger.debug("Failed to assign null value to tag: {}", tagPath);
-            		return;
-            	}
                 VRMap vrmap = VRMap.getVRMap();
                 int tag = tagPath.getLastTag().asInt();
                 VR vr = vrmap.vrOf(tag);
@@ -229,18 +225,13 @@ public class DicomObjectFactory {
         public void assign(int tag, Value value) {
             VRMap vrmap = VRMap.getVRMap();
             VR vr = vrmap.vrOf(tag);
-        	if (value == null) {
-                logger.debug("Failed to assign null value to tag: {}", tag);
-        		return;
-        	}
-
             if (vr == VR.UN) {
                 logger.debug("Uh Oh. Assigning value to Dicom element with unknown VR.");
                 logger.debug("Using VR = LO for now but fix this.");
                 logger.debug("Add an entry in the data dictionary: {}", TagUtils.toString(tag));
                 vr = VR.LO;
             }
-            dobj.putString(tag, vr, value.asString());
+            dobj.putString(tag, vr, (value != null)? value.asString(): null);
         }
 
         @Override
@@ -248,29 +239,12 @@ public class DicomObjectFactory {
             VRMap vrmap = VRMap.getVRMap();
             int tag = tagPath[tagPath.length - 1];
             VR vr = vrmap.vrOf(tag);
-        	if (value == null) {
-                logger.debug("Failed to assign null value to tag: {}", tag);
-        		return;
-        	}
-
-            DicomObject tmpdobj = dobj;
-            for (int i = 0; i < tagPath.length - 1; i++) {
-                DicomElement element = tmpdobj.get(tagPath[i]);
-                if (element == null) {
-                    element = tmpdobj.putSequence(tagPath[i]);
-                }
-                org.dcm4che2.data.DicomObject newdobj = element.getDicomObject();
-                if (newdobj == null) {
-                    newdobj = new BasicDicomObject();
-                    element.addDicomObject(newdobj);
-                }
-                tmpdobj = newdobj;
-            }
             // TODO: Use the right VR.
             if (VR.UN == vr) {
                 logger.debug("Warning: VR for tag {} is unknown.", TagUtils.toString(tag));
             }
-            tmpdobj.putString(tagPath[tagPath.length - 1], vr, value.asString());
+
+            dobj.putString( tagPath, vr, (value != null)? value.asString(): null);
         }
 
         @Override
@@ -527,7 +501,15 @@ public class DicomObjectFactory {
          */
         @Override
         public boolean contains(int[] tagArray) {
-            return dobj.get(tagArray) != null;
+            if( isEven( tagArray.length)) {
+                return dobj.getNestedDicomObject( tagArray) != null;
+            }
+            else {
+                return dobj.get(tagArray) != null;
+            }
+        }
+        private boolean isEven(int i) {
+            return (i & 1) == 0;
         }
 
         @Override
