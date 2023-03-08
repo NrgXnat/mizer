@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Iterator;
+import java.util.Optional;
 
 /**
  * <p> Interface for manipulating DICOM Objects. </p>
@@ -75,6 +76,7 @@ public interface DicomObjectI {
 
     boolean contains( int tag);
     boolean contains( int[] tags);
+    boolean contains( int tag, String pvtCreatorID);
 
     String getPrivateCreator( int tag);
 
@@ -92,7 +94,13 @@ public interface DicomObjectI {
 
     DicomObjectI getDicomObject( Tag tag);
 
+    Optional<DicomObjectI> getItem(TagPath tagPath);
+
+    DicomObjectI getItem( int[] tags);
+
     DicomElementI get( Tag tag);
+
+    DicomElementI getElement( int tag);
 
     void putString(int[] tags, String s);
 
@@ -107,6 +115,10 @@ public interface DicomObjectI {
     void deleteAllPrivateTags();
 
     void deleteEmptyPrivateBlocks();
+
+    boolean isEmptyPrivateBlock( int tag);
+
+    String toCompleteString();
 
     /**
      * poke a hole for DicomEdit v4.

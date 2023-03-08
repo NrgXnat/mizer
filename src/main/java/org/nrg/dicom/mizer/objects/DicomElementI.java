@@ -20,6 +20,11 @@ public interface DicomElementI {
 
     int tag();
 
+    /**
+     * @return  hex string representation of this element
+     */
+    String tagString();
+
     boolean hasItems();
 
     int countItems();

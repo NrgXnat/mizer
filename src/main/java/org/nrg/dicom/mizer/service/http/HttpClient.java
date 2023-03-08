@@ -19,6 +19,8 @@ import java.net.HttpURLConnection;
 import java.net.PasswordAuthentication;
 import java.net.Proxy;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 
 public class HttpClient implements IHttpClient {
     private static Proxy  _proxy;
@@ -48,8 +50,10 @@ public class HttpClient implements IHttpClient {
         _proxyAuth = proxyAuth;
     }
 
-    public String request(final URL url) throws IOException {
+    @Override
+    public List<String> requestAsList(final URL url) throws IOException {
         final HttpURLConnection connection;
+        final List<String> lines = new ArrayList<>();
         try {
             connection = (HttpURLConnection) (_proxy == null ? url.openConnection() : url.openConnection(_proxy));
         } catch (ClassCastException e) {
@@ -64,7 +68,6 @@ public class HttpClient implements IHttpClient {
             connection.setRequestProperty(PROXY_AUTHORIZATION_HEADER, _proxyAuth);
         }
 
-        final StringBuilder text = new StringBuilder();
         connection.connect();
         try {
             if (HttpURLConnection.HTTP_OK != connection.getResponseCode()) {
@@ -73,13 +76,18 @@ public class HttpClient implements IHttpClient {
 
             final BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
             for (String line = reader.readLine(); null != line; line = reader.readLine()) {
-                text.append(line);
+                lines.add(line);
             }
             reader.close();
         } finally {
             connection.disconnect();
         }
-        return text.toString();
+        return lines;
+    }
+
+    @Override
+    public String request(final URL url) throws IOException {
+        return String.join( System.lineSeparator(), requestAsList(url));
     }
 
     private static final String AUTHORIZATION_HEADER       = "Authorization";
