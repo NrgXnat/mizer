@@ -56,6 +56,8 @@ public interface DicomObjectI {
 
     void assign(TagPath tp, String assignedString);
 
+    void assignIfExists(TagPath tp, Value assignedString);
+
     void assign( int tag, Value value);
 
     void assign(int[] tags, Value assignedValue);

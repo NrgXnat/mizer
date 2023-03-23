@@ -27,7 +27,7 @@ public class DeleteDicomObjectVisitor extends DicomObjectVisitor {
 
     @Override
     public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
-        logger.debug("Testing {}} against {} with regex {}", tagPath, tagPathToDelete, tagPathToDelete.getRegex());
+        logger.debug("Testing {} against {} with regex {}", tagPath, tagPathToDelete, tagPathToDelete.getRegex());
         // don't delete private creator ID tags here. Delete "empty" tags at end if desired.
         if( ! tagPath.isPrivateCreatorID() && tagPathToDelete.isExtendedMatch(tagPath)) {
             logger.debug("Delete tagPath = {}", tagPath);
