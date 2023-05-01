@@ -8,6 +8,7 @@ import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.tags.Tag;
 import org.nrg.dicom.mizer.values.Value;
+import org.nrg.dicom.mizer.visitors.AssignIfExistsDicomObjectVisitor;
 import org.nrg.dicom.mizer.visitors.DeleteDicomObjectVisitor;
 import org.nrg.dicom.mizer.visitors.OrphanPvtCreatorIDExterminator;
 import org.slf4j.Logger;
@@ -202,10 +203,10 @@ public class DicomObjectFactory {
         @Override
         public void assign(TagPath tagPath, String value) {
             if (tagPath.isSingular()) {
-            	if (value == null) {
+                if (value == null) {
                     logger.debug("Failed to assign null value to tag: {}", tagPath);
-            		return;
-            	}
+                    return;
+                }
                 VRMap vrmap = VRMap.getVRMap();
                 int tag = tagPath.getLastTag().asInt();
                 VR vr = vrmap.vrOf(tag);
@@ -223,6 +224,12 @@ public class DicomObjectFactory {
             } else {
                 throw new UnsupportedOperationException("Assigning to a tagpath that maps to multiple attributes in not supported. TagPath: " + tagPath);
             }
+        }
+
+        @Override
+        public void assignIfExists(TagPath tagPath, Value value) {
+            DicomObjectVisitor visitor = new AssignIfExistsDicomObjectVisitor(tagPath, value);
+            visitor.visit(this);
         }
 
         @Override
