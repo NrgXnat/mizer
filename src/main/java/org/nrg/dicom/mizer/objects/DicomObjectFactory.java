@@ -753,6 +753,17 @@ public class DicomObjectFactory {
         public void removeItem( int i) {
             element.removeDicomObject(i);
         }
+
+        @Override
+        public boolean isUID() {
+            return element.vr() == VR.UI;
+        }
+
+        @Override
+        public String getVRAsString() {
+            return element.vr().toString();
+        }
+
     }
 
     private static final Logger logger = LoggerFactory.getLogger(DicomObjectFactory.class);
