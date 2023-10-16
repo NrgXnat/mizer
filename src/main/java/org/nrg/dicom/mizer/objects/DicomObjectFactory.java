@@ -429,17 +429,28 @@ public class DicomObjectFactory {
         @Override
         public int putString(int tag, String pvtCreatorID, String value) {
             int t = dobj.resolveTag(tag, pvtCreatorID, true);
-            // TODO: use right VR.
-            dobj.putString(t, VR.LO, value);
+            if( "UN".equals( this.getVR( t))) {
+                dobj.putString(t, VR.LO, value);
+            } else {
+                dobj.putString(t, null, value);
+            }
             return t;
         }
 
         public void putString(int[] tags, String s) {
-            dobj.putString(tags, VR.LO, s);
+            if( "UN".equals( this.getVR( tags[tags.length - 1]))) {
+                dobj.putString(tags, VR.LO, s);
+            } else {
+                dobj.putString(tags, null, s);
+            }
         }
 
         public void putString(int tag, String s) {
-            dobj.putString(tag, VR.LO, s);
+            if ("UN".equals(this.getVR(tag))) {
+                dobj.putString(tag, VR.LO, s);
+            } else {
+                dobj.putString(tag, null, s);
+            }
         }
 
         public void removeTag(int tag) {
