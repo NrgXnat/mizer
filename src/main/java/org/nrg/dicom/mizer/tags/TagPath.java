@@ -196,10 +196,10 @@ public class TagPath  implements Comparable<TagPath> {
     /**
      * TagPath is private if any of the tags is private.
      *
-     * @return
+     * @return true if any of the tags are private.
      */
     public boolean isPrivate() {
-        return tags.stream().anyMatch(tag -> tag instanceof TagPrivate || tag instanceof TagPrivateCreator);
+        return tags.stream().anyMatch(Tag::isPrivate);
     }
 
     /**
