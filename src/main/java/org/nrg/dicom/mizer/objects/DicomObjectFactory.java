@@ -1,5 +1,6 @@
 package org.nrg.dicom.mizer.objects;
 
+import org.apache.commons.lang3.StringUtils;
 import org.dcm4che2.data.*;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
@@ -15,6 +16,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.time.Period;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
 
@@ -140,9 +143,28 @@ public class DicomObjectFactory {
 
         @Override
         public String getVR( int tag) {
-            return dobj.vrOf( tag).toString();
+            return vr(tag).toString();
         }
 
+        private VR vr(int tag) {
+            // get existing VR if present
+            VR vr = (dobj.get(tag) != null)? dobj.get(tag).vr(): null;
+            if (vr == null) {
+                // look up known value. UN if not found.
+                vr = (dobj.vrOf(tag) != null)? dobj.vrOf(tag): VR.UN;
+            }
+            return vr;
+        }
+
+        private VR vr(int tag[]) {
+            // get existing VR if present
+            VR vr = (dobj.get(tag) != null)? dobj.get(tag).vr(): null;
+            if (vr == null) {
+                // look up known value. UN if not found.
+                vr = (dobj.vrOf(tag[tag.length-1]) != null)? dobj.vrOf(tag[tag.length-1]): VR.UN;
+            }
+            return vr;
+        }
 
         /**
          * Return the value(s) at the specified tag array as a String.
@@ -159,6 +181,9 @@ public class DicomObjectFactory {
             // Is there a better way to detect tags with multiplicity > 1?
             if (logger.isTraceEnabled()) {
                 logger.trace("Fetching: {}", TagPath.toString(tagArray));
+            }
+            if( isVR_UnAndPresentAndEmpty(tagArray)) {
+                return "";
             }
             String[] strings;
             try {
@@ -181,6 +206,38 @@ public class DicomObjectFactory {
                 logger.trace("Got: {} = {}", TagPath.toString(tagArray), sb.toString());
             }
             return sb.toString();
+        }
+
+        private boolean isVR_UnAndPresentAndEmpty(int[] tags) {
+            return "UN".equals(this.vr(tags).toString())
+                    && this.contains(tags)
+                    && this.isEmpty(tags);
+        }
+
+        @Override
+        public Optional<Period> getAge(int tag) {
+            String ageString = dobj.getString(tag);
+            if (StringUtils.isEmpty( ageString)) {
+                return Optional.ofNullable(null);
+            }
+            try {
+                int length = Integer.parseInt(ageString.substring(0,3));
+                String units = ageString.substring(3,4);
+                switch (units) {
+                    case "Y":
+                        return Optional.of(Period.ofYears(length));
+                    case "M":
+                        return Optional.of(Period.ofMonths(length));
+                    case "W":
+                        return Optional.of(Period.ofWeeks(length));
+                    case "D":
+                        return Optional.of(Period.ofDays(length));
+                    default:
+                        throw new IllegalArgumentException(String.format("Unknown age format in tag %d: '%s'", tag, ageString));
+                }
+            } catch (Exception e) {
+                throw new IllegalArgumentException(String.format("Error parsing age in tag %d: '%s'", tag, ageString));
+            }
         }
 
         /**
@@ -403,6 +460,11 @@ public class DicomObjectFactory {
         }
 
         @Override
+        public DicomElementI get(int tag) {
+            return getElement( tag);
+        }
+
+        @Override
         public DicomElementI get(Tag tag) {
             return getElement( tag.asInt());
         }
@@ -429,27 +491,53 @@ public class DicomObjectFactory {
         @Override
         public int putString(int tag, String pvtCreatorID, String value) {
             int t = dobj.resolveTag(tag, pvtCreatorID, true);
-            if( "UN".equals( this.getVR( t))) {
-                dobj.putString(t, VR.LO, value);
-            } else {
-                dobj.putString(t, null, value);
-            }
+            VR vr = vr(t);
+            putString(t,vr,value);
             return t;
         }
 
         public void putString(int[] tags, String s) {
-            if( "UN".equals( this.getVR( tags[tags.length - 1]))) {
-                dobj.putString(tags, VR.LO, s);
-            } else {
-                dobj.putString(tags, null, s);
+            VR vr = vr(tags);
+            switch (vr.toString()) {
+                case "OB":
+                case "OD":
+                case "OF":
+                case "OL":
+                case "OV":
+                case "OW":
+                case "UN":
+                    dobj.putBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
+                    break;
+                default:
+                    dobj.putString(tags, vr, s);
+                    break;
             }
         }
 
         public void putString(int tag, String s) {
-            if ("UN".equals(this.getVR(tag))) {
-                dobj.putString(tag, VR.LO, s);
-            } else {
-                dobj.putString(tag, null, s);
+            putString(tag, vr(tag), s);
+        }
+
+        /**
+         * Compensate for not all of dcm4che's VRs have implementations of 'putString'.  Call 'putBytes' where necessary.
+         * @param tag the tag to be written to
+         * @param vr the VR encoding to use
+         * @param s the string to be written.
+         */
+        private void putString( int tag, VR vr, String s) {
+            switch (vr.toString()) {
+                case "OB":
+                case "OD":
+                case "OF":
+                case "OL":
+                case "OV":
+                case "OW":
+                case "UN":
+                    dobj.putBytes(tag, vr, s.getBytes(StandardCharsets.UTF_8));
+                    break;
+                default:
+                    dobj.putString(tag, vr, s);
+                    break;
             }
         }
 
@@ -561,6 +649,15 @@ public class DicomObjectFactory {
         @Override
         public boolean isEmpty() {
             return dobj.isEmpty();
+        }
+
+        @Override
+        public boolean isEmpty(int tag) {
+            return dobj.get(tag).isEmpty();
+        }
+        @Override
+        public boolean isEmpty(int[] tags) {
+            return dobj.get(tags).isEmpty();
         }
 
         @Override

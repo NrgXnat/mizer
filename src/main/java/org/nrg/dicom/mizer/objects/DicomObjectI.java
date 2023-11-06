@@ -19,6 +19,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.time.Period;
 import java.util.Iterator;
 import java.util.Optional;
 
@@ -51,6 +52,8 @@ public interface DicomObjectI {
     String getVR( int tag);
 
     String getString(int... tag);
+
+    Optional<Period> getAge(int tag);
 
     int resolvePrivateTag(int tag, String pvtCreator, boolean create);
 
@@ -89,6 +92,8 @@ public interface DicomObjectI {
     Iterator<DicomElementI> iterator();
 
     boolean isEmpty();
+    boolean isEmpty(int tag);
+    boolean isEmpty(int[] tags);
 
     boolean contains( Tag tag);
 
@@ -100,6 +105,7 @@ public interface DicomObjectI {
 
     DicomObjectI getItem( int[] tags);
 
+    DicomElementI get( int tag);
     DicomElementI get( Tag tag);
 
     DicomElementI getElement( int tag);
