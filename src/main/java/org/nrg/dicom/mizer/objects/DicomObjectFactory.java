@@ -19,8 +19,10 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Period;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 
+import static java.util.Arrays.stream;
 import static org.dcm4che2.util.TagUtils.isPrivateDataElement;
 
 /**
@@ -101,6 +103,11 @@ public class DicomObjectFactory {
             return getString(tagArray);
         }
 
+        public String[] getStrings(TagPath tagPath) {
+            int[] tagArray = this.resolve(tagPath, false);
+            return getStrings(tagArray);
+        }
+
         /**
          * Return the value(s) at the specified tag as a String.
          *
@@ -112,11 +119,61 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(int tag) {
-            int[] tagArray = new int[1];
-            tagArray[0] = tag;
+            int[] tagArray = new int[]{tag};
             final String value =  getString(tagArray);
-            logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
+            if (logger.isDebugEnabled()) {
+                logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
+            }
             return value;
+        }
+
+        @Override
+        public String[] getStrings(int tag) {
+            int[] tagArray = new int[]{tag};
+            final String[] value =  getStrings(tagArray);
+            if (logger.isDebugEnabled()) {
+                logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
+            }
+            return value;
+        }
+
+        /**
+         * Return the value(s) at the specified tag array as a String.
+         *
+         * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
+         *
+         * @param tagArray An array of tags to evaluate.
+         *
+         * @return String representation of value(s) at specified tag. null if the tag does not exist, empty string if tag exists but is empty.
+         */
+        @Override
+        public String getString(final int... tagArray) {
+            String[] strings = getStrings(tagArray);
+            return joinMultipleValues( strings);
+        }
+
+        protected String joinMultipleValues( String[] strings) {
+            return (strings != null) ? stream(strings).collect(Collectors.joining("\\")) : null;
+        }
+
+        @Override
+        public String[] getStrings(final int... tagArray) {
+            // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
+            // Is there a better way to detect tags with multiplicity > 1?
+            if (logger.isTraceEnabled()) {
+                logger.trace("Fetching: {}", TagPath.toString(tagArray));
+            }
+            if( isVR_UnAndPresentAndEmpty(tagArray)) {
+                return new String[]{};
+            }
+            String[] strings;
+            try {
+                strings = dobj.getStrings(tagArray);
+            } catch (UnsupportedOperationException e) {
+                strings = new String[1];
+                strings[0] = dobj.getString(tagArray);
+            }
+             return strings;
         }
 
         @Override
@@ -164,48 +221,6 @@ public class DicomObjectFactory {
                 vr = (dobj.vrOf(tag[tag.length-1]) != null)? dobj.vrOf(tag[tag.length-1]): VR.UN;
             }
             return vr;
-        }
-
-        /**
-         * Return the value(s) at the specified tag array as a String.
-         *
-         * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
-         *
-         * @param tagArray An array of tags to evaluate.
-         *
-         * @return String representation of value(s) at specified tag. null if the tag does not exist, empty string if tag exists but is empty.
-         */
-        @Override
-        public String getString(final int... tagArray) {
-            // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
-            // Is there a better way to detect tags with multiplicity > 1?
-            if (logger.isTraceEnabled()) {
-                logger.trace("Fetching: {}", TagPath.toString(tagArray));
-            }
-            if( isVR_UnAndPresentAndEmpty(tagArray)) {
-                return "";
-            }
-            String[] strings;
-            try {
-                strings = dobj.getStrings(tagArray);
-            } catch (UnsupportedOperationException e) {
-                strings = new String[1];
-                strings[0] = dobj.getString(tagArray);
-            }
-            if (strings == null) {
-                return null;
-            }
-            StringBuilder sb = new StringBuilder();
-            for (String s : strings) {
-                sb.append(s).append("\\");
-            }
-            if (sb.length() > 0) {
-                sb.deleteCharAt(sb.length() - 1);
-            }
-            if (logger.isDebugEnabled()) {
-                logger.trace("Got: {} = {}", TagPath.toString(tagArray), sb.toString());
-            }
-            return sb.toString();
         }
 
         private boolean isVR_UnAndPresentAndEmpty(int[] tags) {
@@ -269,9 +284,13 @@ public class DicomObjectFactory {
                 VR vr = vrmap.vrOf(tag);
 
                 int[] ia = this.resolve(tagPath, true);
-                logger.debug("Assign: {} = {} with VR of {}", TagPath.toString(ia), value, vr);
+                if (logger.isDebugEnabled()) {
+                    logger.debug("Assign: {} = {} with VR of {}", TagPath.toString(ia), value, vr);
+                }
                 if (VR.UN == vr) {
-                    logger.warn("Warning: VR for tag {} is unknown. Using VR = UN.", TagUtils.toString(tag));
+                    if (logger.isDebugEnabled()) {
+                        logger.warn("Warning: VR for tag {} is unknown. Using VR = UN.", TagUtils.toString(tag));
+                    }
                     dobj.putBytes( ia, vr, value.getBytes());
                 }
                 else {
@@ -294,14 +313,18 @@ public class DicomObjectFactory {
             VRMap vrmap = VRMap.getVRMap();
             VR vr = vrmap.vrOf(tag);
         	if (value == null) {
-                logger.debug("Failed to assign null value to tag: {}", tag);
+                if (logger.isDebugEnabled()) {
+                    logger.debug("Failed to assign null value to tag: {}", tag);
+                }
         		return;
         	}
 
             if (vr == VR.UN) {
-                logger.debug("Uh Oh. Assigning value to Dicom element with unknown VR.");
-                logger.debug("Using VR = LO for now but fix this.");
-                logger.debug("Add an entry in the data dictionary: {}", TagUtils.toString(tag));
+                if (logger.isDebugEnabled()) {
+                    logger.debug("Uh Oh. Assigning value to Dicom element with unknown VR.");
+                    logger.debug("Using VR = LO for now but fix this.");
+                    logger.debug("Add an entry in the data dictionary: {}", TagUtils.toString(tag));
+                }
                 vr = VR.LO;
             }
             dobj.putString(tag, vr, value.asString());
@@ -332,7 +355,9 @@ public class DicomObjectFactory {
             }
             // TODO: Use the right VR.
             if (VR.UN == vr) {
-                logger.debug("Warning: VR for tag {} is unknown.", TagUtils.toString(tag));
+                if (logger.isDebugEnabled()) {
+                    logger.debug("Warning: VR for tag {} is unknown.", TagUtils.toString(tag));
+                }
             }
             tmpdobj.putString(tagPath[tagPath.length - 1], vr, value.asString());
         }
@@ -496,6 +521,15 @@ public class DicomObjectFactory {
             return t;
         }
 
+        @Override
+        public int putStrings(int tag, String pvtCreatorID, String[] value) {
+            int t = dobj.resolveTag(tag, pvtCreatorID, true);
+            VR vr = vr(t);
+            putString(t,vr,joinMultipleValues(value));
+            return t;
+        }
+
+        @Override
         public void putString(int[] tags, String s) {
             VR vr = vr(tags);
             switch (vr.toString()) {
@@ -514,8 +548,19 @@ public class DicomObjectFactory {
             }
         }
 
+        @Override
+        public void putStrings(int[] tags, String[] s) {
+            putString(tags, joinMultipleValues(s));
+        }
+
+        @Override
         public void putString(int tag, String s) {
             putString(tag, vr(tag), s);
+        }
+
+        @Override
+        public void putStrings(int tag, String[] s) {
+            putString(tag, vr(tag), joinMultipleValues(s));
         }
 
         /**
@@ -539,6 +584,10 @@ public class DicomObjectFactory {
                     dobj.putString(tag, vr, s);
                     break;
             }
+        }
+
+        private void putStrings( int tag, VR vr, String[] s) {
+            putString(tag, vr, joinMultipleValues(s));
         }
 
         public void removeTag(int tag) {

@@ -45,13 +45,19 @@ public interface DicomObjectI {
 
     String getString(int tag);
 
+    String getString(int... tag);
+
+    String[] getStrings(TagPath tagPath);
+
+    String[] getStrings(int tag);
+
+    String[] getStrings(int... tag);
+
     byte[] getBytes( int tag) throws IOException;
 
     void putBytes( int tag, String vr, byte[] b);
 
     String getVR( int tag);
-
-    String getString(int... tag);
 
     Optional<Period> getAge(int tag);
 
@@ -111,10 +117,13 @@ public interface DicomObjectI {
     DicomElementI getElement( int tag);
 
     void putString(int[] tags, String s);
+    void putStrings(int[] tags, String[] s);
 
     void putString(int tag, String s);
+    void putStrings(int tag, String[] s);
 
     int putString(int tag, String pvtCreatorID, String value);
+    int putStrings(int tag, String pvtCreatorID, String[] value);
 
     void removeTag(int tag);
 
