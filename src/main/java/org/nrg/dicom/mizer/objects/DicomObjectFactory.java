@@ -279,24 +279,8 @@ public class DicomObjectFactory {
                     logger.debug("Failed to assign null value to tag: {}", tagPath);
                     return;
                 }
-                VRMap vrmap = VRMap.getVRMap();
-                int tag = tagPath.getLastTag().asInt();
-                VR vr = vrmap.vrOf(tag);
-
                 int[] ia = this.resolve(tagPath, true);
-                if (logger.isDebugEnabled()) {
-                    logger.debug("Assign: {} = {} with VR of {}", TagPath.toString(ia), value, vr);
-                }
-                if (VR.UN == vr) {
-                    if (logger.isDebugEnabled()) {
-                        logger.warn("Warning: VR for tag {} is unknown. Using VR = UN.", TagUtils.toString(tag));
-                    }
-                    dobj.putBytes( ia, vr, value.getBytes());
-                }
-                else {
-                    dobj.putString( ia, vr, value);
-                }
-
+                putString(ia, value);
             } else {
                 throw new UnsupportedOperationException("Assigning to a tagpath that maps to multiple attributes in not supported. TagPath: " + tagPath);
             }
@@ -310,56 +294,12 @@ public class DicomObjectFactory {
 
         @Override
         public void assign(int tag, Value value) {
-            VRMap vrmap = VRMap.getVRMap();
-            VR vr = vrmap.vrOf(tag);
-        	if (value == null) {
-                if (logger.isDebugEnabled()) {
-                    logger.debug("Failed to assign null value to tag: {}", tag);
-                }
-        		return;
-        	}
-
-            if (vr == VR.UN) {
-                if (logger.isDebugEnabled()) {
-                    logger.debug("Uh Oh. Assigning value to Dicom element with unknown VR.");
-                    logger.debug("Using VR = LO for now but fix this.");
-                    logger.debug("Add an entry in the data dictionary: {}", TagUtils.toString(tag));
-                }
-                vr = VR.LO;
-            }
-            dobj.putString(tag, vr, value.asString());
+            putString(tag, value.asString());
         }
 
         @Override
         public void assign(int[] tagPath, Value value) {
-            VRMap vrmap = VRMap.getVRMap();
-            int tag = tagPath[tagPath.length - 1];
-            VR vr = vrmap.vrOf(tag);
-        	if (value == null) {
-                logger.debug("Failed to assign null value to tag: {}", tag);
-        		return;
-        	}
-
-            DicomObject tmpdobj = dobj;
-            for (int i = 0; i < tagPath.length - 1; i++) {
-                DicomElement element = tmpdobj.get(tagPath[i]);
-                if (element == null) {
-                    element = tmpdobj.putSequence(tagPath[i]);
-                }
-                org.dcm4che2.data.DicomObject newdobj = element.getDicomObject();
-                if (newdobj == null) {
-                    newdobj = new BasicDicomObject();
-                    element.addDicomObject(newdobj);
-                }
-                tmpdobj = newdobj;
-            }
-            // TODO: Use the right VR.
-            if (VR.UN == vr) {
-                if (logger.isDebugEnabled()) {
-                    logger.debug("Warning: VR for tag {} is unknown.", TagUtils.toString(tag));
-                }
-            }
-            tmpdobj.putString(tagPath[tagPath.length - 1], vr, value.asString());
+            putString( tagPath, value.asString());
         }
 
         @Override
