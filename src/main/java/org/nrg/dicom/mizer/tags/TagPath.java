@@ -11,6 +11,8 @@ package org.nrg.dicom.mizer.tags;
 
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.objects.PrivateBlock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -25,6 +27,7 @@ public class TagPath  implements Comparable<TagPath> {
     private final List<Tag> tags;
     private String path;
     private String regex;
+    private static final Logger logger = LoggerFactory.getLogger(TagPath.class);
 
     public TagPath( TagPath path) {
         this( path.getTags());
@@ -62,6 +65,7 @@ public class TagPath  implements Comparable<TagPath> {
     public List<Tag> getTags() {
         return tags;
     }
+    public Tag getTag(int i) { return (i < tags.size())? tags.get(i): null;}
 
     public Tag getLastTag() {
         return (tags.size() > 0)? tags.get(tags.size()-1): null;
@@ -154,7 +158,12 @@ public class TagPath  implements Comparable<TagPath> {
         if (regex == null) {
             regex = computeRegex();
         }
-        return testpath.getPath().matches(regex);
+        boolean match = testpath.getPath().matches(regex);
+        if( logger.isTraceEnabled()) {
+            String outcome = (match)? "matches": "does not match";
+            logger.trace("TagPath {} {} regex {}", testpath, outcome, regex);
+        }
+        return match;
     }
 
     public boolean isMatch(Tag testpath) {
@@ -235,6 +244,14 @@ public class TagPath  implements Comparable<TagPath> {
             }
         }
         return false;
+    }
+
+    /**
+     * Test the tagPath for missing creator ID.
+     * @return true if any Tag in tagPath is missing its creator ID.
+     */
+    public boolean hasNullPvtCreatorID() {
+        return this.getTags().stream().anyMatch(Tag::hasUnknownCreatorID);
     }
 
     public boolean isInSameItem( TagPath tagPath) {
@@ -336,6 +353,10 @@ public class TagPath  implements Comparable<TagPath> {
 
     public Boolean isContainedIn(DicomObjectI dicomObjectI) {
         return null;
+    }
+
+    public boolean contains( Tag tag) {
+        return tags.stream().anyMatch(t -> t.isMatch(tag));
     }
 
     @Override

@@ -115,6 +115,11 @@ public class TagSequence extends Tag {
         return regex;
     }
 
+    @Override
+    public boolean isMatch( Tag tag) {
+        return tag.asString().matches(getRegex());
+    }
+
     private String computeRegex() {
         String itemNumberRegex = "";
         String item = ( itemNumber != null)? itemNumber: "%";

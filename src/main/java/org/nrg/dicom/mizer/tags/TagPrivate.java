@@ -130,8 +130,14 @@ public class TagPrivate extends Tag {
         return asString();
     }
 
+    @Override
     public boolean hasUnknownCreatorID() {
         return UNKNOWN_PVT_CREATOR_ID_LABEL.equals( pvtCreatorID);
+    }
+
+    @Override
+    public boolean isMatch( Tag tag) {
+        return tag.asString().matches(getRegex());
     }
 
     @Override
@@ -165,7 +171,10 @@ public class TagPrivate extends Tag {
         if (this == o) return true;
         if (!(o instanceof TagPrivate)) return false;
         TagPrivate that = (TagPrivate) o;
-        return isSingular() == that.isSingular() && getGroup().equals(that.getGroup()) && getElement().equals(that.getElement()) && Objects.equals(getPvtCreatorID(), that.getPvtCreatorID());
+        return isSingular() == that.isSingular()
+                && getGroup().equals(that.getGroup())
+                && getElement().equals(that.getElement())
+                && Objects.equals(getPvtCreatorID(), that.getPvtCreatorID());
     }
 
     @Override

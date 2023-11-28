@@ -15,10 +15,7 @@ import org.nrg.dicom.mizer.tags.Tag;
 import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.values.Value;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.time.Period;
 import java.util.Iterator;
 import java.util.Optional;
@@ -63,6 +60,8 @@ public interface DicomObjectI {
 
     int resolvePrivateTag(int tag, String pvtCreator, boolean create);
 
+    Optional<int[]> resolveTagPath(TagPath tagPath);
+
     void assign(TagPath tp, String assignedString);
 
     void assignIfExists(TagPath tp, Value assignedString);
@@ -100,12 +99,13 @@ public interface DicomObjectI {
     boolean isEmpty();
     boolean isEmpty(int tag);
     boolean isEmpty(int[] tags);
+    int size();
 
     boolean contains( Tag tag);
 
     boolean contains( TagPath tagPath);
 
-    DicomObjectI getDicomObject( Tag tag);
+    DicomObjectI getDicomObject(Tag tag);
 
     Optional<DicomObjectI> getItem(TagPath tagPath);
 
@@ -136,6 +136,8 @@ public interface DicomObjectI {
     boolean isEmptyPrivateBlock( int tag);
 
     String toCompleteString();
+
+    void dump(PrintStream ps);
 
     /**
      * poke a hole for DicomEdit v4.

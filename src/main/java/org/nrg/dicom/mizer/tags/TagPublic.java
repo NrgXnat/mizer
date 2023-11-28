@@ -74,6 +74,11 @@ public class TagPublic extends Tag {
     }
 
     @Override
+    public boolean isMatch( Tag tag) {
+        return tag.asString().matches(getRegex());
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;

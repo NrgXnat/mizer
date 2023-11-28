@@ -4,13 +4,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.dcm4che2.data.*;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
-import org.dcm4che2.util.TagUtils;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.tags.Tag;
 import org.nrg.dicom.mizer.values.Value;
 import org.nrg.dicom.mizer.visitors.AssignIfExistsDicomObjectVisitor;
 import org.nrg.dicom.mizer.visitors.DeleteDicomObjectVisitor;
+import org.nrg.dicom.mizer.visitors.DumpDicomTagVisitor;
 import org.nrg.dicom.mizer.visitors.OrphanPvtCreatorIDExterminator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -355,6 +355,67 @@ public class DicomObjectFactory {
             return new MizerDicomObject.DOIterator();
         }
 
+        /**
+         * resolve the tagpath into integer tag array in the context of this DICOM object.
+         * @param tagPath the tagpath to resolve.
+         * @return optional array of tags. Not present if tagpath is not present in the object.
+         */
+        @Override
+        public Optional<int[]> resolveTagPath(TagPath tagPath) {
+            List<Integer> tagArray = new ArrayList<>();
+            DicomObject item = dobj;
+            boolean create = false;
+
+            for (Tag t : tagPath.getTags()) {
+                if (t instanceof TagSequence) {
+                    TagSequence ts = (TagSequence) t;
+                    int itemNumber = ts.getItemNumberAsInt();
+                    Tag tag = ts.getTag();
+                    int theTag = t.asInt();
+
+                    if (tag instanceof TagPrivate) {
+                        TagPrivate tagPrivate = (TagPrivate) tag;
+                        theTag = item.resolveTag(theTag, tagPrivate.getPvtCreatorID(), create);
+                        if (theTag == -1) {
+                            return Optional.ofNullable(null);
+                        }
+                    }
+                    DicomElement de = item.get(theTag);
+                    if (de == null) {
+                        return Optional.ofNullable(null);
+                    }
+                    tagArray.add(theTag);
+                    tagArray.add(itemNumber);
+                    item = de.getDicomObject(itemNumber);
+                } else if (t instanceof TagPublic) {
+                    if (! item.contains(t.asInt())) {
+                        return Optional.ofNullable(null);
+                    }
+                    tagArray.add(t.asInt());
+                } else if (t instanceof TagPrivateCreator) {
+                    TagPrivateCreator tpc = (TagPrivateCreator) t;
+                    int resolvedTag = item.resolveTag(t.asInt(), tpc.getPvtCreatorID(), create);
+                    if (resolvedTag == -1) {
+                        return Optional.ofNullable(null);
+                    }
+                    tagArray.add(resolvedTag);
+                } else if (t instanceof TagPrivate) {
+                    TagPrivate tagPrivate = (TagPrivate) t;
+                    int resolvedTag = item.resolveTag(t.asInt(), tagPrivate.getPvtCreatorID(), create);
+                    if (resolvedTag == -1) {
+                        return Optional.ofNullable(null);
+                    }
+                    if (! item.contains(resolvedTag)) {
+                        return Optional.ofNullable(null);
+                    }
+                    tagArray.add(resolvedTag);
+                } else {
+                    logger.debug("Error resolving tag of unimplemented type: {}", t);
+                }
+            }
+            return Optional.of(TagPath.copyListToArray(tagArray));
+        }
+
         public int[] resolve(TagPath tagPath, boolean create) {
             List<Integer> tagArray = new ArrayList<>();
             DicomObject tmpdobj = dobj;
@@ -399,7 +460,6 @@ public class DicomObjectFactory {
                     }
                     tagArray.add(resolvedTag);
                 } else {
-                    // TODO: Need good logging here.  Or die?
                     logger.debug("Error resolving tag of unimplemented type: {}", t);
                 }
             }
@@ -419,9 +479,19 @@ public class DicomObjectFactory {
             return Optional.empty();
         }
 
+        /**
+         * getItem
+         * @param tags tag array of item
+         * @return the item or null if not found.
+         */
         @Override
         public DicomObjectI getItem( int[] tags) {
-            return new MizerDicomObject( dobj.getNestedDicomObject( tags));
+            try {
+                return new MizerDicomObject(dobj.getNestedDicomObject(tags));
+            } catch (Exception e) {
+                logger.error("Error finding item {}", tags);
+                return null;
+            }
         }
 
         @Override
@@ -558,9 +628,9 @@ public class DicomObjectFactory {
                 String sopInstanceUID = dobj.getString( 0x00080018);
                 dobj.putString( 0x00020003, VR.UI, sopInstanceUID);
                 out.writeDicomFile(dobj);
-                if( logger.isTraceEnabled()) {
-                    logger.trace("Writing object to stream: {}", this.toCompleteString());
-                }
+//                if( logger.isTraceEnabled()) {
+//                    logger.trace("Writing object to stream: {}", this.toCompleteString());
+//                }
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -650,6 +720,11 @@ public class DicomObjectFactory {
         }
 
         @Override
+        public int size() {
+            return dobj.size();
+        }
+
+        @Override
         public void deleteAllPrivateTags() {
             deleteAllPrivateTags(dobj);
         }
@@ -666,6 +741,12 @@ public class DicomObjectFactory {
             DicomObjectToStringParam params = new DicomObjectToStringParam(dp.name, dp.valueLength, dp.numItems, 128, Integer.MAX_VALUE, dp.indent, dp.lineSeparator);
             dobj.toStringBuffer(sb, params);
             return sb.toString();
+        }
+
+        @Override
+        public void dump(PrintStream ps) {
+            DumpDicomTagVisitor visitor = new DumpDicomTagVisitor( this, ps);
+            visitor.visit( this);
         }
 
         private InputStream getInputStream(final File f) throws IOException {

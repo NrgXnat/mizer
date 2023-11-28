@@ -63,6 +63,11 @@ public class TagSequenceWildcardPublic extends Tag {
         return regex;
     }
 
+    @Override
+    public boolean isMatch( Tag tag) {
+        return tag.asString().matches(getRegex());
+    }
+
     private String computeRegex() {
         String s = "";
         switch (wildcard) {

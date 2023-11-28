@@ -82,6 +82,11 @@ public class TagSequenceWildcard extends Tag {
         return regex;
     }
 
+    @Override
+    public boolean isMatch( Tag tag) {
+        return true;
+    }
+
     private String computeRegex() {
         String s = "";
         switch (wildcard) {
@@ -93,7 +98,7 @@ public class TagSequenceWildcard extends Tag {
                 s = "nertz.";
                 break;
             case "+":
-                String t = _subsequentTag.asString();
+                String t = _subsequentTag.getRegex();
                 s = "(?!" + t + ")([^/]*/)*";
                 break;
             case ".":
