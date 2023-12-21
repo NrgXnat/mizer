@@ -24,6 +24,7 @@ public class TagPrivate extends Tag {
     private String element;
     private boolean singular;
     private final String pvtCreatorID;
+    private String vr;
 
     private String regex;
 
@@ -86,6 +87,16 @@ public class TagPrivate extends Tag {
     @Override
     public String asString() {
         return group + "\"" + pvtCreatorID + "\"" + element;
+    }
+
+    @Override
+    public String getVR() {
+        return vr;
+    }
+
+    @Override
+    public void setVR(String vr) {
+        this.vr = vr;
     }
 
     public boolean isSingular() { return singular;}

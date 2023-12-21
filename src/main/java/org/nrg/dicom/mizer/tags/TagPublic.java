@@ -23,6 +23,7 @@ public class TagPublic extends Tag {
     private final String element;
     private final boolean singular;
     private String regex;
+    private String vr;
 
     private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
 
@@ -50,6 +51,16 @@ public class TagPublic extends Tag {
     @Override
     public String asString() {
         return group + element;
+    }
+
+    @Override
+    public String getVR() {
+        return vr;
+    }
+
+    @Override
+    public void setVR(String vr) {
+        this.vr = vr;
     }
 
     public String toString() {

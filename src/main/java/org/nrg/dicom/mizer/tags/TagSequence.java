@@ -22,6 +22,7 @@ public class TagSequence extends Tag {
     private final String itemNumber;
     private final boolean singular;
     private String regex;
+    private String vr;
 
     public TagSequence( Tag tag, String itemNumber) {
         this.tag = tag;
@@ -67,6 +68,16 @@ public class TagSequence extends Tag {
         String item = "";
         if( itemNumber != null) item = "[" + itemNumber + "]";
         return tag.asString() + item;
+    }
+
+    @Override
+    public String getVR() {
+        return vr;
+    }
+
+    @Override
+    public void setVR(String vr) {
+        this.vr = vr;
     }
 
     public String toString() {

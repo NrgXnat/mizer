@@ -19,6 +19,7 @@ public class TagSequenceWildcard extends Tag {
 
     private String wildcard;
     private String regex;
+    private String vr;
 
     private static final Logger logger = LoggerFactory.getLogger( TagSequenceWildcard.class);
 
@@ -54,6 +55,16 @@ public class TagSequenceWildcard extends Tag {
     @Override
     public String asString() {
         return wildcard;
+    }
+
+    @Override
+    public String getVR() {
+        return vr;
+    }
+
+    @Override
+    public void setVR(String vr) {
+        this.vr = vr;
     }
 
     @Override

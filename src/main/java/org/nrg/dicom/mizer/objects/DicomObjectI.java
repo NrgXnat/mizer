@@ -117,13 +117,16 @@ public interface DicomObjectI {
     DicomElementI getElement( int tag);
 
     void putString(int[] tags, String s);
+    void putString(int[] tags, String vr, String s);
     void putStrings(int[] tags, String[] s);
+    void putStrings(int[] tags, String vr, String[] s);
 
     void putString(int tag, String s);
+    void putString(int tag, String vr, String s);
     void putStrings(int tag, String[] s);
+    void putStrings(int tag, String vr, String[] s);
 
-    int putString(int tag, String pvtCreatorID, String value);
-    int putStrings(int tag, String pvtCreatorID, String[] value);
+    int putCreatorIDString(int tag, String pvtCreatorID, String value);
 
     void removeTag(int tag);
 

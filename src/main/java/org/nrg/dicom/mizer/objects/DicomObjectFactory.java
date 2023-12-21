@@ -510,7 +510,8 @@ public class DicomObjectFactory {
         }
 
         /**
-         * Add the provided string value to the private tag.
+         * Add the provided string value to the private tag. Use this if you want to let dcm4che manage the assignment
+         * and resolution of private blocks.
          *
          * For a tag of form 0xggggbbee, putString ignores bb and "does the right thing", creating the private creator
          * ID element if needed and then puts the tag in the right block.
@@ -524,32 +525,32 @@ public class DicomObjectFactory {
          * @return The ID of the resolved tag.
          */
         @Override
-        public int putString(int tag, String pvtCreatorID, String value) {
+        public int putCreatorIDString(int tag, String pvtCreatorID, String value) {
             int t = dobj.resolveTag(tag, pvtCreatorID, true);
             VR vr = vr(t);
             putString(t,vr,value);
             return t;
         }
 
-        @Override
-        public int putStrings(int tag, String pvtCreatorID, String[] value) {
-            int t = dobj.resolveTag(tag, pvtCreatorID, true);
-            VR vr = vr(t);
-            putString(t,vr,joinMultipleValues(value));
-            return t;
-        }
-
-        @Override
-        public void putString(int[] tags, String s) {
-            VR vr = vr(tags);
+        /**
+         * putString to int[] tags for all VRs.
+         * dcm4che2 does not have a putString for all VRs. Revert to putBytes where needed.
+         *
+         * @param tags the attribute's tag array
+         * @param vr the dcm4che2 VR
+         * @param s the attribute's value.
+         */
+        private void putString(int[] tags, VR vr, String s) {
+            // VR is not an enum.
             switch (vr.toString()) {
                 case "OB":
                 case "OD":
                 case "OF":
-                case "OL":
-                case "OV":
                 case "OW":
                 case "UN":
+                    // dcm4che2 does not have OL, OV
+//                case "OL":
+//                case "OV":
                     dobj.putBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
                     break;
                 default:
@@ -558,36 +559,25 @@ public class DicomObjectFactory {
             }
         }
 
-        @Override
-        public void putStrings(int[] tags, String[] s) {
-            putString(tags, joinMultipleValues(s));
-        }
-
-        @Override
-        public void putString(int tag, String s) {
-            putString(tag, vr(tag), s);
-        }
-
-        @Override
-        public void putStrings(int tag, String[] s) {
-            putString(tag, vr(tag), joinMultipleValues(s));
-        }
-
         /**
-         * Compensate for not all of dcm4che's VRs have implementations of 'putString'.  Call 'putBytes' where necessary.
+         * putString to int tag for all VRs.
+         * dcm4che2 does not have a putString for all VRs. Revert to putBytes where needed.
+         *
          * @param tag the tag to be written to
          * @param vr the VR encoding to use
          * @param s the string to be written.
          */
-        private void putString( int tag, VR vr, String s) {
+        private void putString(int tag, VR vr, String s) {
+            // VR is not an enum.
             switch (vr.toString()) {
                 case "OB":
                 case "OD":
                 case "OF":
-                case "OL":
-                case "OV":
                 case "OW":
                 case "UN":
+                    // dcm4che2 does not have OL, OV
+//                case "OL":
+//                case "OV":
                     dobj.putBytes(tag, vr, s.getBytes(StandardCharsets.UTF_8));
                     break;
                 default:
@@ -596,8 +586,48 @@ public class DicomObjectFactory {
             }
         }
 
-        private void putStrings( int tag, VR vr, String[] s) {
-            putString(tag, vr, joinMultipleValues(s));
+        @Override
+        public void putString(int[] tags, String s) {
+            putString( tags, vr(tags), s);
+        }
+
+        @Override
+        public void putString(int[] tags, String vrString, String s) {
+            VR vr = stringToVR(vrString);
+            if (VR.UN.equals(vr)) {
+                vr = vr(tags);
+            }
+            putString( tags, vr, s);
+        }
+
+        @Override
+        public void putStrings(int[] tags, String[] s) {
+            putString(tags, joinMultipleValues(s));
+        }
+
+        @Override
+        public void putStrings(int[] tags, String vr, String[] s) {
+            putString(tags, vr, joinMultipleValues(s));
+        }
+
+        @Override
+        public void putString(int tag, String s) {
+            putString(tag, vr(tag), s);
+        }
+
+        @Override
+        public void putString(int tag, String vr, String s) {
+            putString(tag, vr(tag), s);
+        }
+
+        @Override
+        public void putStrings(int tag, String[] s) {
+            putString(tag, vr(tag), joinMultipleValues(s));
+        }
+
+        @Override
+        public void putStrings(int tag, String vr, String[] s) {
+            putString(tag, vr(tag), joinMultipleValues(s));
         }
 
         public void removeTag(int tag) {
@@ -892,6 +922,66 @@ public class DicomObjectFactory {
             public void remove() {
                 throw new UnsupportedOperationException();
             }
+        }
+
+        private VR stringToVR(String vrString) {
+            switch(vrString) {
+                case "UN_SIEMENS":
+                    return VR.UN_SIEMENS;
+                case "AS":
+                    return VR.AS;
+                case "AT":
+                    return VR.AT;
+                case "CS":
+                    return VR.CS;
+                case "DA":
+                    return VR.DA;
+                case "DS":
+                    return VR.DS;
+                case "DT":
+                    return VR.DT;
+                case "FD":
+                    return VR.FD;
+                case "FL":
+                    return VR.FL;
+                case "IS":
+                    return VR.IS;
+                case "LO":
+                    return VR.LO;
+                case "LT":
+                    return VR.LT;
+                case "OB":
+                    return VR.OB;
+                case "OF":
+                    return VR.OF;
+                case "OW":
+                    return VR.OW;
+                case "PN":
+                    return VR.PN;
+                case "SH":
+                    return VR.SH;
+                case "SL":
+                    return VR.SL;
+                case "SQ":
+                    return VR.SQ;
+                case "SS":
+                    return VR.SS;
+                case "ST":
+                    return VR.ST;
+                case "TM":
+                    return VR.TM;
+                case "UI":
+                    return VR.UI;
+                case "UL":
+                    return VR.UL;
+                case "UN":
+                    return VR.UN;
+                case "US":
+                    return VR.US;
+                case "UT":
+                    return VR.UT;
+            }
+            return VR.UN;
         }
     }
 

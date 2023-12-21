@@ -55,6 +55,9 @@ public abstract class Tag implements Comparable<Tag> {
      */
     public abstract String asString();
 
+    public abstract String getVR();
+    public abstract void setVR(String vr);
+
     /**
      * Return the Regular Expression suitable to match this tag.
      *
