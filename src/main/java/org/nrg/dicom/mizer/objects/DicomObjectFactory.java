@@ -203,6 +203,11 @@ public class DicomObjectFactory {
             return vr(tag).toString();
         }
 
+        @Override
+        public String getVR(TagPath tp) {
+            return vr(tp.getTagsAsArray()).toString();
+        }
+
         private VR vr(int tag) {
             // get existing VR if present
             VR vr = (dobj.get(tag) != null)? dobj.get(tag).vr(): null;

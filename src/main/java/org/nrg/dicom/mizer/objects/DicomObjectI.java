@@ -55,6 +55,7 @@ public interface DicomObjectI {
     void putBytes( int tag, String vr, byte[] b);
 
     String getVR( int tag);
+    String getVR( TagPath tp);
 
     Optional<Period> getAge(int tag);
 
