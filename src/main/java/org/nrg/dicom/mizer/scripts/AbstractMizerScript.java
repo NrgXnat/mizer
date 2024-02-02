@@ -25,6 +25,7 @@ import java.io.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Abstract base implementation of MizerScript.
@@ -106,11 +107,13 @@ public abstract class AbstractMizerScript implements MizerScript {
      */
     @Override
     public String asString() {
-        StringBuilder sb = new StringBuilder();
-        for (String s : _statements) {
-            sb.append(s).append("\n");
-        }
-        return sb.toString();
+        return _statements.stream()
+                .map(this::mustEndWithNewline)
+                .collect(Collectors.joining(""));
+    }
+
+    private String mustEndWithNewline(String line) {
+        return line.endsWith("\n")? line: line +"\n";
     }
 
     public List<String> getStatements() {
