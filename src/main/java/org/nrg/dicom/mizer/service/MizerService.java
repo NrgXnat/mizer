@@ -3,6 +3,7 @@ package org.nrg.dicom.mizer.service;
 import org.dcm4che2.data.DicomObject;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.AnonymizationResult;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.dicom.mizer.tags.TagPath;
@@ -26,17 +27,18 @@ import java.util.Set;
 public interface MizerService {
 
     /**
-     * Anonymize the DICOM object in-place in the given context.
+     * Anonymize the DICOM object in-place in the given context. Exceptions are not thrown. Users
+     * must examine the returned {@link AnonymizationResult} for the status of the operation.
      *
      * @param dobj {@link DicomObjectI} the DICOM object being anonyimized.
-     * @param context {@link MizerContext} supplies additional context to the {@link Mizer}
-     * @throws MizerException when shit hits the fan.
+     * @param context {@link MizerContext} supplies additional context to the {@link Mizer}.
+     * @return {@link AnonymizationResult} containing the processed Dicom and related messages
      */
-    void anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
-    void anonymize(DicomObjectI dobj, List<MizerContext> contexts) throws MizerException;
+    AnonymizationResult anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
+    AnonymizationResult anonymize(DicomObjectI dobj, List<MizerContext> contexts) throws MizerException;
 
-    void anonymize(DicomObjectI dobj, Properties anonContext) throws MizerException;
-    void anonymize(DicomObjectI dobj, Properties anonContext, String script) throws MizerException;
+    AnonymizationResult anonymize(DicomObjectI dobj, Properties anonContext, boolean ignoreRejection) throws MizerException;
+    AnonymizationResult anonymize(DicomObjectI dobj, Properties anonContext, String script, boolean ignoreRejection) throws MizerException;
 
     /**
      * Called from FileSystemSessionDataModifier
@@ -45,14 +47,15 @@ public interface MizerService {
      * @param subject
      * @param session
      * @param script
-     * @throws MizerException
+     * @return {@link AnonymizationResult} containing the processed Dicom and related messages
      */
     // leak dcm4che2
-    void anonymize(DicomObject dicomFile,
-                   String project,
-                   String subject,
-                   String session,
-                   String script) throws MizerException;
+    AnonymizationResult anonymize(DicomObject dicomFile,
+                                      String project,
+                                      String subject,
+                                      String session,
+                                      String script,
+                                      boolean ignoreRejection) throws MizerException;
 
     /**
      * Anonymize the dicom file by applying the given edit script.
@@ -78,56 +81,62 @@ public interface MizerService {
      * @param subject   The subject to which this file belongs
      * @param session   The session to which this file belongs
      * @param record    A boolean indicating whether to record the application of these scripts in the DICOM header
+     * @param ignoreRejection    A boolean indicating whether to fail when a reject clause is hit or ignore it
      * @param scriptId  The database ID of the submitted script. Only required if the "record" flag is true.
      * @param scriptStream    The script to be applied to the given DICOM file
-     * @throws IllegalArgumentException When an invalid argument is passed to the anonymizer.
+     * @return {@link AnonymizationResult} containing the processed Dicom and related messages
      */
-    void anonymize(File dicomFile,
-                   String project,
-                   String subject,
-                   String session,
-                   boolean record,
-                   long scriptId,
-                   InputStream scriptStream) throws MizerException;
+    AnonymizationResult anonymize(File dicomFile,
+                                      String project,
+                                      String subject,
+                                      String session,
+                                      boolean record,
+                                      boolean ignoreRejection,
+                                      long scriptId,
+                                      InputStream scriptStream) throws MizerException;
 
-    void anonymize(File dicomFile,
-                   String project,
-                   String subject,
-                   String session,
-                   boolean record,
-                   long scriptId,
-                   String scriptString) throws MizerException;
+    AnonymizationResult anonymize(File dicomFile,
+                                      String project,
+                                      String subject,
+                                      String session,
+                                      boolean record,
+                                      boolean ignoreRejection,
+                                      long scriptId,
+                                      String scriptString) throws MizerException;
 
-    void anonymize(File dicomFile,
-                   String project,
-                   String subject,
-                   String session,
-                   boolean record,
-                   long scriptId,
-                   List<String> script) throws MizerException;
+    AnonymizationResult anonymize(File dicomFile,
+                                      String project,
+                                      String subject,
+                                      String session,
+                                      boolean record,
+                                      boolean ignoreRejection,
+                                      long scriptId,
+                                      List<String> script) throws MizerException;
 
-    void anonymize(File dicomFile,
-                   String project,
-                   String subject,
-                   String session,
-                   boolean record,
-                   InputStream scriptStream) throws MizerException;
+    AnonymizationResult anonymize(File dicomFile,
+                                      String project,
+                                      String subject,
+                                      String session,
+                                      boolean record,
+                                      boolean ignoreRejection,
+                                      InputStream scriptStream) throws MizerException;
 
-    void anonymize(File dicomFile,
-                   String project,
-                   String subject,
-                   String session,
-                   boolean record,
-                   List<String> script) throws MizerException;
+    AnonymizationResult anonymize(File dicomFile,
+                                      String project,
+                                      String subject,
+                                      String session,
+                                      boolean record,
+                                      boolean ignoreRejection,
+                                      List<String> script) throws MizerException;
 
-    void anonymize(final File dicomFile, final List<MizerContext> scripts) throws MizerException;
+    AnonymizationResult anonymize(final File dicomFile, final List<MizerContext> scripts) throws MizerException;
 
-    void anonymize(final File dicomFile, final MizerContext script) throws MizerException;
+    AnonymizationResult anonymize(final File dicomFile, final MizerContext script) throws MizerException;
 
     /**
      * Anonymize the list of files with the same context.
      */
-    void anonymize(List<File> dicomFiles, String project, String subject, String session, long scriptId, String script, boolean record) throws MizerException;
+    List<AnonymizationResult> anonymize(List<File> dicomFiles, String project, String subject, String session, long scriptId, String script, boolean record, boolean ignoreRejection) throws MizerException;
 
     List<Mizer> getMizers() throws MizerException;
 
@@ -226,6 +235,6 @@ public interface MizerService {
      * @return
      * @throws MizerException
      */
-    MizerContextWithScript createContext( final String project, final String subject, final String session, final long scriptId, final Object script, final boolean record) throws MizerException;
+    MizerContextWithScript createContext( final String project, final String subject, final String session, final long scriptId, final Object script, final boolean record, final boolean ignoreRejection) throws MizerException;
 
 }

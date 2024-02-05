@@ -42,4 +42,18 @@ public interface MizerContext {
      * @param record Whether if the DICOM de-identification method(s) should be recorded.
      */
     void setRecord(boolean record);
+
+    /**
+     * Indicates whether the DICOM de-identification method should ignore calls to 'reject'
+     *
+     * @return Returns true if the reject clause should be ignored if it occurs.
+     */
+    boolean ignoreRejection();
+
+    /**
+     * Sets whether the DICOM de-identification method should ignore calls to 'reject'
+     *
+     * @param ignoreRejection Whether the reject clause should be ignored if it occurs.
+     */
+    void setIgnoreRejection(boolean ignoreRejection);
 }

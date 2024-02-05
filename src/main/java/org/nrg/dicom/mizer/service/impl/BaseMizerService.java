@@ -5,6 +5,7 @@ import com.google.common.collect.Sets;
 import lombok.extern.slf4j.Slf4j;
 import org.dcm4che2.data.DicomObject;
 import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.AnonymizationResult;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
@@ -13,8 +14,8 @@ import org.nrg.dicom.mizer.service.MizerService;
 import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.variables.Variable;
 import org.nrg.transaction.RollbackException;
-import org.nrg.transaction.Run;
 import org.nrg.transaction.TransactionException;
+import org.nrg.transaction.TransactionRunner;
 import org.nrg.transaction.operations.CallOnFile;
 import org.nrg.transaction.operations.WorkOnCopyOp;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -140,36 +141,41 @@ public class BaseMizerService implements MizerService {
     }
 
     @Override
-    public void anonymize(final DicomObjectI dicomObject, final MizerContext context) throws MizerException {
+    public AnonymizationResult anonymize(final DicomObjectI dicomObject, final MizerContext context) throws MizerException {
         final Mizer mizer = findMizer(context);
 
         if (mizer != null) {
-            mizer.anonymize(dicomObject, context);
+            return mizer.anonymize(dicomObject, context);
         } else {
             throw new MizerException(MessageFormat.format("Failed to find Mizer to anonymize dicom object in context {0}", context));
         }
     }
 
     @Override
-    public void anonymize(final DicomObjectI dicomObject, final List<MizerContext> contexts) throws MizerException {
+    public AnonymizationResult anonymize(final DicomObjectI dicomObject, final List<MizerContext> contexts) throws MizerException {
+        AnonymizationResult finalResult = null;
         for (final MizerContext context : contexts) {
-            anonymize(dicomObject, context);
+            AnonymizationResult result = anonymize(dicomObject, context);
+            finalResult = (finalResult == null)? result: finalResult.merge(result);
         }
+        return finalResult;
     }
 
     @Override
-    public void anonymize(DicomObjectI dicomObject, Properties anonContext) throws MizerException {
+    public AnonymizationResult anonymize(DicomObjectI dicomObject, Properties anonContext, final boolean ignoreRejection) throws MizerException {
         MizerContext context = new MizerContextBase();
         context.add(anonContext);
-        anonymize(dicomObject, context);
+        context.setIgnoreRejection(ignoreRejection);
+        return anonymize(dicomObject, context);
     }
 
     @Override
-    public void anonymize(final DicomObjectI dicomObject, final Properties anonContext, final String script) throws MizerException {
+    public AnonymizationResult anonymize(final DicomObjectI dicomObject, final Properties anonContext, final String script, final boolean ignoreRejection) throws MizerException {
         final MizerContextWithScript context = new MizerContextWithScript();
         context.setScript(script);
         context.add(anonContext);
-        anonymize(dicomObject, context);
+        context.setIgnoreRejection(ignoreRejection);
+        return anonymize(dicomObject, context);
     }
 
     /**
@@ -184,23 +190,23 @@ public class BaseMizerService implements MizerService {
      * @throws MizerException When an error occurs processing the script.
      */
     @Override
-    public void anonymize(final DicomObject dicomObject, String project, String subject, String session, String scriptString) throws MizerException {
+    public AnonymizationResult anonymize(final DicomObject dicomObject, String project, String subject, String session, String scriptString, final boolean ignoreRejection) throws MizerException {
         final DicomObjectI doi = DicomObjectFactory.newInstance(dicomObject);
         final Properties anonContext = new Properties();
         anonContext.put("project", project);
         anonContext.put("subject", subject);
         anonContext.put("session", session);
-        anonymize(doi, anonContext, scriptString);
+        return anonymize(doi, anonContext, scriptString, ignoreRejection);
     }
 
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, List<String> script) throws MizerException {
-        anonymize(dicomFile, createContext( project, subject, session, scriptId, script, record));
+    public AnonymizationResult anonymize(File dicomFile, String project, String subject, String session, boolean record, boolean ignoreRejection, long scriptId, List<String> script) throws MizerException {
+        return anonymize(dicomFile, createContext( project, subject, session, scriptId, script, record, ignoreRejection));
     }
 
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, InputStream scriptStream) throws MizerException {
-        anonymize(dicomFile, createContext( project, subject, session, scriptId, scriptStream, record));
+    public AnonymizationResult anonymize(File dicomFile, String project, String subject, String session, boolean record, boolean ignoreRejection, long scriptId, InputStream scriptStream) throws MizerException {
+        return anonymize(dicomFile, createContext( project, subject, session, scriptId, scriptStream, record, ignoreRejection));
     }
 
     /**
@@ -217,26 +223,28 @@ public class BaseMizerService implements MizerService {
      * @throws MizerException When an error occurs processing the script.
      */
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, long scriptId, String scriptString) throws MizerException {
-        anonymize(dicomFile, createContext( project, subject, session, scriptId, scriptString, record));
+    public AnonymizationResult anonymize(File dicomFile, String project, String subject, String session, boolean record, boolean ignoreRejection, long scriptId, String scriptString) throws MizerException {
+        return anonymize(dicomFile, createContext( project, subject, session, scriptId, scriptString, record, ignoreRejection));
     }
 
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, InputStream script) throws MizerException {
-        anonymize(dicomFile, project, subject, session, record, 0L, script);
+    public AnonymizationResult anonymize(File dicomFile, String project, String subject, String session, boolean record, boolean ignoreRejection, InputStream script) throws MizerException {
+        return anonymize(dicomFile, project, subject, session, record, ignoreRejection, 0L, script);
     }
 
     @Override
-    public void anonymize(File dicomFile, String project, String subject, String session, boolean record, List<String> script) throws MizerException {
-        anonymize(dicomFile, project, subject, session, record, 0L, script);
+    public AnonymizationResult anonymize(File dicomFile, String project, String subject, String session, boolean record, boolean ignoreRejection, List<String> script) throws MizerException {
+        return anonymize(dicomFile, project, subject, session, record, ignoreRejection, 0L, script);
     }
 
     @Override
-    public void anonymize(File dicomFile, List<MizerContext> contexts) throws MizerException {
+    public AnonymizationResult anonymize(File dicomFile, List<MizerContext> contexts) throws MizerException {
+        AnonymizationResult finalResult = null;
         for (final MizerContext context : contexts) {
-            log.info("Running file {} through Mizer script {}", dicomFile.getAbsolutePath(), context.getScriptId());
-            anonymize(dicomFile, context);
+            AnonymizationResult result = anonymize(dicomFile, context);
+            finalResult = (finalResult == null)? result: finalResult.merge(result);
         }
+        return finalResult;
     }
 
     /**
@@ -255,33 +263,37 @@ public class BaseMizerService implements MizerService {
     // temporary file if the anonymization process is successful. The "anon_backup" directory
     // is left in place.
     @Override
-    public void anonymize(final File dicomFile, final MizerContext context) throws MizerException {
+    public AnonymizationResult anonymize(final File dicomFile, final MizerContext context) throws MizerException {
         try {
             final Mizer mizer = findMizer(context);
             log.info("Found mizer for versions {}", Joiner.on(", ").join(mizer.getSupportedVersions()));
-            final CallOnFile<Void> callOnFile = new AnonymizeCallOnFileWithPixels(dicomFile, mizer, context);
+            final CallOnFile<AnonymizationResult> callOnFile = new AnonymizeCallOnFileWithPixels(dicomFile, mizer, context);
             final File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
-            final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, callOnFile);
-            Run.runTransaction(anonymizeOp);
+            final WorkOnCopyOp<AnonymizationResult> anonymizeOp = new WorkOnCopyOp<>(dicomFile, tmpdir, callOnFile);
+            return new TransactionRunner<AnonymizationResult>().runTransaction(anonymizeOp);
         } catch (RollbackException | TransactionException e) {
             throw new MizerException(e);
         }
     }
 
     @Override
-    public void anonymize(List<File> dicomFiles, String project, String subject, String session, long scriptId, String script, boolean record) throws MizerException {
+    public List<AnonymizationResult> anonymize(List<File> dicomFiles, String project, String subject, String session, long scriptId, String script, boolean record, boolean ignoreRejection) throws MizerException {
         try {
-            MizerContextWithScript context = createContext( project, subject, session, scriptId, script, record);
+            List<AnonymizationResult> resultList = new ArrayList<>();
+            MizerContextWithScript context = createContext( project, subject, session, scriptId, script, record, ignoreRejection);
             final Mizer mizer = findMizer(context);
             log.info("Found mizer for versions {}", Joiner.on(", ").join(mizer.getSupportedVersions()));
             mizer.setContext( context);
             for( File dicomFile: dicomFiles) {
-                final CallOnFile<Void> callOnFile = new AnonymizeCallOnFileWithPixels(dicomFile, mizer, context);
+                final CallOnFile<AnonymizationResult> callOnFile = new AnonymizeCallOnFileWithPixels(dicomFile, mizer, context);
                 final File tmpdir = new File(System.getProperty("java.io.tmpdir"), "anon_backup");
-                final WorkOnCopyOp anonymizeOp = new WorkOnCopyOp(dicomFile, tmpdir, callOnFile);
-                Run.runTransaction(anonymizeOp);
+                final WorkOnCopyOp<AnonymizationResult> anonymizeOp = new WorkOnCopyOp<>(dicomFile, tmpdir, callOnFile);
+                AnonymizationResult result = new TransactionRunner<AnonymizationResult>().runTransaction(anonymizeOp);
+                result.setAbsolutePath(dicomFile.getAbsolutePath());
+                resultList.add(result);
             }
             mizer.removeContext( context);
+            return resultList;
         } catch (RollbackException | TransactionException e) {
             throw new MizerException(e);
         }
@@ -313,12 +325,13 @@ public class BaseMizerService implements MizerService {
 
     @Nonnull
     @Override
-    public MizerContextWithScript createContext( final String project, final String subject, final String session, final long scriptId, final Object script, final boolean record) throws MizerException {
+    public MizerContextWithScript createContext( final String project, final String subject, final String session, final long scriptId, final Object script, final boolean record, final boolean ignoreRejection) throws MizerException {
         final MizerContextWithScript mizerContext = new MizerContextWithScript();
         mizerContext.setScriptId(scriptId);
         mizerContext.setElement("project", project);
         mizerContext.setElement("subject", subject);
         mizerContext.setElement("session", session);
+        mizerContext.setIgnoreRejection(ignoreRejection);
         if (script instanceof List) {
             //noinspection unchecked
             mizerContext.setScript((List<String>) script);

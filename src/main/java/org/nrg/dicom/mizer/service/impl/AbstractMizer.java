@@ -5,6 +5,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.dcm4che2.data.*;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.AnonymizationResult;
+import org.nrg.dicom.mizer.objects.AnonymizationResultSeverity;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
@@ -12,6 +14,7 @@ import org.nrg.dicom.mizer.service.VersionString;
 import org.nrg.dicom.mizer.variables.Variable;
 
 import javax.annotation.Nonnull;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -45,7 +48,7 @@ public abstract class AbstractMizer implements Mizer {
      *
      * @throws MizerException When an error occurs anonymizing the object.
      */
-    protected abstract void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context) throws MizerException;
+    protected abstract AnonymizationResult anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context) throws MizerException;
 
     /**
      * Provides the meaning for the de-identification code sequence for the mizer implementation.
@@ -78,18 +81,18 @@ public abstract class AbstractMizer implements Mizer {
      * {@inheritDoc}
      */
     @Override
-    public DicomObjectI anonymize(final DicomObjectI dicomObject, final MizerContext context) throws MizerException {
+    public AnonymizationResult anonymize(final DicomObjectI dicomObject, final MizerContext context) throws MizerException {
         if (!(context instanceof MizerContextWithScript)) {
             throw new MizerException("Anonymization failed: DE4Mizer requires a script in the context.");
         }
 
-        anonymizeImpl(dicomObject, (MizerContextWithScript) context);
+        final AnonymizationResult result = anonymizeImpl(dicomObject, (MizerContextWithScript) context);
 
         if (context.isRecord() && context.getScriptId() > 0) {
             addRecord(dicomObject, context.getScriptId());
         }
 
-        return dicomObject;
+        return result;
     }
 
     /**

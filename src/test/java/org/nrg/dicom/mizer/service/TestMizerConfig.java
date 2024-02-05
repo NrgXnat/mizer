@@ -9,6 +9,9 @@
 
 package org.nrg.dicom.mizer.service;
 
+//import org.nrg.dicom.dicomedit.DE6ScriptFactory;
+//import org.nrg.dicom.dicomedit.mizer.DE6Mizer;
+//import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
 public class TestMizerConfig {
 //    @Bean
 //    public Mizer de6Mizer() {
-//        return new DE6Mizer();
+//        return new DE6Mizer( new DE6ScriptFactory());
 //    }
 
 }

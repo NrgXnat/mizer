@@ -137,6 +137,11 @@
             <artifactId>spring-test</artifactId>
             <scope>test</scope>
         </dependency>
+<!--        <dependency>-->
+<!--            <groupId>org.nrg.dicom</groupId>-->
+<!--            <artifactId>dicom-edit6</artifactId>-->
+<!--            <scope>test</scope>-->
+<!--        </dependency>-->
         <!-- END Test dependencies -->
     </dependencies>
 
