@@ -55,12 +55,17 @@ public abstract class Tag implements Comparable<Tag> {
      */
     public abstract String asString();
 
+    public abstract String getVR();
+    public abstract void setVR(String vr);
+
     /**
      * Return the Regular Expression suitable to match this tag.
      *
      * @return String Regular Expression for matching.
      */
     public abstract String getRegex();
+
+    public abstract boolean isMatch( Tag tag);
 
     public boolean isSubsequentTagRequired() { return false;}
 
@@ -123,6 +128,10 @@ public abstract class Tag implements Comparable<Tag> {
     public abstract boolean isPrivate();
 
     public abstract boolean isPrivateCreatorID();
+
+    public boolean hasUnknownCreatorID() {
+        return false;
+    }
 
     /**
      * Return true if wild card char is detected in string.

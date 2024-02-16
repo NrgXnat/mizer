@@ -24,6 +24,7 @@ public class TagPrivate extends Tag {
     private String element;
     private boolean singular;
     private final String pvtCreatorID;
+    private String vr;
 
     private String regex;
 
@@ -88,6 +89,16 @@ public class TagPrivate extends Tag {
         return group + "\"" + pvtCreatorID + "\"" + element;
     }
 
+    @Override
+    public String getVR() {
+        return vr;
+    }
+
+    @Override
+    public void setVR(String vr) {
+        this.vr = vr;
+    }
+
     public boolean isSingular() { return singular;}
 
     public boolean isPrivate() { return true; }
@@ -130,8 +141,14 @@ public class TagPrivate extends Tag {
         return asString();
     }
 
+    @Override
     public boolean hasUnknownCreatorID() {
         return UNKNOWN_PVT_CREATOR_ID_LABEL.equals( pvtCreatorID);
+    }
+
+    @Override
+    public boolean isMatch( Tag tag) {
+        return tag.asString().matches(getRegex());
     }
 
     @Override
@@ -165,7 +182,10 @@ public class TagPrivate extends Tag {
         if (this == o) return true;
         if (!(o instanceof TagPrivate)) return false;
         TagPrivate that = (TagPrivate) o;
-        return isSingular() == that.isSingular() && getGroup().equals(that.getGroup()) && getElement().equals(that.getElement()) && Objects.equals(getPvtCreatorID(), that.getPvtCreatorID());
+        return isSingular() == that.isSingular()
+                && getGroup().equals(that.getGroup())
+                && getElement().equals(that.getElement())
+                && Objects.equals(getPvtCreatorID(), that.getPvtCreatorID());
     }
 
     @Override

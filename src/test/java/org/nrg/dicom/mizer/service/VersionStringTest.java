@@ -1,6 +1,5 @@
 package org.nrg.dicom.mizer.service;
 
-import org.junit.Ignore;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -29,14 +28,12 @@ public class VersionStringTest {
     }
 
     @Test
-    @Ignore
     public void stringConstructorTest4() {
         VersionString vs = new VersionString("4.");
         assertNotNull( vs);
     }
 
     @Test
-    @Ignore
     public void stringConstructorTest5() {
         VersionString vs = new VersionString(".1");
         assertNotNull( vs);

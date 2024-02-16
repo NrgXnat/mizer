@@ -36,4 +36,9 @@ public interface DicomElementI {
     default boolean isPixelData() {
         return 0x7FE00010 == tag();
     }
+
+    boolean isUID();
+
+    String getVRAsString();
+
 }

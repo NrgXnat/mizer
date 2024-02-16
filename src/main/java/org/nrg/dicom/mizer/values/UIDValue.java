@@ -40,7 +40,7 @@ public class UIDValue extends MizerValueShim {
         return new UIDValue(hashed);
     }
 
-    private static String getHashedUID(final String value) {
+    public static String getHashedUID(final String value) {
         return null == value ? null : toUID(toUUID(value));
     }
 

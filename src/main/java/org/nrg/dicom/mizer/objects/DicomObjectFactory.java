@@ -1,23 +1,28 @@
 package org.nrg.dicom.mizer.objects;
 
+import org.apache.commons.lang3.StringUtils;
 import org.dcm4che2.data.*;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
-import org.dcm4che2.util.TagUtils;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.tags.*;
 import org.nrg.dicom.mizer.tags.Tag;
 import org.nrg.dicom.mizer.values.Value;
 import org.nrg.dicom.mizer.visitors.AssignIfExistsDicomObjectVisitor;
 import org.nrg.dicom.mizer.visitors.DeleteDicomObjectVisitor;
+import org.nrg.dicom.mizer.visitors.DumpDicomTagVisitor;
 import org.nrg.dicom.mizer.visitors.OrphanPvtCreatorIDExterminator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.time.Period;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 
+import static java.util.Arrays.stream;
 import static org.dcm4che2.util.TagUtils.isPrivateDataElement;
 
 /**
@@ -98,6 +103,11 @@ public class DicomObjectFactory {
             return getString(tagArray);
         }
 
+        public String[] getStrings(TagPath tagPath) {
+            int[] tagArray = this.resolve(tagPath, false);
+            return getStrings(tagArray);
+        }
+
         /**
          * Return the value(s) at the specified tag as a String.
          *
@@ -109,11 +119,61 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(int tag) {
-            int[] tagArray = new int[1];
-            tagArray[0] = tag;
+            int[] tagArray = new int[]{tag};
             final String value =  getString(tagArray);
-            logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
+            if (logger.isDebugEnabled()) {
+                logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
+            }
             return value;
+        }
+
+        @Override
+        public String[] getStrings(int tag) {
+            int[] tagArray = new int[]{tag};
+            final String[] value =  getStrings(tagArray);
+            if (logger.isDebugEnabled()) {
+                logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
+            }
+            return value;
+        }
+
+        /**
+         * Return the value(s) at the specified tag array as a String.
+         *
+         * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
+         *
+         * @param tagArray An array of tags to evaluate.
+         *
+         * @return String representation of value(s) at specified tag. null if the tag does not exist, empty string if tag exists but is empty.
+         */
+        @Override
+        public String getString(final int... tagArray) {
+            String[] strings = getStrings(tagArray);
+            return joinMultipleValues( strings);
+        }
+
+        protected String joinMultipleValues( String[] strings) {
+            return (strings != null) ? stream(strings).collect(Collectors.joining("\\")) : null;
+        }
+
+        @Override
+        public String[] getStrings(final int... tagArray) {
+            // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
+            // Is there a better way to detect tags with multiplicity > 1?
+            if (logger.isTraceEnabled()) {
+                logger.trace("Fetching: {}", TagPath.toString(tagArray));
+            }
+            if( isVR_UnAndPresentAndEmpty(tagArray)) {
+                return new String[]{};
+            }
+            String[] strings;
+            try {
+                strings = dobj.getStrings(tagArray);
+            } catch (UnsupportedOperationException e) {
+                strings = new String[1];
+                strings[0] = dobj.getString(tagArray);
+            }
+             return strings;
         }
 
         @Override
@@ -140,47 +200,64 @@ public class DicomObjectFactory {
 
         @Override
         public String getVR( int tag) {
-            return dobj.vrOf( tag).toString();
+            return vr(tag).toString();
         }
 
-
-        /**
-         * Return the value(s) at the specified tag array as a String.
-         *
-         * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
-         *
-         * @param tagArray An array of tags to evaluate.
-         *
-         * @return String representation of value(s) at specified tag. null if the tag does not exist, empty string if tag exists but is empty.
-         */
         @Override
-        public String getString(final int... tagArray) {
-            // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
-            // Is there a better way to detect tags with multiplicity > 1?
-            if (logger.isTraceEnabled()) {
-                logger.trace("Fetching: {}", TagPath.toString(tagArray));
+        public String getVR(TagPath tp) {
+            return vr(tp.getTagsAsArray()).toString();
+        }
+
+        private VR vr(int tag) {
+            // get existing VR if present
+            VR vr = (dobj.get(tag) != null)? dobj.get(tag).vr(): null;
+            if (vr == null) {
+                // look up known value. UN if not found.
+                vr = (dobj.vrOf(tag) != null)? dobj.vrOf(tag): VR.UN;
             }
-            String[] strings;
+            return vr;
+        }
+
+        private VR vr(int tag[]) {
+            // get existing VR if present
+            VR vr = (dobj.get(tag) != null)? dobj.get(tag).vr(): null;
+            if (vr == null) {
+                // look up known value. UN if not found.
+                vr = (dobj.vrOf(tag[tag.length-1]) != null)? dobj.vrOf(tag[tag.length-1]): VR.UN;
+            }
+            return vr;
+        }
+
+        private boolean isVR_UnAndPresentAndEmpty(int[] tags) {
+            return "UN".equals(this.vr(tags).toString())
+                    && this.contains(tags)
+                    && this.isEmpty(tags);
+        }
+
+        @Override
+        public Optional<Period> getAge(int tag) {
+            String ageString = dobj.getString(tag);
+            if (StringUtils.isEmpty( ageString)) {
+                return Optional.ofNullable(null);
+            }
             try {
-                strings = dobj.getStrings(tagArray);
-            } catch (UnsupportedOperationException e) {
-                strings = new String[1];
-                strings[0] = dobj.getString(tagArray);
+                int length = Integer.parseInt(ageString.substring(0,3));
+                String units = ageString.substring(3,4);
+                switch (units) {
+                    case "Y":
+                        return Optional.of(Period.ofYears(length));
+                    case "M":
+                        return Optional.of(Period.ofMonths(length));
+                    case "W":
+                        return Optional.of(Period.ofWeeks(length));
+                    case "D":
+                        return Optional.of(Period.ofDays(length));
+                    default:
+                        throw new IllegalArgumentException(String.format("Unknown age format in tag %d: '%s'", tag, ageString));
+                }
+            } catch (Exception e) {
+                throw new IllegalArgumentException(String.format("Error parsing age in tag %d: '%s'", tag, ageString));
             }
-            if (strings == null) {
-                return null;
-            }
-            StringBuilder sb = new StringBuilder();
-            for (String s : strings) {
-                sb.append(s).append("\\");
-            }
-            if (sb.length() > 0) {
-                sb.deleteCharAt(sb.length() - 1);
-            }
-            if (logger.isDebugEnabled()) {
-                logger.trace("Got: {} = {}", TagPath.toString(tagArray), sb.toString());
-            }
-            return sb.toString();
         }
 
         /**
@@ -207,20 +284,8 @@ public class DicomObjectFactory {
                     logger.debug("Failed to assign null value to tag: {}", tagPath);
                     return;
                 }
-                VRMap vrmap = VRMap.getVRMap();
-                int tag = tagPath.getLastTag().asInt();
-                VR vr = vrmap.vrOf(tag);
-
                 int[] ia = this.resolve(tagPath, true);
-                logger.debug("Assign: {} = {} with VR of {}", TagPath.toString(ia), value, vr);
-                if (VR.UN == vr) {
-                    logger.warn("Warning: VR for tag {} is unknown. Using VR = UN.", TagUtils.toString(tag));
-                    dobj.putBytes( ia, vr, value.getBytes());
-                }
-                else {
-                    dobj.putString( ia, vr, value);
-                }
-
+                putString(ia, value);
             } else {
                 throw new UnsupportedOperationException("Assigning to a tagpath that maps to multiple attributes in not supported. TagPath: " + tagPath);
             }
@@ -234,50 +299,12 @@ public class DicomObjectFactory {
 
         @Override
         public void assign(int tag, Value value) {
-            VRMap vrmap = VRMap.getVRMap();
-            VR vr = vrmap.vrOf(tag);
-        	if (value == null) {
-                logger.debug("Failed to assign null value to tag: {}", tag);
-        		return;
-        	}
-
-            if (vr == VR.UN) {
-                logger.debug("Uh Oh. Assigning value to Dicom element with unknown VR.");
-                logger.debug("Using VR = LO for now but fix this.");
-                logger.debug("Add an entry in the data dictionary: {}", TagUtils.toString(tag));
-                vr = VR.LO;
-            }
-            dobj.putString(tag, vr, value.asString());
+            putString(tag, value.asString());
         }
 
         @Override
         public void assign(int[] tagPath, Value value) {
-            VRMap vrmap = VRMap.getVRMap();
-            int tag = tagPath[tagPath.length - 1];
-            VR vr = vrmap.vrOf(tag);
-        	if (value == null) {
-                logger.debug("Failed to assign null value to tag: {}", tag);
-        		return;
-        	}
-
-            DicomObject tmpdobj = dobj;
-            for (int i = 0; i < tagPath.length - 1; i++) {
-                DicomElement element = tmpdobj.get(tagPath[i]);
-                if (element == null) {
-                    element = tmpdobj.putSequence(tagPath[i]);
-                }
-                org.dcm4che2.data.DicomObject newdobj = element.getDicomObject();
-                if (newdobj == null) {
-                    newdobj = new BasicDicomObject();
-                    element.addDicomObject(newdobj);
-                }
-                tmpdobj = newdobj;
-            }
-            // TODO: Use the right VR.
-            if (VR.UN == vr) {
-                logger.debug("Warning: VR for tag {} is unknown.", TagUtils.toString(tag));
-            }
-            tmpdobj.putString(tagPath[tagPath.length - 1], vr, value.asString());
+            putString( tagPath, value.asString());
         }
 
         @Override
@@ -333,6 +360,67 @@ public class DicomObjectFactory {
             return new MizerDicomObject.DOIterator();
         }
 
+        /**
+         * resolve the tagpath into integer tag array in the context of this DICOM object.
+         * @param tagPath the tagpath to resolve.
+         * @return optional array of tags. Not present if tagpath is not present in the object.
+         */
+        @Override
+        public Optional<int[]> resolveTagPath(TagPath tagPath) {
+            List<Integer> tagArray = new ArrayList<>();
+            DicomObject item = dobj;
+            boolean create = false;
+
+            for (Tag t : tagPath.getTags()) {
+                if (t instanceof TagSequence) {
+                    TagSequence ts = (TagSequence) t;
+                    int itemNumber = ts.getItemNumberAsInt();
+                    Tag tag = ts.getTag();
+                    int theTag = t.asInt();
+
+                    if (tag instanceof TagPrivate) {
+                        TagPrivate tagPrivate = (TagPrivate) tag;
+                        theTag = item.resolveTag(theTag, tagPrivate.getPvtCreatorID(), create);
+                        if (theTag == -1) {
+                            return Optional.ofNullable(null);
+                        }
+                    }
+                    DicomElement de = item.get(theTag);
+                    if (de == null) {
+                        return Optional.ofNullable(null);
+                    }
+                    tagArray.add(theTag);
+                    tagArray.add(itemNumber);
+                    item = de.getDicomObject(itemNumber);
+                } else if (t instanceof TagPublic) {
+                    if (! item.contains(t.asInt())) {
+                        return Optional.ofNullable(null);
+                    }
+                    tagArray.add(t.asInt());
+                } else if (t instanceof TagPrivateCreator) {
+                    TagPrivateCreator tpc = (TagPrivateCreator) t;
+                    int resolvedTag = item.resolveTag(t.asInt(), tpc.getPvtCreatorID(), create);
+                    if (resolvedTag == -1) {
+                        return Optional.ofNullable(null);
+                    }
+                    tagArray.add(resolvedTag);
+                } else if (t instanceof TagPrivate) {
+                    TagPrivate tagPrivate = (TagPrivate) t;
+                    int resolvedTag = item.resolveTag(t.asInt(), tagPrivate.getPvtCreatorID(), create);
+                    if (resolvedTag == -1) {
+                        return Optional.ofNullable(null);
+                    }
+                    if (! item.contains(resolvedTag)) {
+                        return Optional.ofNullable(null);
+                    }
+                    tagArray.add(resolvedTag);
+                } else {
+                    logger.debug("Error resolving tag of unimplemented type: {}", t);
+                }
+            }
+            return Optional.of(TagPath.copyListToArray(tagArray));
+        }
+
         public int[] resolve(TagPath tagPath, boolean create) {
             List<Integer> tagArray = new ArrayList<>();
             DicomObject tmpdobj = dobj;
@@ -377,7 +465,6 @@ public class DicomObjectFactory {
                     }
                     tagArray.add(resolvedTag);
                 } else {
-                    // TODO: Need good logging here.  Or die?
                     logger.debug("Error resolving tag of unimplemented type: {}", t);
                 }
             }
@@ -397,9 +484,24 @@ public class DicomObjectFactory {
             return Optional.empty();
         }
 
+        /**
+         * getItem
+         * @param tags tag array of item
+         * @return the item or null if not found.
+         */
         @Override
         public DicomObjectI getItem( int[] tags) {
-            return new MizerDicomObject( dobj.getNestedDicomObject( tags));
+            try {
+                return new MizerDicomObject(dobj.getNestedDicomObject(tags));
+            } catch (Exception e) {
+                logger.error("Error finding item {}", tags);
+                return null;
+            }
+        }
+
+        @Override
+        public DicomElementI get(int tag) {
+            return getElement( tag);
         }
 
         @Override
@@ -413,7 +515,8 @@ public class DicomObjectFactory {
         }
 
         /**
-         * Add the provided string value to the private tag.
+         * Add the provided string value to the private tag. Use this if you want to let dcm4che manage the assignment
+         * and resolution of private blocks.
          *
          * For a tag of form 0xggggbbee, putString ignores bb and "does the right thing", creating the private creator
          * ID element if needed and then puts the tag in the right block.
@@ -427,19 +530,109 @@ public class DicomObjectFactory {
          * @return The ID of the resolved tag.
          */
         @Override
-        public int putString(int tag, String pvtCreatorID, String value) {
+        public int putCreatorIDString(int tag, String pvtCreatorID, String value) {
             int t = dobj.resolveTag(tag, pvtCreatorID, true);
-            // TODO: use right VR.
-            dobj.putString(t, VR.LO, value);
+            VR vr = vr(t);
+            putString(t,vr,value);
             return t;
         }
 
-        public void putString(int[] tags, String s) {
-            dobj.putString(tags, VR.LO, s);
+        /**
+         * putString to int[] tags for all VRs.
+         * dcm4che2 does not have a putString for all VRs. Revert to putBytes where needed.
+         *
+         * @param tags the attribute's tag array
+         * @param vr the dcm4che2 VR
+         * @param s the attribute's value.
+         */
+        private void putString(int[] tags, VR vr, String s) {
+            // VR is not an enum.
+            switch (vr.toString()) {
+                case "OB":
+                case "OD":
+                case "OF":
+                case "OW":
+                case "UN":
+                    // dcm4che2 does not have OL, OV
+//                case "OL":
+//                case "OV":
+                    dobj.putBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
+                    break;
+                default:
+                    dobj.putString(tags, vr, s);
+                    break;
+            }
         }
 
+        /**
+         * putString to int tag for all VRs.
+         * dcm4che2 does not have a putString for all VRs. Revert to putBytes where needed.
+         *
+         * @param tag the tag to be written to
+         * @param vr the VR encoding to use
+         * @param s the string to be written.
+         */
+        private void putString(int tag, VR vr, String s) {
+            // VR is not an enum.
+            switch (vr.toString()) {
+                case "OB":
+                case "OD":
+                case "OF":
+                case "OW":
+                case "UN":
+                    // dcm4che2 does not have OL, OV
+//                case "OL":
+//                case "OV":
+                    dobj.putBytes(tag, vr, s.getBytes(StandardCharsets.UTF_8));
+                    break;
+                default:
+                    dobj.putString(tag, vr, s);
+                    break;
+            }
+        }
+
+        @Override
+        public void putString(int[] tags, String s) {
+            putString( tags, vr(tags), s);
+        }
+
+        @Override
+        public void putString(int[] tags, String vrString, String s) {
+            VR vr = stringToVR(vrString);
+            if (VR.UN.equals(vr)) {
+                vr = vr(tags);
+            }
+            putString( tags, vr, s);
+        }
+
+        @Override
+        public void putStrings(int[] tags, String[] s) {
+            putString(tags, joinMultipleValues(s));
+        }
+
+        @Override
+        public void putStrings(int[] tags, String vr, String[] s) {
+            putString(tags, vr, joinMultipleValues(s));
+        }
+
+        @Override
         public void putString(int tag, String s) {
-            dobj.putString(tag, VR.LO, s);
+            putString(tag, vr(tag), s);
+        }
+
+        @Override
+        public void putString(int tag, String vr, String s) {
+            putString(tag, vr(tag), s);
+        }
+
+        @Override
+        public void putStrings(int tag, String[] s) {
+            putString(tag, vr(tag), joinMultipleValues(s));
+        }
+
+        @Override
+        public void putStrings(int tag, String vr, String[] s) {
+            putString(tag, vr(tag), joinMultipleValues(s));
         }
 
         public void removeTag(int tag) {
@@ -470,9 +663,9 @@ public class DicomObjectFactory {
                 String sopInstanceUID = dobj.getString( 0x00080018);
                 dobj.putString( 0x00020003, VR.UI, sopInstanceUID);
                 out.writeDicomFile(dobj);
-                if( logger.isTraceEnabled()) {
-                    logger.trace("Writing object to stream: {}", this.toCompleteString());
-                }
+//                if( logger.isTraceEnabled()) {
+//                    logger.trace("Writing object to stream: {}", this.toCompleteString());
+//                }
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -553,6 +746,20 @@ public class DicomObjectFactory {
         }
 
         @Override
+        public boolean isEmpty(int tag) {
+            return dobj.get(tag).isEmpty();
+        }
+        @Override
+        public boolean isEmpty(int[] tags) {
+            return dobj.get(tags).isEmpty();
+        }
+
+        @Override
+        public int size() {
+            return dobj.size();
+        }
+
+        @Override
         public void deleteAllPrivateTags() {
             deleteAllPrivateTags(dobj);
         }
@@ -569,6 +776,12 @@ public class DicomObjectFactory {
             DicomObjectToStringParam params = new DicomObjectToStringParam(dp.name, dp.valueLength, dp.numItems, 128, Integer.MAX_VALUE, dp.indent, dp.lineSeparator);
             dobj.toStringBuffer(sb, params);
             return sb.toString();
+        }
+
+        @Override
+        public void dump(PrintStream ps) {
+            DumpDicomTagVisitor visitor = new DumpDicomTagVisitor( this, ps);
+            visitor.visit( this);
         }
 
         private InputStream getInputStream(final File f) throws IOException {
@@ -715,6 +928,66 @@ public class DicomObjectFactory {
                 throw new UnsupportedOperationException();
             }
         }
+
+        private VR stringToVR(String vrString) {
+            switch(vrString) {
+                case "UN_SIEMENS":
+                    return VR.UN_SIEMENS;
+                case "AS":
+                    return VR.AS;
+                case "AT":
+                    return VR.AT;
+                case "CS":
+                    return VR.CS;
+                case "DA":
+                    return VR.DA;
+                case "DS":
+                    return VR.DS;
+                case "DT":
+                    return VR.DT;
+                case "FD":
+                    return VR.FD;
+                case "FL":
+                    return VR.FL;
+                case "IS":
+                    return VR.IS;
+                case "LO":
+                    return VR.LO;
+                case "LT":
+                    return VR.LT;
+                case "OB":
+                    return VR.OB;
+                case "OF":
+                    return VR.OF;
+                case "OW":
+                    return VR.OW;
+                case "PN":
+                    return VR.PN;
+                case "SH":
+                    return VR.SH;
+                case "SL":
+                    return VR.SL;
+                case "SQ":
+                    return VR.SQ;
+                case "SS":
+                    return VR.SS;
+                case "ST":
+                    return VR.ST;
+                case "TM":
+                    return VR.TM;
+                case "UI":
+                    return VR.UI;
+                case "UL":
+                    return VR.UL;
+                case "UN":
+                    return VR.UN;
+                case "US":
+                    return VR.US;
+                case "UT":
+                    return VR.UT;
+            }
+            return VR.UN;
+        }
     }
 
     private static class MizerDicomElement implements DicomElementI {
@@ -753,6 +1026,17 @@ public class DicomObjectFactory {
         public void removeItem( int i) {
             element.removeDicomObject(i);
         }
+
+        @Override
+        public boolean isUID() {
+            return element.vr() == VR.UI;
+        }
+
+        @Override
+        public String getVRAsString() {
+            return element.vr().toString();
+        }
+
     }
 
     private static final Logger logger = LoggerFactory.getLogger(DicomObjectFactory.class);

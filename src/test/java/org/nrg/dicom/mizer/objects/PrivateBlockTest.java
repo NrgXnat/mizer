@@ -1,12 +1,13 @@
 package org.nrg.dicom.mizer.objects;
 
 import org.junit.Test;
-import org.nrg.dicom.mizer.TestUtils;
 import org.nrg.dicom.mizer.tags.*;
 
 import java.util.Arrays;
 
 import static org.junit.Assert.*;
+
+import static org.nrg.dicom.mizer.TestUtils.*;
 
 public class PrivateBlockTest {
 
@@ -39,22 +40,23 @@ public class PrivateBlockTest {
      */
     @Test
     public void testPvtSeqItems() {
-        TestUtils.TestTag p1 = new TestUtils.TestTag(0x00090012, "p1");
-        TestUtils.TestSeqTag s1 = new TestUtils.TestSeqTag( new int[] {0x00091200,0,0x00230020}, "s1");
-        TestUtils.TestSeqTag s1_s1 = new TestUtils.TestSeqTag( new int[] {0x00091200,0,0x00232015,0,0x00250011}, "s1_s1");
+        TestTag p1 = new TestTag(0x00090012, "p1");
+        TestSeqTag s1 = new TestSeqTag( new int[] {0x00091200,0,0x00230020}, "s1");
+        TestSeqTag s1_s1 = new TestSeqTag( new int[] {0x00091200,0,0x00232015,0,0x00250011}, "s1_s1");
 
         final DicomObjectI dobj = DicomObjectFactory.newInstance();
-        dobj.putString( p1.tag, p1.value);
-        dobj.putString( s1.tag, s1.value);
-        dobj.putString( s1_s1.tag, s1_s1.value);
+
+        put( dobj, p1);
+        put( dobj, s1);
+        put( dobj, s1_s1);
 
         TagPath tp1 = new TagPath();
-        tp1.addTag( new TagPrivateCreator( p1.tag, p1.value));
+        tp1.addTag( new TagPrivateCreator( p1.tag, p1.initialValue));
         PrivateBlock pb1 = tp1.getPrivateBlock().orElse(null);
         assertTrue(Arrays.equals(new int[0], pb1.getItem() ));
         assertEquals( 0x12, pb1.getBlockTag());
         assertEquals( 0x0009, pb1.getGroup());
-        assertEquals( p1.value, pb1.getCreatorID());
+        assertEquals( p1.initialValue, pb1.getCreatorID());
 
         TagPath tp2 = new TagPath();
         tp2.addTag( new TagSequence(new TagPrivate(0x00091200, "p1"), 0)).addTag(new TagPrivateCreator(0x00230020, "s1"));
@@ -62,7 +64,7 @@ public class PrivateBlockTest {
         assertTrue(Arrays.equals( new int[]{0x00091200,0}, pb2.getItem() ));
         assertEquals( 0x20, pb2.getBlockTag());
         assertEquals( 0x0023, pb2.getGroup());
-        assertEquals( s1.value, pb2.getCreatorID());
+        assertEquals( s1.initialValue, pb2.getCreatorID());
 
         TagPath tp3 = new TagPath();
         tp3.addTag( new TagSequence(new TagPrivate(0x00091200, "p1"), 0))
@@ -72,6 +74,6 @@ public class PrivateBlockTest {
         assertTrue(Arrays.equals(new int[]{0x00091200,0,0x00232015,0}, pb3.getItem() ));
         assertEquals( 0x11, pb3.getBlockTag());
         assertEquals( 0x0025, pb3.getGroup());
-        assertEquals( s1_s1.value, pb3.getCreatorID());
+        assertEquals( s1_s1.initialValue, pb3.getCreatorID());
     }
 }

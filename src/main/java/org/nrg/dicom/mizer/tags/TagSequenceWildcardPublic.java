@@ -19,6 +19,7 @@ public class TagSequenceWildcardPublic extends Tag {
 
     private String wildcard;
     private String regex;
+    private String vr;
 
     private static final Logger logger = LoggerFactory.getLogger( TagSequenceWildcardPublic.class);
 
@@ -42,6 +43,16 @@ public class TagSequenceWildcardPublic extends Tag {
     }
 
     @Override
+    public String getVR() {
+        return vr;
+    }
+
+    @Override
+    public void setVR(String vr) {
+        this.vr = vr;
+    }
+
+    @Override
     public int asInt() {
         return -1;
     }
@@ -61,6 +72,11 @@ public class TagSequenceWildcardPublic extends Tag {
     public String getRegex() {
         regex = (regex != null)? regex: computeRegex();
         return regex;
+    }
+
+    @Override
+    public boolean isMatch( Tag tag) {
+        return tag.asString().matches(getRegex());
     }
 
     private String computeRegex() {

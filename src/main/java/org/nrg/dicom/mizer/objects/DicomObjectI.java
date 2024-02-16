@@ -15,10 +15,8 @@ import org.nrg.dicom.mizer.tags.Tag;
 import org.nrg.dicom.mizer.tags.TagPath;
 import org.nrg.dicom.mizer.values.Value;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
+import java.time.Period;
 import java.util.Iterator;
 import java.util.Optional;
 
@@ -44,15 +42,26 @@ public interface DicomObjectI {
 
     String getString(int tag);
 
+    String getString(int... tag);
+
+    String[] getStrings(TagPath tagPath);
+
+    String[] getStrings(int tag);
+
+    String[] getStrings(int... tag);
+
     byte[] getBytes( int tag) throws IOException;
 
     void putBytes( int tag, String vr, byte[] b);
 
     String getVR( int tag);
+    String getVR( TagPath tp);
 
-    String getString(int... tag);
+    Optional<Period> getAge(int tag);
 
     int resolvePrivateTag(int tag, String pvtCreator, boolean create);
+
+    Optional<int[]> resolveTagPath(TagPath tagPath);
 
     void assign(TagPath tp, String assignedString);
 
@@ -89,26 +98,36 @@ public interface DicomObjectI {
     Iterator<DicomElementI> iterator();
 
     boolean isEmpty();
+    boolean isEmpty(int tag);
+    boolean isEmpty(int[] tags);
+    int size();
 
     boolean contains( Tag tag);
 
     boolean contains( TagPath tagPath);
 
-    DicomObjectI getDicomObject( Tag tag);
+    DicomObjectI getDicomObject(Tag tag);
 
     Optional<DicomObjectI> getItem(TagPath tagPath);
 
     DicomObjectI getItem( int[] tags);
 
+    DicomElementI get( int tag);
     DicomElementI get( Tag tag);
 
     DicomElementI getElement( int tag);
 
     void putString(int[] tags, String s);
+    void putString(int[] tags, String vr, String s);
+    void putStrings(int[] tags, String[] s);
+    void putStrings(int[] tags, String vr, String[] s);
 
     void putString(int tag, String s);
+    void putString(int tag, String vr, String s);
+    void putStrings(int tag, String[] s);
+    void putStrings(int tag, String vr, String[] s);
 
-    int putString(int tag, String pvtCreatorID, String value);
+    int putCreatorIDString(int tag, String pvtCreatorID, String value);
 
     void removeTag(int tag);
 
@@ -121,6 +140,8 @@ public interface DicomObjectI {
     boolean isEmptyPrivateBlock( int tag);
 
     String toCompleteString();
+
+    void dump(PrintStream ps);
 
     /**
      * poke a hole for DicomEdit v4.

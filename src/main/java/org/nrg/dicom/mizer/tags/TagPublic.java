@@ -23,6 +23,7 @@ public class TagPublic extends Tag {
     private final String element;
     private final boolean singular;
     private String regex;
+    private String vr;
 
     private static final Logger logger = LoggerFactory.getLogger( TagPublic.class);
 
@@ -52,6 +53,16 @@ public class TagPublic extends Tag {
         return group + element;
     }
 
+    @Override
+    public String getVR() {
+        return vr;
+    }
+
+    @Override
+    public void setVR(String vr) {
+        this.vr = vr;
+    }
+
     public String toString() {
         return asString();
     }
@@ -71,6 +82,11 @@ public class TagPublic extends Tag {
     public String getRegex() {
         regex = (regex != null)? regex: computeBlockRegex( group) + computeBlockRegex( element);
         return regex;
+    }
+
+    @Override
+    public boolean isMatch( Tag tag) {
+        return tag.asString().matches(getRegex());
     }
 
     @Override

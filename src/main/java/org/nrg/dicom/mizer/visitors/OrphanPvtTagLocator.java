@@ -22,6 +22,10 @@ public class OrphanPvtTagLocator {
     private PvtBlockLocator pvtBlockLocator = new PvtBlockLocator();
     private PvtTagLocator pvtTagLocator = new PvtTagLocator();
 
+    public List<List<Integer>> apply( DicomObjectI dicomObject) {
+        return getOrphanPvtTags(dicomObject);
+    }
+
     public List<List<Integer>> getOrphanPvtTags( DicomObjectI dicomObject) {
         List<PrivateBlock> privateBlocks = pvtBlockLocator.getPvtBlockList( dicomObject);
         // List<int[]> is more natural here but List<int[]>::contains does not compare int[] contents.
