@@ -2,14 +2,24 @@ package org.nrg.dicom.mizer.service.impl;
 
 import com.google.common.collect.Maps;
 import org.nrg.dicom.mizer.service.MizerContext;
+import org.nrg.dicom.mizer.values.BooleanValue;
+import org.nrg.dicom.mizer.variables.BasicVariable;
 
-import java.util.Map;
-import java.util.Properties;
+import java.util.*;
 
 /**
  * Base implementation of MizerContext
  */
 public class MizerContextBase implements MizerContext {
+
+    public final static String REJECT_ENABLE = "reject:isEnabled";
+    public final static String REJECT_WARN_REJECTION_DISABLED = "reject:isWarnRejectionEnabled";
+
+    private final Map<String, Object> _context = Maps.newTreeMap(String.CASE_INSENSITIVE_ORDER);
+
+    private long _scriptId;
+    private boolean _record = true;
+
     public MizerContextBase() {
         this(0L, null);
     }
@@ -23,6 +33,8 @@ public class MizerContextBase implements MizerContext {
         if (context != null) {
             _context.putAll(context);
         }
+        setIgnoreRejection(false);
+        setElement( REJECT_WARN_REJECTION_DISABLED, "false");
     }
 
     /**
@@ -92,6 +104,16 @@ public class MizerContextBase implements MizerContext {
         _record = record;
     }
 
+    @Override
+    public boolean ignoreRejection() {
+        return Boolean.parseBoolean(getElement(REJECT_ENABLE).toString());
+    }
+
+    @Override
+    public void setIgnoreRejection(boolean ignoreRejection) {
+        setElement(REJECT_ENABLE, Boolean.valueOf(!ignoreRejection).toString());
+    }
+
     /**
      * Mizer contexts are equal if they have the same properties with the same values.
      *
@@ -118,8 +140,4 @@ public class MizerContextBase implements MizerContext {
         return _context != null ? _context.hashCode() : 0;
     }
 
-    private final Map<String, Object> _context = Maps.newTreeMap(String.CASE_INSENSITIVE_ORDER);
-
-    private long _scriptId;
-    private boolean _record = true;
 }

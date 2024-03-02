@@ -1,19 +1,11 @@
 package org.nrg.dicom.mizer.service.impl;
 
-import com.google.common.io.ByteStreams;
 import lombok.extern.slf4j.Slf4j;
-import org.dcm4che2.data.BasicDicomObject;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
-import org.dcm4che2.data.UID;
 import org.dcm4che2.io.DicomCodingException;
 import org.dcm4che2.io.DicomInputStream;
-import org.dcm4che2.io.DicomOutputStream;
-import org.nrg.dicom.mizer.objects.DicomObjectFactory;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.objects.*;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
-import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.transaction.operations.CallOnFile;
 
 import java.io.*;
@@ -36,7 +28,7 @@ import java.io.*;
  * "scriptId" into an object makes this function more opaque and harder to use.
  **/
 @Slf4j
-public class AnonymizeCallOnFileWithPixels extends CallOnFile<Void> {
+public class AnonymizeCallOnFileWithPixels extends CallOnFile<AnonymizationResult> {
     AnonymizeCallOnFileWithPixels(final File dicomFile, final Mizer mizer, final MizerContext mizerContext) {
         _dicomFile = dicomFile;
         _mizer = mizer;
@@ -49,19 +41,21 @@ public class AnonymizeCallOnFileWithPixels extends CallOnFile<Void> {
     // temporary file if the anonymization process is successful. The "anon_backup" directory
     // is left in place.
     @Override
-    public Void call() throws Exception {
+    public AnonymizationResult call() throws Exception {
         log.info("Preparing to anonymize file {} to {}", _dicomFile.getAbsolutePath(), getFile().getAbsolutePath());
         try (final FileInputStream file = new FileInputStream(_dicomFile);
              final BufferedInputStream buffer = new BufferedInputStream(file);
              final DicomInputStream dicom = new DicomInputStream(buffer);
              final FileOutputStream output = new FileOutputStream(getFile())) {
 
-            final DicomObjectI anonymized = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
-            anonymized.write( output);
+            final AnonymizationResult result = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
+            if (!(result instanceof AnonymizationResultReject) && !(result instanceof AnonymizationResultError)) {
+                result.getDicomObject().write( output);
+            }
+            return result;
         } catch (DicomCodingException e) {
             throw new IOException(e);
         }
-        return null;
     }
 
     private final File         _dicomFile;

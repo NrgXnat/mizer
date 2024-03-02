@@ -12,6 +12,7 @@ package org.nrg.dicom.mizer.service.impl.test;
 import org.dcm4che2.data.Tag;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.AnonymizationResult;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.VersionString;
@@ -27,9 +28,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Created by davidmaffitt on 4/7/17.
- */
 //@Component
 public class TestMizer extends AbstractMizer {
 
@@ -50,8 +48,8 @@ public class TestMizer extends AbstractMizer {
     }
 
     @Override
-    protected void anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context) throws MizerException {
-        return;
+    protected AnonymizationResult anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context) throws MizerException {
+        return null;
     }
 
     @Override

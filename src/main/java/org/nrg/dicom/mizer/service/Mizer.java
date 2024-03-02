@@ -2,6 +2,7 @@ package org.nrg.dicom.mizer.service;
 
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.AnonymizationResult;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.impl.MizerContextWithScript;
 import org.nrg.dicom.mizer.tags.TagPath;
@@ -27,16 +28,16 @@ public interface Mizer extends Comparable<Mizer> {
     int ValueLength      = 16;
 
     /**
-     * Anonymize the specified DICOM object in the given context.
+     * Anonymize the specified DICOM object in the given context. Excpetions are not thrown.
+     * Users must examine the returned {@link AnonymizationResult} for status.
      *
      * @param dobj    {@link DicomObjectI} the DICOM object to be transformed in-place.
      * @param context {@link MizerContext} the context to be applied to the transformation.
      *
-     * @return {@link DicomObjectI} the transformed object (same as input).
-     *
-     * @throws MizerException If an error occurs anonymizing the submitted DICOM data.
+     * @return {@link AnonymizationResult} containing the processed Dicom and related messages
+     * @throws {@link MizerException} for non-anonymization related problems.
      */
-    DicomObjectI anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
+    AnonymizationResult anonymize(DicomObjectI dobj, MizerContext context) throws MizerException;
 
     void setContext(MizerContextWithScript context) throws MizerException;
 

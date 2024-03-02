@@ -9,8 +9,10 @@ import org.dcm4che2.data.UID;
 import org.dcm4che2.io.DicomCodingException;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.DicomOutputStream;
+import org.nrg.dicom.mizer.objects.AnonymizationResult;
+import org.nrg.dicom.mizer.objects.AnonymizationResultError;
+import org.nrg.dicom.mizer.objects.AnonymizationResultReject;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicomtools.utilities.DicomUtils;
@@ -36,7 +38,7 @@ import java.io.*;
  * "scriptId" into an object makes this function more opaque and harder to use.
  **/
 @Slf4j
-public class AnonymizeCallOnFile extends CallOnFile<Void> {
+public class AnonymizeCallOnFile extends CallOnFile<AnonymizationResult> {
     AnonymizeCallOnFile(final File dicomFile, final Mizer mizer, final MizerContext mizerContext) {
         _dicomFile = dicomFile;
         _mizer = mizer;
@@ -49,7 +51,7 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
     // temporary file if the anonymization process is successful. The "anon_backup" directory
     // is left in place.
     @Override
-    public Void call() throws Exception {
+    public AnonymizationResult call() throws Exception {
         log.info("Preparing to anonymize file {} to {}", _dicomFile.getAbsolutePath(), getFile().getAbsolutePath());
         try (final FileInputStream file = new FileInputStream(_dicomFile);
              final BufferedInputStream buffer = new BufferedInputStream(file);
@@ -61,22 +63,24 @@ public class AnonymizeCallOnFile extends CallOnFile<Void> {
 
             dicom.setHandler(DicomUtils.getMaxStopTagInputHandler());
 
-            final DicomObjectI anonymized = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
-            final DicomObject  internal   = anonymized.getDcm4che2Object();
+            final AnonymizationResult result = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
+            if (!(result instanceof AnonymizationResultReject) && !(result instanceof AnonymizationResultError)) {
+                final DicomObject  internal   = result.getDicomObject().getDcm4che2Object();
 
-            final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ExplicitVRLittleEndian);
+                final String tsuid = internal.getString(Tag.TransferSyntaxUID, UID.ExplicitVRLittleEndian);
 
-            final DicomObject fileMetaInformation = new BasicDicomObject();
-            fileMetaInformation.initFileMetaInformation(internal.getString(Tag.SOPClassUID), internal.getString(Tag.SOPInstanceUID), tsuid);
-            dicomOutput.writeFileMetaInformation(fileMetaInformation);
+                final DicomObject fileMetaInformation = new BasicDicomObject();
+                fileMetaInformation.initFileMetaInformation(internal.getString(Tag.SOPClassUID), internal.getString(Tag.SOPInstanceUID), tsuid);
+                dicomOutput.writeFileMetaInformation(fileMetaInformation);
 
-            dicomOutput.writeDataset(internal, tsuid);
-            buffer.reset();
-            ByteStreams.copy(buffer, output);
+                dicomOutput.writeDataset(internal, tsuid);
+                buffer.reset();
+                ByteStreams.copy(buffer, output);
+            }
+            return result;
         } catch (DicomCodingException e) {
             throw new IOException(e);
         }
-        return null;
     }
 
     private final File         _dicomFile;
