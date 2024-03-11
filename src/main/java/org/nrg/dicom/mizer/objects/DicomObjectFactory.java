@@ -727,7 +727,15 @@ public class DicomObjectFactory {
          */
         @Override
         public boolean contains(int[] tagArray) {
-            return dobj.get(tagArray) != null;
+            if (isEven(tagArray.length)) {
+                return dobj.getNestedDicomObject(tagArray) != null;
+            } else {
+                return dobj.get(tagArray) != null;
+            }
+        }
+
+        private boolean isEven(int i) {
+            return (i | 1) > i;
         }
 
         @Override
