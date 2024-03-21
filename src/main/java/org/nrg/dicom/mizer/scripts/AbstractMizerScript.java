@@ -14,6 +14,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.google.common.io.CharStreams;
+import org.apache.commons.lang3.StringUtils;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.service.VersionString;
 import org.nrg.dicom.mizer.tags.TagPath;
@@ -113,7 +114,7 @@ public abstract class AbstractMizerScript implements MizerScript {
     }
 
     private String mustEndWithNewline(String line) {
-        return line.endsWith("\n")? line: line +"\n";
+        return line == null ? "\n" : StringUtils.appendIfMissing(line, "\n");
     }
 
     public List<String> getStatements() {
