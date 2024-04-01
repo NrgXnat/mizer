@@ -390,8 +390,12 @@ public class DicomObjectFactory {
                         return Optional.ofNullable(null);
                     }
                     tagArray.add(theTag);
-                    tagArray.add(itemNumber);
-                    item = de.getDicomObject(itemNumber);
+                    if( hasItem(de, itemNumber)) {
+                        tagArray.add(itemNumber);
+                        item = de.getDicomObject(itemNumber);
+                    } else {
+                        return Optional.ofNullable(null);
+                    }
                 } else if (t instanceof TagPublic) {
                     if (! item.contains(t.asInt())) {
                         return Optional.ofNullable(null);
@@ -419,6 +423,10 @@ public class DicomObjectFactory {
                 }
             }
             return Optional.of(TagPath.copyListToArray(tagArray));
+        }
+
+        private boolean hasItem(DicomElement de, int itemNumber) {
+            return itemNumber < de.countItems();
         }
 
         public int[] resolve(TagPath tagPath, boolean create) {
