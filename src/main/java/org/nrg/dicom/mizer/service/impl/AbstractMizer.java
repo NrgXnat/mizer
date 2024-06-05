@@ -1,12 +1,12 @@
 package org.nrg.dicom.mizer.service.impl;
 
 import com.google.common.collect.ImmutableList;
+import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.dcm4che2.data.*;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.AnonymizationResult;
-import org.nrg.dicom.mizer.objects.AnonymizationResultSeverity;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.MizerContext;
@@ -14,17 +14,18 @@ import org.nrg.dicom.mizer.service.VersionString;
 import org.nrg.dicom.mizer.variables.Variable;
 
 import javax.annotation.Nonnull;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Base Mizer implementation.
- *
- * Provides implementation of standard mizer operations valid across versions.
+ * Base Mizer implementation. Provides implementation of standard mizer operations valid across versions.
  */
 public abstract class AbstractMizer implements Mizer {
+    private static final Pattern VERSION_STATEMENT = Pattern.compile("^\\s*version\\s+\"\\s*(?<version>\\d+\\.\\d+)\\s*\"\\s*$");
+
     /**
      * Creates an instance of the mizer class with the submitted version strings.
      *
@@ -188,18 +189,19 @@ public abstract class AbstractMizer implements Mizer {
     }
 
     /**
-     * Parse the version string out of the script file.
-     *
-     * This method is called on the List of string statements.
+     * Parse the version string out of the script file. This method is called on the List of string statements.
      * Assumes the script file contains a line with format 'version "some-string"'. The version string is some-string
      * with the double-quotes removed.
      *
      * @return the version string or the empty string if it is not found.
      */
     private static String parseVersionString(List<String> statements) {
-        for(final String statement: statements) {
-            if( statement.startsWith("version")) {
-                return statement.split("\\s")[1].replaceAll("\"", "");
+        if (CollectionUtils.isNotEmpty(statements)) {
+            for (final String statement : statements) {
+                final Matcher matcher = VERSION_STATEMENT.matcher(statement);
+                if (matcher.matches()) {
+                    return matcher.group("version");
+                }
             }
         }
         return "";
