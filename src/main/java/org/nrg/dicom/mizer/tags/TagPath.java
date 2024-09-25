@@ -194,7 +194,6 @@ public class TagPath  implements Comparable<TagPath> {
                 break;
             }
         }
-        singular = singular && ! isLastTagSequence();
         return singular;
     }
 

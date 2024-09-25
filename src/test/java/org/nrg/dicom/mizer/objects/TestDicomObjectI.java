@@ -229,6 +229,57 @@ public class TestDicomObjectI {
     }
 
     @Test
+    public void resolveMultiItemSeqMissingItem() {
+        TestTag t1 = new TestTag(0x00100010, "t1");
+        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221,0,0x00209164}, "t2_0_t1");
+        TestSeqTag t2_1_t1 = new TestSeqTag(new int[]{0x00209221,1,0x00209164}, "t2_1_t1");
+
+        DicomObjectI dobj = DicomObjectFactory.newInstance();
+        put(dobj, t1);
+        put(dobj, t2_0_t1);
+//        put(dobj, t2_1_t1);
+
+        assertTrue(dobj.contains(t1.tag));
+        assertTrue(dobj.contains(t2_0_t1.tag));
+
+        TagPath tp2_0_1 = new TagPath();
+        tp2_0_1.addTag(new TagSequence( new TagPublic(t2_0_t1.tag[0]), 0));
+        tp2_0_1.addTag(new TagPublic(t2_0_t1.tag[2]));
+        assertArrayEquals(new int[]{0x00209221,0,0x00209164}, dobj.resolveTagPath(tp2_0_1).get());
+
+        TagPath tp2_1_1 = new TagPath();
+        tp2_1_1.addTag(new TagSequence( new TagPublic(t2_0_t1.tag[1]), 1));
+        tp2_1_1.addTag(new TagPublic(t2_0_t1.tag[2]));
+        assertFalse( dobj.resolveTagPath(tp2_1_1).isPresent());
+    }
+
+    @Test
+    public void resolveCreateMissingItem() {
+        TestTag t1 = new TestTag(0x00100010, "t1");
+        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221,0,0x00209164}, "t2_0_t1");
+        TestSeqTag t2_1_t1 = new TestSeqTag(new int[]{0x00209221,1,0x00209164}, "t2_1_t1");
+
+        DicomObjectI dobj = DicomObjectFactory.newInstance();
+        put(dobj, t1);
+        put(dobj, t2_0_t1);
+        // This tag is missing
+        // put(dobj, t2_1_t1);
+
+        assertTrue(dobj.contains(t1.tag));
+        assertTrue(dobj.contains(t2_0_t1.tag));
+
+        TagPath tp2_0_1 = new TagPath();
+        tp2_0_1.addTag(new TagSequence( new TagPublic(t2_0_t1.tag[0]), 0));
+        tp2_0_1.addTag(new TagPublic(t2_0_t1.tag[2]));
+        assertArrayEquals(new int[]{0x00209221,0,0x00209164}, dobj.resolveTagPath(tp2_0_1).get());
+
+        TagPath tp2_1_1 = new TagPath();
+        tp2_1_1.addTag(new TagSequence( new TagPublic(t2_1_t1.tag[1]), 1));
+        tp2_1_1.addTag(new TagPublic(t2_1_t1.tag[2]));
+        assertFalse( dobj.resolveTagPath(tp2_1_1).isPresent());
+    }
+
+    @Test
     public void testMixedSeqsRetain() throws MizerException {
         String script = "retainPrivateTags[ (0019,{pb1}02)/(0023,{pb2}15)[%]/*]";
         TestTag t1 = new TestTag(0x00100010, "t1");
