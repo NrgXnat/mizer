@@ -116,7 +116,7 @@ public class TagSequenceWildcard extends Tag {
                 s = "(/?[^/]+/){1}";
                 break;
             default:
-                String msg = String.format("Unknown sequence wildcard: %s.", wildcard);
+                String msg = "Unknown sequence wildcard: %s.".formatted(wildcard);
                 logger.error( msg);
                 throw new IllegalArgumentException( msg);
         }

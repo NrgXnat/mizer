@@ -108,8 +108,7 @@ public class TagSequence extends Tag {
     @Override
     public int compareTo( Tag thatTag) {
         int c = super.compareTo( thatTag);
-        if( c == 0 && thatTag instanceof TagSequence) {
-            TagSequence thatSeqTag = (TagSequence) thatTag;
+        if( c == 0 && thatTag instanceof TagSequence thatSeqTag) {
             if( isItemWild()) {
                 c = ( thatSeqTag.isItemWild())? 0: 1;
             }

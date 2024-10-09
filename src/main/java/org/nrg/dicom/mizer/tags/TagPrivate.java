@@ -41,7 +41,7 @@ public class TagPrivate extends Tag {
         this.singular = ! (hasWildCard( group) || hasWildCard( element) );
         this.pvtCreatorID = (pvtCreatorID != null)? pvtCreatorID: UNKNOWN_PVT_CREATOR_ID_LABEL;
         if( pvtCreatorID == null) {
-            String msg = String.format("Private tag with null creator ID. group = '%s', element = '%s'", group, element);
+            String msg = "Private tag with null creator ID. group = '%s', element = '%s'".formatted(group, element);
             logger.warn( msg);
         }
     }
@@ -53,7 +53,7 @@ public class TagPrivate extends Tag {
         this.singular = true;
         this.pvtCreatorID = (pvtCreatorID != null)? pvtCreatorID: UNKNOWN_PVT_CREATOR_ID_LABEL;
         if( pvtCreatorID == null) {
-            String msg = String.format("Private tag with null creator ID. tag = '%08X'.", tag);
+            String msg = "Private tag with null creator ID. tag = '%08X'.".formatted(tag);
             logger.warn( msg);
         }
     }
@@ -159,7 +159,7 @@ public class TagPrivate extends Tag {
 
     private String computePvtCreatorRegex(String s) {
         if( pvtCreatorID == null) {
-            throw new IllegalArgumentException(String.format("Null pvtCreatorID with group '%s', element '%s'", group, element));
+            throw new IllegalArgumentException("Null pvtCreatorID with group '%s', element '%s'".formatted(group, element));
         }
         // return "\\Q" + pvtCreatorID + "\\E";
         return "\"" + Pattern.quote(  pvtCreatorID) + "\"";

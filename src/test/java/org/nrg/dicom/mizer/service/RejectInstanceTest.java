@@ -39,8 +39,10 @@ public class RejectInstanceTest {
             assertEquals(t1.initialValue, dicom.getString(t1.tag));
 
             String script =
-                    "version \"6.6\"\n" +
-                    "reject[]\n";
+                    """
+                    version "6.6"
+                    reject[]
+                    """;
 
             final Map<String, Object> elements = new HashMap<>();
 //            elements.put("project", "XNAT_01");

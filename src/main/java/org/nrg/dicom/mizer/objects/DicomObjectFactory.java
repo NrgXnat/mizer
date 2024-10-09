@@ -253,10 +253,10 @@ public class DicomObjectFactory {
                     case "D":
                         return Optional.of(Period.ofDays(length));
                     default:
-                        throw new IllegalArgumentException(String.format("Unknown age format in tag %d: '%s'", tag, ageString));
+                        throw new IllegalArgumentException("Unknown age format in tag %d: '%s'".formatted(tag, ageString));
                 }
             } catch (Exception e) {
-                throw new IllegalArgumentException(String.format("Error parsing age in tag %d: '%s'", tag, ageString));
+                throw new IllegalArgumentException("Error parsing age in tag %d: '%s'".formatted(tag, ageString));
             }
         }
 
@@ -372,14 +372,12 @@ public class DicomObjectFactory {
             boolean create = false;
 
             for (Tag t : tagPath.getTags()) {
-                if (t instanceof TagSequence) {
-                    TagSequence ts = (TagSequence) t;
+                if (t instanceof TagSequence ts) {
                     int itemNumber = ts.getItemNumberAsInt();
                     Tag tag = ts.getTag();
                     int theTag = t.asInt();
 
-                    if (tag instanceof TagPrivate) {
-                        TagPrivate tagPrivate = (TagPrivate) tag;
+                    if (tag instanceof TagPrivate tagPrivate) {
                         theTag = item.resolveTag(theTag, tagPrivate.getPvtCreatorID(), create);
                         if (theTag == -1) {
                             return Optional.ofNullable(null);
@@ -401,15 +399,13 @@ public class DicomObjectFactory {
                         return Optional.ofNullable(null);
                     }
                     tagArray.add(t.asInt());
-                } else if (t instanceof TagPrivateCreator) {
-                    TagPrivateCreator tpc = (TagPrivateCreator) t;
+                } else if (t instanceof TagPrivateCreator tpc) {
                     int resolvedTag = item.resolveTag(t.asInt(), tpc.getPvtCreatorID(), create);
                     if (resolvedTag == -1) {
                         return Optional.ofNullable(null);
                     }
                     tagArray.add(resolvedTag);
-                } else if (t instanceof TagPrivate) {
-                    TagPrivate tagPrivate = (TagPrivate) t;
+                } else if (t instanceof TagPrivate tagPrivate) {
                     int resolvedTag = item.resolveTag(t.asInt(), tagPrivate.getPvtCreatorID(), create);
                     if (resolvedTag == -1) {
                         return Optional.ofNullable(null);
@@ -434,11 +430,9 @@ public class DicomObjectFactory {
             DicomObject tmpdobj = dobj;
 
             for (Tag t : tagPath.getTags()) {
-                if (t instanceof TagSequence) {
-                    TagSequence ts = (TagSequence) t;
+                if (t instanceof TagSequence ts) {
                     Tag tag = ts.getTag();
-                    if (tag instanceof TagPrivate) {
-                        TagPrivate tagPrivate = (TagPrivate) tag;
+                    if (tag instanceof TagPrivate tagPrivate) {
                         int resolvedTag = tmpdobj.resolveTag(tag.asInt(), tagPrivate.getPvtCreatorID(), create);
                         if (resolvedTag == -1) {
                             DicomElement de = tmpdobj.putSequence(tag.asInt());
@@ -460,12 +454,10 @@ public class DicomObjectFactory {
                     }
                 } else if (t instanceof TagPublic) {
                     tagArray.add(t.asInt());
-                } else if (t instanceof TagPrivateCreator) {
-                    TagPrivateCreator tpc = (TagPrivateCreator) t;
+                } else if (t instanceof TagPrivateCreator tpc) {
                     int resolvedTag = tmpdobj.resolveTag(t.asInt(), tpc.getPvtCreatorID(), false);
                     tagArray.add(resolvedTag);
-                } else if (t instanceof TagPrivate) {
-                    TagPrivate tagPrivate = (TagPrivate) t;
+                } else if (t instanceof TagPrivate tagPrivate) {
                     int resolvedTag = tmpdobj.resolveTag(t.asInt(), tagPrivate.getPvtCreatorID(), true);
                     if (resolvedTag == -1) {
                         tmpdobj.putString(tagPrivate.getPvtCreatorIDTag(), VR.LO, tagPrivate.getPvtCreatorID());
@@ -699,12 +691,12 @@ public class DicomObjectFactory {
 
         @Override
         public boolean contains(Tag tag) {
-            if (tag instanceof TagPublic) {
-                return contains((TagPublic) tag);
-            } else if (tag instanceof TagPrivate) {
-                return contains((TagPrivate) tag);
-            } else if (tag instanceof TagSequence) {
-                return contains((TagSequence) tag);
+            if (tag instanceof TagPublic public1) {
+                return contains(public1);
+            } else if (tag instanceof TagPrivate private1) {
+                return contains(private1);
+            } else if (tag instanceof TagSequence sequence) {
+                return contains(sequence);
             }
             return false;
         }

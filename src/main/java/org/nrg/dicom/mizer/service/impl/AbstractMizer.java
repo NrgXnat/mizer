@@ -100,8 +100,7 @@ public abstract class AbstractMizer implements Mizer {
      */
     @Override
     public boolean understands(final MizerContext context) throws MizerException {
-        if (context instanceof MizerContextWithScript) {
-            final MizerContextWithScript scriptContext = (MizerContextWithScript) context;
+        if (context instanceof MizerContextWithScript scriptContext) {
             final String                 scriptVersion = parseVersionString(scriptContext.getScript());
             if (StringUtils.isBlank(scriptVersion)) {
                 return getMaxSupportedVersion().toString().startsWith("4.");

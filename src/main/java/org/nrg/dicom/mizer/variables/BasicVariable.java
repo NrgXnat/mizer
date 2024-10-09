@@ -186,7 +186,7 @@ public class BasicVariable implements Variable {
      */
     @Override
     public boolean equals(final Object object) {
-        return object instanceof Variable && getName().equals(((Variable) object).getName());
+        return object instanceof Variable v && getName().equals(v.getName());
     }
 
     /**

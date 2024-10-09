@@ -80,7 +80,7 @@ public final class SingleTagValue extends AbstractMizerValue {
      * @see java.lang.Object#equals(java.lang.Object)
      */
     public boolean equals(final Object o) {
-        return o instanceof SingleTagValue && _tag == ((SingleTagValue) o)._tag;
+        return o instanceof SingleTagValue stv && _tag == stv._tag;
     }
 
     /*

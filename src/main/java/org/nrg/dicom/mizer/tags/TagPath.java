@@ -68,7 +68,7 @@ public class TagPath  implements Comparable<TagPath> {
     public Tag getTag(int i) { return (i < tags.size())? tags.get(i): null;}
 
     public Tag getLastTag() {
-        return (tags.size() > 0)? tags.get(tags.size()-1): null;
+        return (tags.size() > 0)? tags.getLast(): null;
     }
 
     public TagPath getParentTagPath() {
@@ -88,8 +88,7 @@ public class TagPath  implements Comparable<TagPath> {
         List<Integer> tagList = new ArrayList<>();
 
         for( Tag t: tags) {
-            if( t instanceof TagSequence) {
-                TagSequence ts = (TagSequence) t;
+            if( t instanceof TagSequence ts) {
                 tagList.add( ts.getTag().asInt());
                 tagList.add( ts.getItemNumberAsInt());
             }
@@ -198,7 +197,7 @@ public class TagPath  implements Comparable<TagPath> {
     }
 
     private boolean isLastTagSequence() {
-        return ( tags.isEmpty())? false: TagSequence.class.isInstance(tags.get(tags.size() - 1));
+        return ( tags.isEmpty())? false: TagSequence.class.isInstance(tags.getLast());
     }
 
     /**
@@ -216,7 +215,7 @@ public class TagPath  implements Comparable<TagPath> {
      * @return
      */
     public boolean isPrivateCreatorID() {
-        return !tags.isEmpty() && tags.get(tags.size() - 1) instanceof TagPrivateCreator;
+        return !tags.isEmpty() && tags.getLast() instanceof TagPrivateCreator;
     }
 
     /**
@@ -225,7 +224,7 @@ public class TagPath  implements Comparable<TagPath> {
      * @return
      */
     public boolean isSequence() {
-        return !tags.isEmpty() && tags.get(tags.size() - 1) instanceof TagSequence;
+        return !tags.isEmpty() && tags.getLast() instanceof TagSequence;
     }
 
     /**

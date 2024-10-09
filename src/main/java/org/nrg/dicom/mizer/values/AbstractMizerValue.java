@@ -78,7 +78,7 @@ public abstract class AbstractMizerValue implements Value {
 
     @Override
     public String asString() {
-        return _value != null ? (_value instanceof String ? (String) _value : _value.toString()) : null;
+        return _value != null ? (_value instanceof String s ? s : _value.toString()) : null;
     }
 
     @Override

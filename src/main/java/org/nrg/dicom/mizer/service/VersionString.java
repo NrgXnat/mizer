@@ -34,7 +34,7 @@ public class VersionString implements Comparable<VersionString> {
     public VersionString(final String version) {
         final Matcher matcher;
         if (StringUtils.isBlank(version) || !(matcher = VERSION_STRING.matcher(version)).find()) {
-            throw new IllegalArgumentException(String.format(INVALID_VERSION, StringUtils.defaultIfBlank(version, "[blank]")));
+            throw new IllegalArgumentException(INVALID_VERSION.formatted(StringUtils.defaultIfBlank(version, "[blank]")));
         }
 
         major = parse(matcher, "major");

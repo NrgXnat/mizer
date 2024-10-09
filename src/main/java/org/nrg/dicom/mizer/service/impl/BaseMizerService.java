@@ -68,8 +68,8 @@ public class BaseMizerService implements MizerService {
     public boolean setContext(MizerContext context) {
         try {
             Mizer mizer = findMizer( context);
-            if( context instanceof MizerContextWithScript) {
-                mizer.setContext( (MizerContextWithScript) context);
+            if( context instanceof MizerContextWithScript script) {
+                mizer.setContext( script);
                 return true;
             }
         } catch (MizerException e) {
@@ -85,8 +85,8 @@ public class BaseMizerService implements MizerService {
     public boolean removeContext(MizerContext context) {
         try {
             Mizer mizer = findMizer( context);
-            if( context instanceof MizerContextWithScript) {
-                mizer.removeContext( (MizerContextWithScript) context);
+            if( context instanceof MizerContextWithScript script) {
+                mizer.removeContext( script);
                 return true;
             }
         } catch (MizerException e) {
@@ -314,10 +314,10 @@ public class BaseMizerService implements MizerService {
                 return mizer;
             }
         }
-        if (context instanceof MizerContextWithScript) {
-            final Matcher matcher = INVALID_VERSION_FORMAT.matcher(((MizerContextWithScript) context).getScriptAsString());
+        if (context instanceof MizerContextWithScript script) {
+            final Matcher matcher = INVALID_VERSION_FORMAT.matcher(script.getScriptAsString());
             if (matcher.find()) {
-                throw new MizerException(String.format(INVALID_VERSION_MESSAGE, matcher.group("expression")));
+                throw new MizerException(INVALID_VERSION_MESSAGE.formatted(matcher.group("expression")));
             }
         }
         throw new MizerException("The Mizer service failed to find a Mizer implementation that knows how to handle your script");
@@ -335,8 +335,8 @@ public class BaseMizerService implements MizerService {
         if (script instanceof List) {
             //noinspection unchecked
             mizerContext.setScript((List<String>) script);
-        } else if (script instanceof InputStream) {
-            mizerContext.setScript((InputStream) script);
+        } else if (script instanceof InputStream stream) {
+            mizerContext.setScript(stream);
         } else {
             mizerContext.setScript(script.toString());
         }

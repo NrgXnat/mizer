@@ -168,7 +168,7 @@ public abstract class Tag implements Comparable<Tag> {
             return s;
         }
         else {
-            throw new IllegalArgumentException(String.format("Invalid group: '%s'", s));
+            throw new IllegalArgumentException("Invalid group: '%s'".formatted(s));
         }
     }
 
@@ -180,7 +180,7 @@ public abstract class Tag implements Comparable<Tag> {
             return TagPrivate.DEFAULT_ELEMENT_BLOCK + s;
         }
         else {
-            throw new IllegalArgumentException(String.format("Invalid element: '%s'", s));
+            throw new IllegalArgumentException("Invalid element: '%s'".formatted(s));
         }
     }
 
@@ -260,7 +260,7 @@ public abstract class Tag implements Comparable<Tag> {
                     sb.append("[02468aceACE]");
                     break;
                 default:
-                    String msg = String.format("Unexpected character in tag block: %s", c);
+                    String msg = "Unexpected character in tag block: %s".formatted(c);
                     logger.error( msg);
                     throw new IllegalArgumentException( msg);
             }
@@ -300,7 +300,7 @@ public abstract class Tag implements Comparable<Tag> {
     public static int getPrivateCreatorIDTag( int tag) throws IllegalArgumentException {
         if( Tag.isPrivateCreatorDataTag( tag)) return tag;
         else if( Tag.isPrivateDataTag( tag)) return Tag.getTag( Tag.getGroup(tag), 0, Tag.getPrivateBlock( tag));
-        else throw new IllegalArgumentException( String.format("Cannot find private-creator-id tag for tag 0x%08X", tag));
+        else throw new IllegalArgumentException( "Cannot find private-creator-id tag for tag 0x%08X".formatted(tag));
     }
 
 }

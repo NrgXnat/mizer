@@ -96,8 +96,7 @@ public final class MessageFormatValue extends AbstractMizerValue {
      * {@inheritDoc}
      */
     public boolean equals(final Object o) {
-        if (o instanceof MessageFormatValue) {
-            final MessageFormatValue other = (MessageFormatValue)o;
+        if (o instanceof MessageFormatValue other) {
             return _format.equals(other._format) && _values.equals(other._values);
         } else {
             return false;

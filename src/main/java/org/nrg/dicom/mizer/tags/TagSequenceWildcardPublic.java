@@ -95,7 +95,7 @@ public class TagSequenceWildcardPublic extends Tag {
                 s = "([0-9a-fA-F]{8}(\\[[0-9]+\\])?){1}";
                 break;
             default:
-                String msg = String.format("Unknown sequence wildcard: %s.", wildcard);
+                String msg = "Unknown sequence wildcard: %s.".formatted(wildcard);
                 logger.error( msg);
                 throw new IllegalArgumentException( msg);
         }
