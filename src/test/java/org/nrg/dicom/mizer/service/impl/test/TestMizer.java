@@ -13,6 +13,7 @@ import org.dcm4che2.data.Tag;
 import org.nrg.dicom.mizer.exceptions.MizerContextException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.AnonymizationResult;
+import org.nrg.dicom.mizer.objects.AnonymizationResultSuccess;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.service.MizerContext;
 import org.nrg.dicom.mizer.service.VersionString;
@@ -23,15 +24,21 @@ import org.nrg.dicom.mizer.tags.TagPublic;
 import org.nrg.dicom.mizer.variables.BasicVariable;
 import org.nrg.dicom.mizer.variables.Variable;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 //@Component
 public class TestMizer extends AbstractMizer {
 
     private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("6.0"));
+    public static final Set<Variable> REFERENCED_VARIABLES = new HashSet<>(Arrays.asList(
+            new BasicVariable("project"),
+            new BasicVariable("subject"),
+            new BasicVariable("session")));
+    public static final Set<TagPath> REFERENCED_TAG_PATHS = new HashSet<>(Arrays.asList(
+            new TagPath().addTag( new TagPublic( 0x00100010)),
+            new TagPath().addTag( new TagPublic( Tag.PixelData - 1))
+    ));
+    public static final String RESULT_MESSAGE = "from TestMizer.";
 
     public TestMizer() {
         super(supportedVersions);
@@ -49,7 +56,7 @@ public class TestMizer extends AbstractMizer {
 
     @Override
     protected AnonymizationResult anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context) throws MizerException {
-        return null;
+        return new AnonymizationResultSuccess(dicomObject,RESULT_MESSAGE);
     }
 
     @Override
@@ -84,9 +91,7 @@ public class TestMizer extends AbstractMizer {
      */
     @Override
     public Set<org.nrg.dicom.mizer.tags.TagPath> getScriptTags(final MizerContext context) {
-        TagPath tagPath = new TagPath();
-        tagPath.addTag( new TagPublic( Tag.PixelData - 1));
-        return Collections.singleton( tagPath);
+        return REFERENCED_TAG_PATHS;
     }
 
     /**
@@ -94,9 +99,7 @@ public class TestMizer extends AbstractMizer {
      */
     @Override
     public void getReferencedVariables(final MizerContext context, final Set<Variable> variables) throws MizerContextException {
-        variables.add(new BasicVariable("project"));
-        variables.add(new BasicVariable("subject"));
-        variables.add(new BasicVariable("session"));
+        variables.addAll(REFERENCED_VARIABLES);
     }
 
     @Override

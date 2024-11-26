@@ -87,15 +87,7 @@ public class DicomObjectFactory {
         }
 
         /**
-         * Return the value(s) at the specified tagPath as a String.
-         *
-         * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
-         *
-         * @param tagPath The {@link TagPath tag path} to retrieve.
-         *
-         * @return String representation of value(s) at specified tagPath. null if the tag does not exist, empty string if tag exists but is empty.
-         *
-         * @throws NumberFormatException if tagPath contains wildcard chars and does not resolve to a unique tag.
+         * {@inheritDoc}
          */
         @Override
         public String getString(TagPath tagPath) {
@@ -103,19 +95,8 @@ public class DicomObjectFactory {
             return getString(tagArray);
         }
 
-        public String[] getStrings(TagPath tagPath) {
-            int[] tagArray = this.resolve(tagPath, false);
-            return getStrings(tagArray);
-        }
-
         /**
-         * Return the value(s) at the specified tag as a String.
-         *
-         * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
-         *
-         * @param tag The tag to retrieve.
-         *
-         * @return String representation of value(s) at specified tag. null if the tag does not exist, empty string if tag exists but is empty.
+         * {@inheritDoc}
          */
         @Override
         public String getString(int tag) {
@@ -127,6 +108,27 @@ public class DicomObjectFactory {
             return value;
         }
 
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public String getString(final int... tagArray) {
+            String[] strings = getStrings(tagArray);
+            return joinMultipleValues( strings);
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public String[] getStrings(TagPath tagPath) {
+            int[] tagArray = this.resolve(tagPath, false);
+            return getStrings(tagArray);
+        }
+
+        /**
+         * {@inheritDoc}
+         */
         @Override
         public String[] getStrings(int tag) {
             int[] tagArray = new int[]{tag};
@@ -138,24 +140,9 @@ public class DicomObjectFactory {
         }
 
         /**
-         * Return the value(s) at the specified tag array as a String.
-         *
-         * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
-         *
-         * @param tagArray An array of tags to evaluate.
-         *
-         * @return String representation of value(s) at specified tag. null if the tag does not exist, empty string if tag exists but is empty.
+         * {@inheritDoc}
+         * All implementations of getString and getStrings ultimately rely on this method.
          */
-        @Override
-        public String getString(final int... tagArray) {
-            String[] strings = getStrings(tagArray);
-            return joinMultipleValues( strings);
-        }
-
-        protected String joinMultipleValues( String[] strings) {
-            return (strings != null) ? stream(strings).collect(Collectors.joining("\\")) : null;
-        }
-
         @Override
         public String[] getStrings(final int... tagArray) {
             // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
@@ -174,6 +161,15 @@ public class DicomObjectFactory {
                 strings[0] = dobj.getString(tagArray);
             }
              return strings;
+        }
+
+        /**
+         * Join string array into a single string using the DICOM-standard-separator backslash.
+         * @param strings array to join
+         * @return concatenated strings joined with DICOM-standard backslash
+         */
+        protected String joinMultipleValues( String[] strings) {
+            return (strings != null) ? stream(strings).collect(Collectors.joining("\\")) : null;
         }
 
         @Override
@@ -479,6 +475,11 @@ public class DicomObjectFactory {
             return TagPath.copyListToArray(tagArray);
         }
 
+        /**
+         * TODO this is dead code. The implementation always returns null.
+         * @param tag
+         * @return
+         */
         @Override
         public DicomObjectI getDicomObject(Tag tag) {
             return null;
@@ -487,7 +488,8 @@ public class DicomObjectFactory {
         @Override
         public Optional<DicomObjectI> getItem(TagPath tagPath) {
             if( tagPath.isSingular() && tagPath.isSequence()) {
-                return Optional.of( new MizerDicomObject( dobj.getNestedDicomObject( tagPath.getTagsAsArray())));
+                DicomObject nestedDicomObject = dobj.getNestedDicomObject( tagPath.getTagsAsArray());
+                return (nestedDicomObject != null)? Optional.of( new MizerDicomObject(nestedDicomObject)): Optional.ofNullable(null);
             }
             return Optional.empty();
         }
@@ -500,7 +502,8 @@ public class DicomObjectFactory {
         @Override
         public DicomObjectI getItem( int[] tags) {
             try {
-                return new MizerDicomObject(dobj.getNestedDicomObject(tags));
+                DicomObject nestedDicomObject = dobj.getNestedDicomObject(tags);
+                return (nestedDicomObject != null)? new MizerDicomObject(nestedDicomObject): null;
             } catch (Exception e) {
                 logger.error("Error finding item {}", tags);
                 return null;
@@ -583,19 +586,52 @@ public class DicomObjectFactory {
         private void putString(int tag, VR vr, String s) {
             // VR is not an enum.
             switch (vr.toString()) {
-                case "OB":
-                case "OD":
+                case "AE":
+                case "AS":
+                case "AT":
+                case "CS":
+                case "DA":
+                case "DS":
+                case "DT":
+                case "FD":
+                case "FL":
+                case "IS":
+                case "LO":
+                case "LT":
+                case "PN":
+                case "SH":
+                case "SL":
+                case "SQ":
+                case "SS":
+                case "ST":
+                case "TM":
+                case "UL":
+                case "US":
+                case "UT":
+                case "UI":
+                    dobj.putString(tag, vr, s);
+                    break;
+                case "UR":
+                    dobj.putString(tag, vr, s);
+                    break;
                 case "OF":
+                    // OF can be a stream of floats. There is not an established way to encode multiple floats in
+                    // a string, so we assume the string contains a single float. Throws NumberFormatException if
+                    // string is not a valid float.
+                    dobj.putFloat(tag, vr, Float.parseFloat(s));
+                    break;
+                case "OB":
                 case "OW":
                 case "UN":
-                    // dcm4che2 does not have OL, OV
-//                case "OL":
-//                case "OV":
+                    // These VRs do not have a dcmche putString implementation since encoding their values in a string is
+                    // fraught. Try something basic here.
+                    // OD, OL, OV, SV, UC, UV are unknown by dcm4che2
                     dobj.putBytes(tag, vr, s.getBytes(StandardCharsets.UTF_8));
                     break;
                 default:
-                    dobj.putString(tag, vr, s);
-                    break;
+                    String msg = String.format("Unexpected vr = %s. String value = %s", vr, s);
+                    logger.error(msg);
+                    throw new RuntimeException(msg);
             }
         }
 
@@ -719,9 +755,17 @@ public class DicomObjectFactory {
             return dobj.contains(tag);
         }
 
+        /**
+         * This will ignore the pvt block portion of the tag and will find the tag in whatever block is assigned to the
+         * provided creator id.
+         *
+         * @param tag
+         * @param pvtCreatorID
+         * @return
+         */
         @Override
         public boolean contains(int tag, String pvtCreatorID) {
-            return ! dobj.contains( dobj.resolveTag( tag, pvtCreatorID));
+            return  dobj.contains( dobj.resolveTag( tag, pvtCreatorID));
         }
 
         /**
@@ -746,6 +790,13 @@ public class DicomObjectFactory {
             return (i | 1) > i;
         }
 
+        /**
+         * Return the private-creator id of the supplied tag.
+         *
+         * @param t
+         * @return the private creator id of the block regardless if the block is populated, null if the block does not have a creator id.
+         * throws IllegalArgument exception if tag is not private or if it is a private creator id element
+         */
         @Override
         public String getPrivateCreator(int t) {
             return dobj.getPrivateCreator(t);
@@ -803,55 +854,6 @@ public class DicomObjectFactory {
         private InputStream getInputStream(final File f) throws IOException {
             final InputStream fin = new BufferedInputStream( new FileInputStream(f));
             return f.getName().endsWith("gz") ? new GZIPInputStream(fin) : fin;
-        }
-
-        private void deleteEmptyItems(org.dcm4che2.data.DicomObject dicomObject) {
-            Iterator<DicomElement> it = dicomObject.iterator();
-            while (it.hasNext()) {
-                DicomElement de = it.next();
-                deleteEmptyItems(de, dicomObject);
-            }
-        }
-
-        private void deleteEmptyItems(DicomElement de, DicomObject parent) {
-            if (de.hasItems()) {
-                if( ! de.isEmpty()) {
-                    if( 0x7FE00010 != de.tag()) {
-                        List<DicomObject> items = getItems(de);
-
-                        for (DicomObject item : items) {
-                            if (item.isEmpty()) {
-                                de.removeDicomObject(item);
-                            } else {
-                                deleteEmptyItems(item);
-                            }
-                        }
-                        if (ifItemsAreEmpty(items)) {
-                            parent.remove(de.tag());
-                        }
-                    }
-                }
-                else {
-                    parent.remove( de.tag());
-                }
-            }
-        }
-
-        private boolean ifItemsAreEmpty( List<DicomObject> items) {
-            for( DicomObject item: items) {
-                if( ! item.isEmpty()) return false;
-            }
-            return true;
-        }
-
-        private List<DicomObject> getItems( DicomElement de) {
-            List<DicomObject> items = new ArrayList<>();
-            if( de.hasItems() && ( ! de.isEmpty())) {
-                for (int i = 0; i < de.countItems(); i++) {
-                    items.add(de.getDicomObject(i));
-                }
-            }
-            return items;
         }
 
         /**
@@ -1025,7 +1027,9 @@ public class DicomObjectFactory {
 
         @Override
         public boolean hasItems() {
-            return element.hasItems();
+            // dcm4che2 element.hasItems() would be better named canHaveItems().
+            // return element.hasItems();
+            return element.countItems() > 0;
         }
 
         @Override
