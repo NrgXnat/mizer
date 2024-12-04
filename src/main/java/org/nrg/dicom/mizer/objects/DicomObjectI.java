@@ -34,76 +34,67 @@ import java.util.Optional;
  * and validating unit tests. </p>
  *
  * <p> DicomEdit manipulates all tag values as Strings regardless of the tag's value representation (VR). </p>
- *
  */
 public interface DicomObjectI {
 
     /**
      * Return the value(s) at the specified tagPath as a String.
-     *
+     * <p>
      * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
      *
      * @param tagPath The {@link TagPath tag path} to retrieve.
-     *
      * @return String representation of value(s) at specified tagPath. null if the tag does not exist, empty string if tag exists but is empty.
-     *
      * @throws NumberFormatException if tagPath contains wildcard chars and does not resolve to a unique tag.
      */
     String getString(TagPath tagPath);
 
     /**
      * Return the value(s) at the specified tag as a String.
-     *
+     * <p>
      * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
      *
      * @param tag The tag to retrieve.
-     *
      * @return String representation of value(s) at specified tag. null if the tag does not exist, empty string if tag exists but is empty.
      */
     String getString(int tag);
 
     /**
      * Return the value(s) at the specified tag array as a String.
-     *
+     * <p>
      * The values of tags with multiplicity &gt; 1 are concatenated and separated with the DICOM value-separation character \.
      *
      * @param tagArray An array of tags to evaluate.
-     *
      * @return String representation of value(s) at specified tag. null if the tag does not exist, empty string if tag exists but is empty.
      */
     String getString(int... tagArray);
 
     /**
      * Return the value(s) at the specified tagPath as a String array.
-     *
+     * <p>
      * The size of the string array matches the multiplicity of the element\.
      *
      * @param tagPath The {@link TagPath tag path} to retrieve.
-     *
      * @return String-array representation of value(s) at specified tagPath. null if the tag does not exist, empty string array if tag exists but is empty.
-     *
      * @throws NumberFormatException if tagPath contains wildcard chars and does not resolve to a unique tag.
      */
     String[] getStrings(TagPath tagPath);
 
     /**
      * Return the value(s) at the specified tag as a String array.
-     *
+     * <p>
      * The size of the string array matches the multiplicity of the element\.
      *
      * @param tag The tag to retrieve.
-     *
      * @return String-array representation of value(s) at specified tag. null if the tag does not exist, empty string array if tag exists but is empty.
      */
     String[] getStrings(int tag);
 
     /**
      * Return the value(s) at the specified tag array as a String array.
-     *
+     * <p>
      * The size of the string array matches the multiplicity of the element\.
      *
      * @param tag The tag to retrieve specified as array.
-     *
      * @return String-array representation of value(s) at specified tag. null if the tag does not exist, empty string array if tag exists but is empty.
      */
     String[] getStrings(int... tag);
@@ -114,12 +105,13 @@ public interface DicomObjectI {
      * @param tag The tag to retrieve
      * @return value of tag as byte array.
      */
-    byte[] getBytes( int tag);
+    byte[] getBytes(int tag);
 
-    void putBytes( int tag, String vr, byte[] b);
+    void putBytes(int tag, String vr, byte[] b);
 
-    String getVR( int tag);
-    String getVR( TagPath tp);
+    String getVR(int tag);
+
+    String getVR(TagPath tp);
 
     Optional<Period> getAge(int tag);
 
@@ -131,11 +123,11 @@ public interface DicomObjectI {
 
     void assignIfExists(TagPath tp, Value assignedString);
 
-    void assign( int tag, Value value);
+    void assign(int tag, Value value);
 
     void assign(int[] tags, Value assignedValue);
 
-    void delete( TagPath tagPath);
+    void delete(TagPath tagPath);
 
     void delete(int tag);
 
@@ -143,17 +135,19 @@ public interface DicomObjectI {
 
     void deleteAllTags();
 
-    void read( InputStream is) throws MizerException;
+    void read(InputStream is) throws MizerException;
 
-    void read( File file) throws MizerException;
+    void read(File file) throws MizerException;
 
     void write(OutputStream os) throws MizerException;
 
-    boolean contains( int tag);
-    boolean contains( int[] tags);
-    boolean contains( int tag, String pvtCreatorID);
+    boolean contains(int tag);
 
-    String getPrivateCreator( int tag);
+    boolean contains(int[] tags);
+
+    boolean contains(int tag, String pvtCreatorID);
+
+    String getPrivateCreator(int tag);
 
     boolean isSequenceElement(int t);
 
@@ -162,33 +156,43 @@ public interface DicomObjectI {
     Iterator<DicomElementI> iterator();
 
     boolean isEmpty();
+
     boolean isEmpty(int tag);
+
     boolean isEmpty(int[] tags);
+
     int size();
 
-    boolean contains( Tag tag);
+    boolean contains(Tag tag);
 
-    boolean contains( TagPath tagPath);
+    boolean contains(TagPath tagPath);
 
     DicomObjectI getDicomObject(Tag tag);
 
     Optional<DicomObjectI> getItem(TagPath tagPath);
 
-    DicomObjectI getItem( int[] tags);
+    DicomObjectI getItem(int[] tags);
 
-    DicomElementI get( int tag);
-    DicomElementI get( Tag tag);
+    DicomElementI get(int tag);
 
-    DicomElementI getElement( int tag);
+    DicomElementI get(Tag tag);
+
+    DicomElementI getElement(int tag);
 
     void putString(int[] tags, String s);
+
     void putString(int[] tags, String vr, String s);
+
     void putStrings(int[] tags, String[] s);
+
     void putStrings(int[] tags, String vr, String[] s);
 
     void putString(int tag, String s);
+
     void putString(int tag, String vr, String s);
+
     void putStrings(int tag, String[] s);
+
     void putStrings(int tag, String vr, String[] s);
 
     int putCreatorIDString(int tag, String pvtCreatorID, String value);
@@ -201,7 +205,7 @@ public interface DicomObjectI {
 
     void deleteEmptyPrivateBlocks();
 
-    boolean isEmptyPrivateBlock( int tag);
+    boolean isEmptyPrivateBlock(int tag);
 
     String toCompleteString();
 

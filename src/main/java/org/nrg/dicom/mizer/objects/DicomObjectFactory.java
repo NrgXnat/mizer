@@ -43,7 +43,7 @@ public class DicomObjectFactory {
 
     /**
      * Create DicomObjectI from the provided dcm4che2 dicom object.
-     *
+     * <p>
      * This causes the dcm4ch4 lib to leak, but hey, backwards compatability.
      * This is for backwards compatibility with anonymize package.
      *
@@ -91,8 +91,7 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(TagPath tagPath) {
-            int[] tagArray = this.resolve(tagPath, false);
-            return getString(tagArray);
+            return getString(resolve(tagPath, false));
         }
 
         /**
@@ -101,7 +100,7 @@ public class DicomObjectFactory {
         @Override
         public String getString(int tag) {
             int[] tagArray = new int[]{tag};
-            final String value =  getString(tagArray);
+            final String value = getString(tagArray);
             if (logger.isDebugEnabled()) {
                 logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
             }
@@ -113,8 +112,7 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(final int... tagArray) {
-            String[] strings = getStrings(tagArray);
-            return joinMultipleValues( strings);
+            return joinMultipleValues(getStrings(tagArray));
         }
 
         /**
@@ -122,8 +120,7 @@ public class DicomObjectFactory {
          */
         @Override
         public String[] getStrings(TagPath tagPath) {
-            int[] tagArray = this.resolve(tagPath, false);
-            return getStrings(tagArray);
+            return getStrings(resolve(tagPath, false));
         }
 
         /**
@@ -132,7 +129,7 @@ public class DicomObjectFactory {
         @Override
         public String[] getStrings(int tag) {
             int[] tagArray = new int[]{tag};
-            final String[] value =  getStrings(tagArray);
+            final String[] value = getStrings(tagArray);
             if (logger.isDebugEnabled()) {
                 logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
             }
@@ -150,7 +147,7 @@ public class DicomObjectFactory {
             if (logger.isTraceEnabled()) {
                 logger.trace("Fetching: {}", TagPath.toString(tagArray));
             }
-            if( isVR_UnAndPresentAndEmpty(tagArray)) {
+            if (isVR_UnAndPresentAndEmpty(tagArray)) {
                 return new String[]{};
             }
             String[] strings;
@@ -160,27 +157,28 @@ public class DicomObjectFactory {
                 strings = new String[1];
                 strings[0] = dobj.getString(tagArray);
             }
-             return strings;
+            return strings;
         }
 
         /**
          * Join string array into a single string using the DICOM-standard-separator backslash.
+         *
          * @param strings array to join
          * @return concatenated strings joined with DICOM-standard backslash
          */
-        protected String joinMultipleValues( String[] strings) {
+        protected String joinMultipleValues(String[] strings) {
             return (strings != null) ? stream(strings).collect(Collectors.joining("\\")) : null;
         }
 
         @Override
-        public byte[] getBytes( int tag) {
-            return dobj.getBytes( tag);
+        public byte[] getBytes(int tag) {
+            return dobj.getBytes(tag);
         }
 
         @Override
-        public void putBytes( int tag, String vrString, byte[] b) {
+        public void putBytes(int tag, String vrString, byte[] b) {
             VR vr = VR.UN;
-            switch( vrString) {
+            switch (vrString) {
                 case "OB":
                     vr = VR.OB;
                     break;
@@ -191,11 +189,11 @@ public class DicomObjectFactory {
                     logger.debug("setting bytes with VR UN.");
                     break;
             }
-            dobj.putBytes( tag, vr, b);
+            dobj.putBytes(tag, vr, b);
         }
 
         @Override
-        public String getVR( int tag) {
+        public String getVR(int tag) {
             return vr(tag).toString();
         }
 
@@ -206,20 +204,20 @@ public class DicomObjectFactory {
 
         private VR vr(int tag) {
             // get existing VR if present
-            VR vr = (dobj.get(tag) != null)? dobj.get(tag).vr(): null;
+            VR vr = (dobj.get(tag) != null) ? dobj.get(tag).vr() : null;
             if (vr == null) {
                 // look up known value. UN if not found.
-                vr = (dobj.vrOf(tag) != null)? dobj.vrOf(tag): VR.UN;
+                vr = (dobj.vrOf(tag) != null) ? dobj.vrOf(tag) : VR.UN;
             }
             return vr;
         }
 
         private VR vr(int tag[]) {
             // get existing VR if present
-            VR vr = (dobj.get(tag) != null)? dobj.get(tag).vr(): null;
+            VR vr = (dobj.get(tag) != null) ? dobj.get(tag).vr() : null;
             if (vr == null) {
                 // look up known value. UN if not found.
-                vr = (dobj.vrOf(tag[tag.length-1]) != null)? dobj.vrOf(tag[tag.length-1]): VR.UN;
+                vr = (dobj.vrOf(tag[tag.length - 1]) != null) ? dobj.vrOf(tag[tag.length - 1]) : VR.UN;
             }
             return vr;
         }
@@ -233,12 +231,12 @@ public class DicomObjectFactory {
         @Override
         public Optional<Period> getAge(int tag) {
             String ageString = dobj.getString(tag);
-            if (StringUtils.isEmpty( ageString)) {
+            if (StringUtils.isEmpty(ageString)) {
                 return Optional.ofNullable(null);
             }
             try {
-                int length = Integer.parseInt(ageString.substring(0,3));
-                String units = ageString.substring(3,4);
+                int length = Integer.parseInt(ageString.substring(0, 3));
+                String units = ageString.substring(3, 4);
                 switch (units) {
                     case "Y":
                         return Optional.of(Period.ofYears(length));
@@ -258,13 +256,12 @@ public class DicomObjectFactory {
 
         /**
          * Return the resolved private tag in the context of this dicom object, optionally create the tag if it does not exist.
-         *
+         * <p>
          * Will create the associated private creator ID if the tag being created requires it.
          *
          * @param tag        tag to be resolved, in range of 0xggggnnee where nn is ignored.
          * @param pvtCreator value of private creator ID of the owner of this tag.
          * @param create     create the resolved tag with empty value if the tag does not exist and this flag is true.
-         *
          * @return the resolved private tag with value 0xggggbbee where bb is the block value reserved by the private creator.
          * or -1 if there is no reserved block.
          */
@@ -300,7 +297,7 @@ public class DicomObjectFactory {
 
         @Override
         public void assign(int[] tagPath, Value value) {
-            putString( tagPath, value.asString());
+            putString(tagPath, value.asString());
         }
 
         @Override
@@ -322,7 +319,7 @@ public class DicomObjectFactory {
 
         /**
          * delete tags matching the tagpath.
-         *
+         * <p>
          * One would think one could use tagPathToDelete.isSingular() to avoid visiting all tags, but a singular
          * TagPath may not be singular in the context of some bad-data. In particular, private data with two blocks with
          * the same creator ID in a single group.
@@ -331,14 +328,14 @@ public class DicomObjectFactory {
          */
         @Override
         public void delete(final TagPath tagPathToDelete) {
-            deleteVisitor.setTagPathToDelete( tagPathToDelete);
+            deleteVisitor.setTagPathToDelete(tagPathToDelete);
             deleteVisitor.visit(this);
         }
 
         @Override
         public void deleteEmptyPrivateBlocks() {
             DicomObjectVisitor visitor = new OrphanPvtCreatorIDExterminator();
-            visitor.visit( this);
+            visitor.visit(this);
         }
 
         @Override
@@ -358,6 +355,7 @@ public class DicomObjectFactory {
 
         /**
          * resolve the tagpath into integer tag array in the context of this DICOM object.
+         *
          * @param tagPath the tagpath to resolve.
          * @return optional array of tags. Not present if tagpath is not present in the object.
          */
@@ -386,14 +384,14 @@ public class DicomObjectFactory {
                         return Optional.ofNullable(null);
                     }
                     tagArray.add(theTag);
-                    if( hasItem(de, itemNumber)) {
+                    if (hasItem(de, itemNumber)) {
                         tagArray.add(itemNumber);
                         item = de.getDicomObject(itemNumber);
                     } else {
                         return Optional.ofNullable(null);
                     }
                 } else if (t instanceof TagPublic) {
-                    if (! item.contains(t.asInt())) {
+                    if (!item.contains(t.asInt())) {
                         return Optional.ofNullable(null);
                     }
                     tagArray.add(t.asInt());
@@ -410,7 +408,7 @@ public class DicomObjectFactory {
                     if (resolvedTag == -1) {
                         return Optional.ofNullable(null);
                     }
-                    if (! item.contains(resolvedTag)) {
+                    if (!item.contains(resolvedTag)) {
                         return Optional.ofNullable(null);
                     }
                     tagArray.add(resolvedTag);
@@ -477,6 +475,7 @@ public class DicomObjectFactory {
 
         /**
          * TODO this is dead code. The implementation always returns null.
+         *
          * @param tag
          * @return
          */
@@ -487,23 +486,24 @@ public class DicomObjectFactory {
 
         @Override
         public Optional<DicomObjectI> getItem(TagPath tagPath) {
-            if( tagPath.isSingular() && tagPath.isSequence()) {
-                DicomObject nestedDicomObject = dobj.getNestedDicomObject( tagPath.getTagsAsArray());
-                return (nestedDicomObject != null)? Optional.of( new MizerDicomObject(nestedDicomObject)): Optional.ofNullable(null);
+            if (tagPath.isSingular() && tagPath.isSequence()) {
+                DicomObject nestedDicomObject = dobj.getNestedDicomObject(tagPath.getTagsAsArray());
+                return (nestedDicomObject != null) ? Optional.of(new MizerDicomObject(nestedDicomObject)) : Optional.ofNullable(null);
             }
             return Optional.empty();
         }
 
         /**
          * getItem
+         *
          * @param tags tag array of item
          * @return the item or null if not found.
          */
         @Override
-        public DicomObjectI getItem( int[] tags) {
+        public DicomObjectI getItem(int[] tags) {
             try {
                 DicomObject nestedDicomObject = dobj.getNestedDicomObject(tags);
-                return (nestedDicomObject != null)? new MizerDicomObject(nestedDicomObject): null;
+                return (nestedDicomObject != null) ? new MizerDicomObject(nestedDicomObject) : null;
             } catch (Exception e) {
                 logger.error("Error finding item {}", tags);
                 return null;
@@ -512,39 +512,38 @@ public class DicomObjectFactory {
 
         @Override
         public DicomElementI get(int tag) {
-            return getElement( tag);
+            return getElement(tag);
         }
 
         @Override
         public DicomElementI get(Tag tag) {
-            return getElement( tag.asInt());
+            return getElement(tag.asInt());
         }
 
         @Override
-        public DicomElementI getElement( int tag) {
-            return new MizerDicomElement( dobj.get( tag));
+        public DicomElementI getElement(int tag) {
+            return new MizerDicomElement(dobj.get(tag));
         }
 
         /**
          * Add the provided string value to the private tag. Use this if you want to let dcm4che manage the assignment
          * and resolution of private blocks.
-         *
+         * <p>
          * For a tag of form 0xggggbbee, putString ignores bb and "does the right thing", creating the private creator
          * ID element if needed and then puts the tag in the right block.
-         *
+         * <p>
          * Convenient for creating test DICOM objects.
          *
          * @param tag          The tag to write to.
          * @param pvtCreatorID The ID of the private tag creator.
          * @param value        The value to write to the tag.
-         *
          * @return The ID of the resolved tag.
          */
         @Override
         public int putCreatorIDString(int tag, String pvtCreatorID, String value) {
             int t = dobj.resolveTag(tag, pvtCreatorID, true);
             VR vr = vr(t);
-            putString(t,vr,value);
+            putString(t, vr, value);
             return t;
         }
 
@@ -553,8 +552,8 @@ public class DicomObjectFactory {
          * dcm4che2 does not have a putString for all VRs. Revert to putBytes where needed.
          *
          * @param tags the attribute's tag array
-         * @param vr the dcm4che2 VR
-         * @param s the attribute's value.
+         * @param vr   the dcm4che2 VR
+         * @param s    the attribute's value.
          */
         private void putString(int[] tags, VR vr, String s) {
             // VR is not an enum.
@@ -580,8 +579,8 @@ public class DicomObjectFactory {
          * dcm4che2 does not have a putString for all VRs. Revert to putBytes where needed.
          *
          * @param tag the tag to be written to
-         * @param vr the VR encoding to use
-         * @param s the string to be written.
+         * @param vr  the VR encoding to use
+         * @param s   the string to be written.
          */
         private void putString(int tag, VR vr, String s) {
             // VR is not an enum.
@@ -637,7 +636,7 @@ public class DicomObjectFactory {
 
         @Override
         public void putString(int[] tags, String s) {
-            putString( tags, vr(tags), s);
+            putString(tags, vr(tags), s);
         }
 
         @Override
@@ -646,7 +645,7 @@ public class DicomObjectFactory {
             if (VR.UN.equals(vr)) {
                 vr = vr(tags);
             }
-            putString( tags, vr, s);
+            putString(tags, vr, s);
         }
 
         @Override
@@ -689,7 +688,7 @@ public class DicomObjectFactory {
 
         /**
          * Write the object to the output Stream.
-         *
+         * <p>
          * Insure group 2 attributes match object's.
          *
          * @param os
@@ -698,14 +697,14 @@ public class DicomObjectFactory {
         @Override
         public void write(OutputStream os) throws MizerException {
             try (final DicomOutputStream out = new DicomOutputStream(os)) {
-                String tsString = dobj.getString( 0x00020010);
-                if( tsString == null) {
-                    dobj.putString( 0x00020010, VR.UI, "1.2.840.10008.1.2.1"); // ExplicitVRLittleEndian
+                String tsString = dobj.getString(0x00020010);
+                if (tsString == null) {
+                    dobj.putString(0x00020010, VR.UI, "1.2.840.10008.1.2.1"); // ExplicitVRLittleEndian
                 }
-                String sopClassUID = dobj.getString( 0x00080016);
-                dobj.putString( 0x00020002, VR.UI, sopClassUID);
-                String sopInstanceUID = dobj.getString( 0x00080018);
-                dobj.putString( 0x00020003, VR.UI, sopInstanceUID);
+                String sopClassUID = dobj.getString(0x00080016);
+                dobj.putString(0x00020002, VR.UI, sopClassUID);
+                String sopInstanceUID = dobj.getString(0x00080018);
+                dobj.putString(0x00020003, VR.UI, sopInstanceUID);
                 out.writeDicomFile(dobj);
 //                if( logger.isTraceEnabled()) {
 //                    logger.trace("Writing object to stream: {}", this.toCompleteString());
@@ -716,7 +715,7 @@ public class DicomObjectFactory {
         }
 
         @Override
-        public void read( InputStream is) throws MizerException {
+        public void read(InputStream is) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(is)) {
                 dobj = dis.readDicomObject();
             } catch (IOException e) {
@@ -725,7 +724,7 @@ public class DicomObjectFactory {
         }
 
         @Override
-        public void read( File f) throws MizerException {
+        public void read(File f) throws MizerException {
             try (final InputStream fin = getInputStream(f); final DicomInputStream dis = new DicomInputStream(fin)) {
                 dobj = dis.readDicomObject();
             } catch (IOException e) {
@@ -747,7 +746,7 @@ public class DicomObjectFactory {
 
         @Override
         public boolean contains(TagPath tagPath) {
-            return contains( tagPath.getTagsAsArray());
+            return contains(tagPath.getTagsAsArray());
         }
 
         @Override
@@ -765,16 +764,15 @@ public class DicomObjectFactory {
          */
         @Override
         public boolean contains(int tag, String pvtCreatorID) {
-            return  dobj.contains( dobj.resolveTag( tag, pvtCreatorID));
+            return dobj.contains(dobj.resolveTag(tag, pvtCreatorID));
         }
 
         /**
          * return true if an element exists at the tagpath.
-         *
+         * <p>
          * Handy for unit tests.
          *
          * @param tagArray The tag path to evaluate.
-         *
          * @return Whether the element exists at the submitted tag path.
          */
         @Override
@@ -816,6 +814,7 @@ public class DicomObjectFactory {
         public boolean isEmpty(int tag) {
             return dobj.get(tag).isEmpty();
         }
+
         @Override
         public boolean isEmpty(int[] tags) {
             return dobj.get(tags).isEmpty();
@@ -847,12 +846,12 @@ public class DicomObjectFactory {
 
         @Override
         public void dump(PrintStream ps) {
-            DumpDicomTagVisitor visitor = new DumpDicomTagVisitor( this, ps);
-            visitor.visit( this);
+            DumpDicomTagVisitor visitor = new DumpDicomTagVisitor(this, ps);
+            visitor.visit(this);
         }
 
         private InputStream getInputStream(final File f) throws IOException {
-            final InputStream fin = new BufferedInputStream( new FileInputStream(f));
+            final InputStream fin = new BufferedInputStream(new FileInputStream(f));
             return f.getName().endsWith("gz") ? new GZIPInputStream(fin) : fin;
         }
 
@@ -862,27 +861,26 @@ public class DicomObjectFactory {
          * Does not descend into sequences.
          *
          * @param dicomObject object under scrutiny.
-         * @param tag tag specifying private block. Can be any tag in the private block including private-creator-id tag. Returned list is empty if tag is not Private.
+         * @param tag         tag specifying private block. Can be any tag in the private block including private-creator-id tag. Returned list is empty if tag is not Private.
          * @return list of private tags in block, excluding private-creator-id tag. List is empty if there are no private tags in block or if specified tag is not a private tag.
          */
-        private List<Integer> listPrivateBlock( DicomObject dicomObject, int tag) {
+        private List<Integer> listPrivateBlock(DicomObject dicomObject, int tag) {
             List<Integer> privateTags = new ArrayList<>();
             int privateCreatorID;
             try {
                 privateCreatorID = Tag.getPrivateCreatorIDTag(tag);
-            }
-            catch (IllegalArgumentException e) {
-                String msg = "Tag is not private: " + Integer.toHexString( tag);
-                logger.warn( msg, e);
+            } catch (IllegalArgumentException e) {
+                String msg = "Tag is not private: " + Integer.toHexString(tag);
+                logger.warn(msg, e);
                 return privateTags;
             }
-            int group = Tag.getGroup( privateCreatorID);
-            int block = Tag.getPrivateCreatorBlock( privateCreatorID);
+            int group = Tag.getGroup(privateCreatorID);
+            int block = Tag.getPrivateCreatorBlock(privateCreatorID);
 
-            for( Iterator<DicomElement> it = dicomObject.datasetIterator(); it.hasNext(); ) {
+            for (Iterator<DicomElement> it = dicomObject.datasetIterator(); it.hasNext(); ) {
                 DicomElement de = it.next();
-                if( Tag.isPrivateDataTag( de.tag()) && ! Tag.isPrivateCreatorDataTag( de.tag())) {
-                    if( group == Tag.getGroup( de.tag()) && block == Tag.getPrivateBlock( de.tag())) {
+                if (Tag.isPrivateDataTag(de.tag()) && !Tag.isPrivateCreatorDataTag(de.tag())) {
+                    if (group == Tag.getGroup(de.tag()) && block == Tag.getPrivateBlock(de.tag())) {
                         privateTags.add(de.tag());
                     }
                 }
@@ -890,8 +888,8 @@ public class DicomObjectFactory {
             return privateTags;
         }
 
-        public boolean isEmptyPrivateBlock( int tag) {
-            return listPrivateBlock( this.dobj, tag).isEmpty();
+        public boolean isEmptyPrivateBlock(int tag) {
+            return listPrivateBlock(this.dobj, tag).isEmpty();
         }
 
         private void deleteAllPrivateTags(org.dcm4che2.data.DicomObject dicomObject) {
@@ -900,7 +898,7 @@ public class DicomObjectFactory {
                 DicomElement de = it.next();
                 if (isPrivateDataElement(de.tag())) {
                     dicomObject.remove(de.tag());
-                } else if (de.hasItems() && ( de.tag() != 0x7FE00010)) {
+                } else if (de.hasItems() && (de.tag() != 0x7FE00010)) {
                     for (int i = 0; i < de.countItems(); i++) {
                         deleteAllPrivateTags(de.getDicomObject(i));
                     }
@@ -948,7 +946,7 @@ public class DicomObjectFactory {
         }
 
         private VR stringToVR(String vrString) {
-            switch(vrString) {
+            switch (vrString) {
                 case "UN_SIEMENS":
                     return VR.UN_SIEMENS;
                 case "AS":
@@ -1022,7 +1020,7 @@ public class DicomObjectFactory {
         }
 
         public String tagString() {
-            return Integer.toHexString( element.tag());
+            return Integer.toHexString(element.tag());
         }
 
         @Override
@@ -1039,11 +1037,11 @@ public class DicomObjectFactory {
 
         @Override
         public DicomObjectI getDicomObject(int i) {
-            return new MizerDicomObject( element.getDicomObject( i));
+            return new MizerDicomObject(element.getDicomObject(i));
         }
 
         @Override
-        public void removeItem( int i) {
+        public void removeItem(int i) {
             element.removeDicomObject(i);
         }
 

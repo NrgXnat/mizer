@@ -123,7 +123,7 @@ public class DicomObjectFactoryTests {
     @Test
     public void getStringWithTagArray() {
         TestTag t1 = new TestTag(0x00100010, "t1");
-        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221,0,0x00209164}, "t2_0_t1");
+        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "t2_0_t1");
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
@@ -146,7 +146,7 @@ public class DicomObjectFactoryTests {
     public void getStringsWithTagArray() {
         TestTag t1 = new TestTag(0x00100010, "t1");
         String[] values = new String[]{"value1", "value2"};
-        TestSeqTagVM t2_0_t1 = new TestSeqTagVM(new int[]{0x00209221,0,0x00209164}, values);
+        TestSeqTagVM t2_0_t1 = new TestSeqTagVM(new int[]{0x00209221, 0, 0x00209164}, values);
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
@@ -160,11 +160,11 @@ public class DicomObjectFactoryTests {
     @Test
     public void getStringsWithTagPath() {
         String[] values = new String[]{"value1", "value2"};
-        TestSeqTagVM seqTagVM = new TestSeqTagVM(new int[]{0x00209221,0,0x00209164}, values);
+        TestSeqTagVM seqTagVM = new TestSeqTagVM(new int[]{0x00209221, 0, 0x00209164}, values);
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, seqTagVM);
-        TagPath tagPath = new TagPath(new TagSequence(new TagPublic(0x00209221),0)).addTag(new TagPublic(0x00209164));
+        TagPath tagPath = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x00209164));
         assertArrayEquals(values, dobj.getStrings(tagPath));
     }
 
@@ -206,7 +206,7 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, AS_VM1);
         Optional<Period> age = dobj.getAge(AS_VM1.tag);
-        assertEquals( Period.ofYears(64), age.get() );
+        assertEquals(Period.ofYears(64), age.get());
     }
 
     @Test
@@ -224,7 +224,7 @@ public class DicomObjectFactoryTests {
         TestTag t1 = new TestTag(0x00100010, "t1");
         TestTag p1c = new TestTag(0x20230010, "p1c");
         TestTag p1t1 = new TestTag(0x202310EF, "p1t1");
-        TestSeqTag s1 = new TestSeqTag(new int[]{0x00209221,0,0x00209164}, "s1");
+        TestSeqTag s1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "s1");
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
@@ -239,8 +239,8 @@ public class DicomObjectFactoryTests {
         TagPath tp = new TagPath(new TagPublic(t1.tag));
         assertArrayEquals(new int[]{t1.tag}, dobj.resolveTagPath(tp).get());
 
-        TagPath tp2 = new TagPath(new TagSequence(new TagPublic(0x00209221),0)).addTag(new TagPublic(0x00209164));
-        assertArrayEquals(new int[]{0x00209221,0,0x00209164}, dobj.resolveTagPath(tp2).get());
+        TagPath tp2 = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x00209164));
+        assertArrayEquals(new int[]{0x00209221, 0, 0x00209164}, dobj.resolveTagPath(tp2).get());
     }
 
     @Test
@@ -381,7 +381,7 @@ public class DicomObjectFactoryTests {
 
     @Test
     public void containsTag() {
-        TestSeqTagVM seqTag = new TestSeqTagVM(new int[]{0x00209221,0,0x00209164}, new String[]{"value"});
+        TestSeqTagVM seqTag = new TestSeqTagVM(new int[]{0x00209221, 0, 0x00209164}, new String[]{"value"});
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, AS_VM1);
@@ -391,7 +391,7 @@ public class DicomObjectFactoryTests {
         assertTrue(dobj.contains(new TagPublic(AS_VM1.tag)));
         assertFalse(dobj.contains(new TagPublic(AE_VM1.tag)));
         assertTrue(dobj.contains(new TagPrivate(PRIVATE_TAG.tag, PRIVATE_CREATOR_ID.initialValue)));
-        assertTrue(dobj.contains(new TagSequence(new TagPublic(0x00209221),0)));
+        assertTrue(dobj.contains(new TagSequence(new TagPublic(0x00209221), 0)));
     }
 
     @Test
@@ -424,7 +424,7 @@ public class DicomObjectFactoryTests {
     @Test
     public void isSequenceElement() {
         TestTag t1 = new TestTag(0x00100010, "t1");
-        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221,0,0x00209164}, "t2_0_t1");
+        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "t2_0_t1");
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
         put(dobj, t2_0_t1);
@@ -474,8 +474,8 @@ public class DicomObjectFactoryTests {
 
     @Test
     public void isEmptyTagArray() {
-        TestSeqTag t_populated = new TestSeqTag(new int[]{0x00209221,0,0x00209164}, "value");
-        TestSeqTag t_empty = new TestSeqTag(new int[]{0x00209221,0,0x00209165}, "");
+        TestSeqTag t_populated = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "value");
+        TestSeqTag t_empty = new TestSeqTag(new int[]{0x00209221, 0, 0x00209165}, "");
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t_populated);
         put(dobj, t_empty);
@@ -489,7 +489,7 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         assertEquals(0, dobj.size());
         put(dobj, AS_VM1);
-        assertEquals(1,dobj.size());
+        assertEquals(1, dobj.size());
     }
 
     @Test
@@ -503,27 +503,27 @@ public class DicomObjectFactoryTests {
     @Test
     public void getItemIntArray() {
         TestTag t1 = new TestTag(0x00100010, "t1");
-        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221,0,0x00209164}, "t2_0_t1");
+        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "t2_0_t1");
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
         put(dobj, t2_0_t1);
-        DicomObjectI item = dobj.getItem(new int[]{0x00209221,0});
+        DicomObjectI item = dobj.getItem(new int[]{0x00209221, 0});
         assertEquals(t2_0_t1.initialValue, item.getString(0x00209164));
-        item = dobj.getItem(new int[]{0x00209221,1});
+        item = dobj.getItem(new int[]{0x00209221, 1});
         assertNull(item);
     }
 
     @Test
     public void getItemTagPath() {
         TestTag t1 = new TestTag(0x00100010, "t1");
-        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221,0,0x00209164}, "t2_0_t1");
+        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "t2_0_t1");
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
         put(dobj, t2_0_t1);
-        TagPath tagPath0 = new TagPath(new TagSequence(new TagPublic(0x00209221),0));
-        TagPath tagPath1 = new TagPath(new TagSequence(new TagPublic(0x00209221),1));
+        TagPath tagPath0 = new TagPath(new TagSequence(new TagPublic(0x00209221), 0));
+        TagPath tagPath1 = new TagPath(new TagSequence(new TagPublic(0x00209221), 1));
         DicomObjectI item = dobj.getItem(tagPath0).get();
         assertEquals(t2_0_t1.initialValue, item.getString(0x00209164));
         assertFalse(dobj.getItem(tagPath1).isPresent());
@@ -608,14 +608,14 @@ public class DicomObjectFactoryTests {
     public void putStrings() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         dobj.putStrings(AS_VM1.tag, new String[]{"test1", "test2"});
-        assertEquals( "test1\\test2", dobj.getString(AS_VM1.tag));
+        assertEquals("test1\\test2", dobj.getString(AS_VM1.tag));
     }
 
     @Test
     public void putStringsIntArray() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         dobj.putStrings(new int[]{AE_VM1.tag}, new String[]{"test1", "test2"});
-        assertEquals( "test1\\test2", dobj.getString(AE_VM1.tag));
+        assertEquals("test1\\test2", dobj.getString(AE_VM1.tag));
     }
 
     @Test
@@ -624,9 +624,9 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         String desiredVR = "SH";
         dobj.putStrings(AS_VM1.tag, desiredVR, new String[]{"test1", "test2"});
-        assertEquals( "test1\\test2", dobj.getString(AS_VM1.tag));
+        assertEquals("test1\\test2", dobj.getString(AS_VM1.tag));
         // The specified VR is overridden by the dictionary-defined value when element is created.
-        assertNotEquals( desiredVR, dobj.getVR(AS_VM1.tag));
+        assertNotEquals(desiredVR, dobj.getVR(AS_VM1.tag));
     }
 
     @Test
@@ -748,9 +748,9 @@ public class DicomObjectFactoryTests {
 
     @Test
     public void dump() throws IOException {
-        File file = Files.createTempFile(null,null).toFile();
+        File file = Files.createTempFile(null, null).toFile();
         file.deleteOnExit();
-        try(PrintStream ps = new PrintStream(file)) {
+        try (PrintStream ps = new PrintStream(file)) {
             DicomObjectI dobj = DicomObjectFactory.newInstance();
             put(dobj, AS_VM1);
             dobj.dump(ps);
@@ -771,52 +771,58 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, AS_VM1);
         DicomElementI element = dobj.getElement(AS_VM1.tag);
-        assertEquals(AS_VM1.tag,element.tag());
+        assertEquals(AS_VM1.tag, element.tag());
     }
+
     @Test
     public void elementTagString() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, AS_VM1);
         DicomElementI element = dobj.getElement(AS_VM1.tag);
-        assertEquals(Integer.toString(AS_VM1.tag,16),element.tagString());
+        assertEquals(Integer.toString(AS_VM1.tag, 16), element.tagString());
     }
+
     @Test
     public void elementHasItems() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, AS_VM1);
         DicomElementI element = dobj.getElement(AS_VM1.tag);
         assertFalse(element.hasItems());
-        TestSeqTag seqTag = new TestSeqTag(new int[]{0x00209221,0,0x00209164},"value");
+        TestSeqTag seqTag = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "value");
         put(dobj, seqTag);
         element = dobj.getElement(0x00209221);
         assertTrue(element.hasItems());
     }
+
     @Test
     public void elementCountItems() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        TestSeqTag seqTag = new TestSeqTag(new int[]{0x00209221,0,0x00209164},"value");
+        TestSeqTag seqTag = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "value");
         put(dobj, seqTag);
         DicomElementI element = dobj.getElement(0x00209221);
         assertEquals(1, element.countItems());
     }
+
     @Test
     public void elementGetDicomObject() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        TestSeqTag seqTag = new TestSeqTag(new int[]{0x00209221,0,0x00209164},"value");
+        TestSeqTag seqTag = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "value");
         put(dobj, seqTag);
         DicomElementI element = dobj.getElement(0x00209221);
         assertEquals("value", element.getDicomObject(0).getString(0x00209164));
     }
+
     @Test
     public void elementRemoveItem() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        TestSeqTag seqTag = new TestSeqTag(new int[]{0x00209221,0,0x00209164},"value");
+        TestSeqTag seqTag = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "value");
         put(dobj, seqTag);
         DicomElementI element = dobj.getElement(0x00209221);
         assertTrue(element.hasItems());
         element.removeItem(0);
         assertFalse(element.hasItems());
     }
+
     @Test
     public void elementIsUID() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
@@ -825,6 +831,7 @@ public class DicomObjectFactoryTests {
         assertFalse(dobj.getElement(AS_VM1.tag).isUID());
         assertTrue(dobj.getElement(UI_VM1.tag).isUID());
     }
+
     @Test
     public void elementGetVRasString() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();

@@ -8,12 +8,11 @@ import static org.junit.Assert.assertEquals;
 import static org.nrg.dicom.mizer.TestUtilTags.*;
 
 /**
- *
  * The file dicom/vr.dcm has random tags representing all the VRs.
  * dcm4ch2 does not know about VRs:  OD, OL, OV, SV, UC, UV
- *
+ * <p>
  * Note that (6666,0666) is a tag not in the dictionary but with a provided VR.
- *
+ * <p>
  * (0002,0000) UL #4 [44] FileMetaInformationGroupLength
  * (0002,0002) UI #0 [] MediaStorageSOPClassUID
  * (0002,0003) UI #0 [] MediaStorageSOPInstanceUID
@@ -65,42 +64,42 @@ public class TestVR {
         File file = new File(loader.getResource("dicom/vr.dcm").toURI());
         DicomObjectI dobj = DicomObjectFactory.newInstance(file);
 
-        assertEquals( "AE", dobj.get(AE_VM1.tag).getVRAsString());
-        assertEquals( "AS", dobj.get(AS_VM1.tag).getVRAsString());
-        assertEquals( "AT", dobj.get(AT_VM1.tag).getVRAsString());
-        assertEquals( "CS", dobj.get(CS_VM1.tag).getVRAsString());
-        assertEquals( "DA", dobj.get(DA_VM1.tag).getVRAsString());
-        assertEquals( "DS", dobj.get(DS_VM1.tag).getVRAsString());
-        assertEquals( "DT", dobj.get(DT_VM1.tag).getVRAsString());
-        assertEquals( "FD", dobj.get(FD_VM1.tag).getVRAsString());
-        assertEquals( "FL", dobj.get(FL_VM1.tag).getVRAsString());
-        assertEquals( "IS", dobj.get(IS_VM1.tag).getVRAsString());
-        assertEquals( "LO", dobj.get(LO_VM1.tag).getVRAsString());
-        assertEquals( "LT", dobj.get(LT_VM1.tag).getVRAsString());
-        assertEquals( "OB", dobj.get(OB_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(OD_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "OF", dobj.get(OF_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(OL_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "UN", dobj.get(OV_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "OW", dobj.get(OW_VM1.tag).getVRAsString());
-        assertEquals( "PN", dobj.get(PN_VM1.tag).getVRAsString());
-        assertEquals( "SH", dobj.get(SH_VM1.tag).getVRAsString());
-        assertEquals( "SL", dobj.get(SL_VM1.tag).getVRAsString());
-        assertEquals( "SS", dobj.get(SS_VM1.tag).getVRAsString());
+        assertEquals("AE", dobj.get(AE_VM1.tag).getVRAsString());
+        assertEquals("AS", dobj.get(AS_VM1.tag).getVRAsString());
+        assertEquals("AT", dobj.get(AT_VM1.tag).getVRAsString());
+        assertEquals("CS", dobj.get(CS_VM1.tag).getVRAsString());
+        assertEquals("DA", dobj.get(DA_VM1.tag).getVRAsString());
+        assertEquals("DS", dobj.get(DS_VM1.tag).getVRAsString());
+        assertEquals("DT", dobj.get(DT_VM1.tag).getVRAsString());
+        assertEquals("FD", dobj.get(FD_VM1.tag).getVRAsString());
+        assertEquals("FL", dobj.get(FL_VM1.tag).getVRAsString());
+        assertEquals("IS", dobj.get(IS_VM1.tag).getVRAsString());
+        assertEquals("LO", dobj.get(LO_VM1.tag).getVRAsString());
+        assertEquals("LT", dobj.get(LT_VM1.tag).getVRAsString());
+        assertEquals("OB", dobj.get(OB_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(OD_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("OF", dobj.get(OF_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(OL_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("UN", dobj.get(OV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("OW", dobj.get(OW_VM1.tag).getVRAsString());
+        assertEquals("PN", dobj.get(PN_VM1.tag).getVRAsString());
+        assertEquals("SH", dobj.get(SH_VM1.tag).getVRAsString());
+        assertEquals("SL", dobj.get(SL_VM1.tag).getVRAsString());
+        assertEquals("SS", dobj.get(SS_VM1.tag).getVRAsString());
 //        assertEquals( "SQ", dobj.get(sqTag.tag).getVRAsString());
-        assertEquals( "ST", dobj.get(ST_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(SV_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "TM", dobj.get(TM_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UC_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "UI", dobj.get(UI_VM1.tag).getVRAsString());
-        assertEquals( "UL", dobj.get(UL_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UN_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UR_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "US", dobj.get(US_VM1.tag).getVRAsString());
-        assertEquals( "UT", dobj.get(UT_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("ST", dobj.get(ST_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(SV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("TM", dobj.get(TM_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UC_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("UI", dobj.get(UI_VM1.tag).getVRAsString());
+        assertEquals("UL", dobj.get(UL_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UN_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UR_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("US", dobj.get(US_VM1.tag).getVRAsString());
+        assertEquals("UT", dobj.get(UT_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UV_VM1.tag).getVRAsString());  // retrieved as UN
 
-        assertEquals( "LO", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
+        assertEquals("LO", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
 
     }
 
@@ -115,155 +114,155 @@ public class TestVR {
         File file = new File(loader.getResource("dicom/vr.dcm").toURI());
         DicomObjectI dobj = DicomObjectFactory.newInstance(file);
 
-        dobj.putString( AE_VM1.tag, AE_VM1.postValue);
-        dobj.putString( AS_VM1.tag, AS_VM1.postValue);
-        dobj.putString( AT_VM1.tag, AT_VM1.postValue);
-        dobj.putString( CS_VM1.tag, CS_VM1.postValue);
-        dobj.putString( DA_VM1.tag, DA_VM1.postValue);
-        dobj.putString( DS_VM1.tag, DS_VM1.postValue);
-        dobj.putString( DT_VM1.tag, DT_VM1.postValue);
-        dobj.putString( FD_VM1.tag, FD_VM1.postValue);
-        dobj.putString( FL_VM1.tag, FL_VM1.postValue);
-        dobj.putString( IS_VM1.tag, IS_VM1.postValue);
-        dobj.putString( LO_VM1.tag, LO_VM1.postValue);
-        dobj.putString( LT_VM1.tag, LT_VM1.postValue);
-        dobj.putString( OB_VM1.tag, OB_VM1.postValue);
-        dobj.putString( OD_VM1.tag, OD_VM1.postValue);
-        dobj.putString( OF_VM1.tag, OF_VM1.postValue);
-        dobj.putString( OL_VM1.tag, OL_VM1.postValue);
-        dobj.putString( OV_VM1.tag, OV_VM1.postValue);
-        dobj.putString( OW_VM1.tag, OW_VM1.postValue);
-        dobj.putString( PN_VM1.tag, PN_VM1.postValue);
-        dobj.putString( SH_VM1.tag, SH_VM1.postValue);
-        dobj.putString( SL_VM1.tag, SL_VM1.postValue);
+        dobj.putString(AE_VM1.tag, AE_VM1.postValue);
+        dobj.putString(AS_VM1.tag, AS_VM1.postValue);
+        dobj.putString(AT_VM1.tag, AT_VM1.postValue);
+        dobj.putString(CS_VM1.tag, CS_VM1.postValue);
+        dobj.putString(DA_VM1.tag, DA_VM1.postValue);
+        dobj.putString(DS_VM1.tag, DS_VM1.postValue);
+        dobj.putString(DT_VM1.tag, DT_VM1.postValue);
+        dobj.putString(FD_VM1.tag, FD_VM1.postValue);
+        dobj.putString(FL_VM1.tag, FL_VM1.postValue);
+        dobj.putString(IS_VM1.tag, IS_VM1.postValue);
+        dobj.putString(LO_VM1.tag, LO_VM1.postValue);
+        dobj.putString(LT_VM1.tag, LT_VM1.postValue);
+        dobj.putString(OB_VM1.tag, OB_VM1.postValue);
+        dobj.putString(OD_VM1.tag, OD_VM1.postValue);
+        dobj.putString(OF_VM1.tag, OF_VM1.postValue);
+        dobj.putString(OL_VM1.tag, OL_VM1.postValue);
+        dobj.putString(OV_VM1.tag, OV_VM1.postValue);
+        dobj.putString(OW_VM1.tag, OW_VM1.postValue);
+        dobj.putString(PN_VM1.tag, PN_VM1.postValue);
+        dobj.putString(SH_VM1.tag, SH_VM1.postValue);
+        dobj.putString(SL_VM1.tag, SL_VM1.postValue);
 //        dobj.putString( sqTag.tag, sqTag.postValue);
-        dobj.putString( SS_VM1.tag, SS_VM1.postValue);
-        dobj.putString( ST_VM1.tag, ST_VM1.postValue);
-        dobj.putString( SV_VM1.tag, SV_VM1.postValue);
-        dobj.putString( TM_VM1.tag, TM_VM1.postValue);
-        dobj.putString( UC_VM1.tag, UC_VM1.postValue);
-        dobj.putString( UI_VM1.tag, UI_VM1.postValue);
-        dobj.putString( UL_VM1.tag, UL_VM1.postValue);
-        dobj.putString( UN_VM1.tag, UN_VM1.postValue);
-        dobj.putString( UR_VM1.tag, UR_VM1.postValue);
-        dobj.putString( US_VM1.tag, US_VM1.postValue);
-        dobj.putString( UT_VM1.tag, UT_VM1.postValue);
-        dobj.putString( UV_VM1.tag, UV_VM1.postValue);
-        dobj.putString( MYSTERY_TAG_KNOWN_VR.tag, MYSTERY_TAG_KNOWN_VR.postValue);
+        dobj.putString(SS_VM1.tag, SS_VM1.postValue);
+        dobj.putString(ST_VM1.tag, ST_VM1.postValue);
+        dobj.putString(SV_VM1.tag, SV_VM1.postValue);
+        dobj.putString(TM_VM1.tag, TM_VM1.postValue);
+        dobj.putString(UC_VM1.tag, UC_VM1.postValue);
+        dobj.putString(UI_VM1.tag, UI_VM1.postValue);
+        dobj.putString(UL_VM1.tag, UL_VM1.postValue);
+        dobj.putString(UN_VM1.tag, UN_VM1.postValue);
+        dobj.putString(UR_VM1.tag, UR_VM1.postValue);
+        dobj.putString(US_VM1.tag, US_VM1.postValue);
+        dobj.putString(UT_VM1.tag, UT_VM1.postValue);
+        dobj.putString(UV_VM1.tag, UV_VM1.postValue);
+        dobj.putString(MYSTERY_TAG_KNOWN_VR.tag, MYSTERY_TAG_KNOWN_VR.postValue);
 
-        assertEquals( "AE", dobj.get(AE_VM1.tag).getVRAsString());
-        assertEquals( "AS", dobj.get(AS_VM1.tag).getVRAsString());
-        assertEquals( "AT", dobj.get(AT_VM1.tag).getVRAsString());
-        assertEquals( "CS", dobj.get(CS_VM1.tag).getVRAsString());
-        assertEquals( "DA", dobj.get(DA_VM1.tag).getVRAsString());
-        assertEquals( "DS", dobj.get(DS_VM1.tag).getVRAsString());
-        assertEquals( "DT", dobj.get(DT_VM1.tag).getVRAsString());
-        assertEquals( "FD", dobj.get(FD_VM1.tag).getVRAsString());
-        assertEquals( "FL", dobj.get(FL_VM1.tag).getVRAsString());
-        assertEquals( "IS", dobj.get(IS_VM1.tag).getVRAsString());
-        assertEquals( "LO", dobj.get(LO_VM1.tag).getVRAsString());
-        assertEquals( "LT", dobj.get(LT_VM1.tag).getVRAsString());
-        assertEquals( "OB", dobj.get(OB_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(OD_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "OF", dobj.get(OF_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(OL_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "UN", dobj.get(OV_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "OW", dobj.get(OW_VM1.tag).getVRAsString());
-        assertEquals( "PN", dobj.get(PN_VM1.tag).getVRAsString());
-        assertEquals( "SH", dobj.get(SH_VM1.tag).getVRAsString());
-        assertEquals( "SL", dobj.get(SL_VM1.tag).getVRAsString());
-        assertEquals( "SS", dobj.get(SS_VM1.tag).getVRAsString());
+        assertEquals("AE", dobj.get(AE_VM1.tag).getVRAsString());
+        assertEquals("AS", dobj.get(AS_VM1.tag).getVRAsString());
+        assertEquals("AT", dobj.get(AT_VM1.tag).getVRAsString());
+        assertEquals("CS", dobj.get(CS_VM1.tag).getVRAsString());
+        assertEquals("DA", dobj.get(DA_VM1.tag).getVRAsString());
+        assertEquals("DS", dobj.get(DS_VM1.tag).getVRAsString());
+        assertEquals("DT", dobj.get(DT_VM1.tag).getVRAsString());
+        assertEquals("FD", dobj.get(FD_VM1.tag).getVRAsString());
+        assertEquals("FL", dobj.get(FL_VM1.tag).getVRAsString());
+        assertEquals("IS", dobj.get(IS_VM1.tag).getVRAsString());
+        assertEquals("LO", dobj.get(LO_VM1.tag).getVRAsString());
+        assertEquals("LT", dobj.get(LT_VM1.tag).getVRAsString());
+        assertEquals("OB", dobj.get(OB_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(OD_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("OF", dobj.get(OF_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(OL_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("UN", dobj.get(OV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("OW", dobj.get(OW_VM1.tag).getVRAsString());
+        assertEquals("PN", dobj.get(PN_VM1.tag).getVRAsString());
+        assertEquals("SH", dobj.get(SH_VM1.tag).getVRAsString());
+        assertEquals("SL", dobj.get(SL_VM1.tag).getVRAsString());
+        assertEquals("SS", dobj.get(SS_VM1.tag).getVRAsString());
 //        assertEquals( "SQ", dobj.get(sqTag.tag).getVRAsString());
-        assertEquals( "ST", dobj.get(ST_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(SV_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "TM", dobj.get(TM_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UC_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "UI", dobj.get(UI_VM1.tag).getVRAsString());
-        assertEquals( "UL", dobj.get(UL_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UN_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UR_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "US", dobj.get(US_VM1.tag).getVRAsString());
-        assertEquals( "UT", dobj.get(UT_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("ST", dobj.get(ST_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(SV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("TM", dobj.get(TM_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UC_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("UI", dobj.get(UI_VM1.tag).getVRAsString());
+        assertEquals("UL", dobj.get(UL_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UN_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UR_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("US", dobj.get(US_VM1.tag).getVRAsString());
+        assertEquals("UT", dobj.get(UT_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UV_VM1.tag).getVRAsString());  // retrieved as UN
 
-        assertEquals( "LO", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
+        assertEquals("LO", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
     }
 
     @Test
     public void testVRofNewTags() throws Exception {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
 
-        dobj.putString( AE_VM1.tag, AE_VM1.initialValue);
-        dobj.putString( AS_VM1.tag, AS_VM1.initialValue);
-        dobj.putString( AT_VM1.tag, AT_VM1.initialValue);
-        dobj.putString( CS_VM1.tag, CS_VM1.initialValue);
-        dobj.putString( DA_VM1.tag, DA_VM1.initialValue);
-        dobj.putString( DS_VM1.tag, DS_VM1.initialValue);
-        dobj.putString( DT_VM1.tag, DT_VM1.initialValue);
-        dobj.putString( FD_VM1.tag, FD_VM1.initialValue);
-        dobj.putString( FL_VM1.tag, FL_VM1.initialValue);
-        dobj.putString( IS_VM1.tag, IS_VM1.initialValue);
-        dobj.putString( LO_VM1.tag, LO_VM1.initialValue);
-        dobj.putString( LT_VM1.tag, LT_VM1.initialValue);
-        dobj.putString( OB_VM1.tag, OB_VM1.initialValue);
-        dobj.putString( OD_VM1.tag, OD_VM1.initialValue);
-        dobj.putString( OF_VM1.tag, OF_VM1.initialValue);
-        dobj.putString( OL_VM1.tag, OL_VM1.initialValue);
-        dobj.putString( OV_VM1.tag, OV_VM1.initialValue);
-        dobj.putString( OW_VM1.tag, OW_VM1.initialValue);
-        dobj.putString( PN_VM1.tag, PN_VM1.initialValue);
-        dobj.putString( SH_VM1.tag, SH_VM1.initialValue);
-        dobj.putString( SL_VM1.tag, SL_VM1.initialValue);
+        dobj.putString(AE_VM1.tag, AE_VM1.initialValue);
+        dobj.putString(AS_VM1.tag, AS_VM1.initialValue);
+        dobj.putString(AT_VM1.tag, AT_VM1.initialValue);
+        dobj.putString(CS_VM1.tag, CS_VM1.initialValue);
+        dobj.putString(DA_VM1.tag, DA_VM1.initialValue);
+        dobj.putString(DS_VM1.tag, DS_VM1.initialValue);
+        dobj.putString(DT_VM1.tag, DT_VM1.initialValue);
+        dobj.putString(FD_VM1.tag, FD_VM1.initialValue);
+        dobj.putString(FL_VM1.tag, FL_VM1.initialValue);
+        dobj.putString(IS_VM1.tag, IS_VM1.initialValue);
+        dobj.putString(LO_VM1.tag, LO_VM1.initialValue);
+        dobj.putString(LT_VM1.tag, LT_VM1.initialValue);
+        dobj.putString(OB_VM1.tag, OB_VM1.initialValue);
+        dobj.putString(OD_VM1.tag, OD_VM1.initialValue);
+        dobj.putString(OF_VM1.tag, OF_VM1.initialValue);
+        dobj.putString(OL_VM1.tag, OL_VM1.initialValue);
+        dobj.putString(OV_VM1.tag, OV_VM1.initialValue);
+        dobj.putString(OW_VM1.tag, OW_VM1.initialValue);
+        dobj.putString(PN_VM1.tag, PN_VM1.initialValue);
+        dobj.putString(SH_VM1.tag, SH_VM1.initialValue);
+        dobj.putString(SL_VM1.tag, SL_VM1.initialValue);
 //        dobj.putString( sqTag.tag, sqTag.initialValue);
-        dobj.putString( SS_VM1.tag, SS_VM1.initialValue);
-        dobj.putString( ST_VM1.tag, ST_VM1.initialValue);
-        dobj.putString( SV_VM1.tag, SV_VM1.initialValue);
-        dobj.putString( TM_VM1.tag, TM_VM1.initialValue);
-        dobj.putString( UC_VM1.tag, UC_VM1.initialValue);
-        dobj.putString( UI_VM1.tag, UI_VM1.initialValue);
-        dobj.putString( UL_VM1.tag, UL_VM1.initialValue);
-        dobj.putString( UN_VM1.tag, UN_VM1.initialValue);
-        dobj.putString( UR_VM1.tag, UR_VM1.initialValue);
-        dobj.putString( US_VM1.tag, US_VM1.initialValue);
-        dobj.putString( UT_VM1.tag, UT_VM1.initialValue);
-        dobj.putString( UV_VM1.tag, UV_VM1.initialValue);
-        dobj.putString( MYSTERY_TAG_KNOWN_VR.tag, MYSTERY_TAG_KNOWN_VR.initialValue);
+        dobj.putString(SS_VM1.tag, SS_VM1.initialValue);
+        dobj.putString(ST_VM1.tag, ST_VM1.initialValue);
+        dobj.putString(SV_VM1.tag, SV_VM1.initialValue);
+        dobj.putString(TM_VM1.tag, TM_VM1.initialValue);
+        dobj.putString(UC_VM1.tag, UC_VM1.initialValue);
+        dobj.putString(UI_VM1.tag, UI_VM1.initialValue);
+        dobj.putString(UL_VM1.tag, UL_VM1.initialValue);
+        dobj.putString(UN_VM1.tag, UN_VM1.initialValue);
+        dobj.putString(UR_VM1.tag, UR_VM1.initialValue);
+        dobj.putString(US_VM1.tag, US_VM1.initialValue);
+        dobj.putString(UT_VM1.tag, UT_VM1.initialValue);
+        dobj.putString(UV_VM1.tag, UV_VM1.initialValue);
+        dobj.putString(MYSTERY_TAG_KNOWN_VR.tag, MYSTERY_TAG_KNOWN_VR.initialValue);
 
-        assertEquals( "AE", dobj.get(AE_VM1.tag).getVRAsString());
-        assertEquals( "AS", dobj.get(AS_VM1.tag).getVRAsString());
-        assertEquals( "AT", dobj.get(AT_VM1.tag).getVRAsString());
-        assertEquals( "CS", dobj.get(CS_VM1.tag).getVRAsString());
-        assertEquals( "DA", dobj.get(DA_VM1.tag).getVRAsString());
-        assertEquals( "DS", dobj.get(DS_VM1.tag).getVRAsString());
-        assertEquals( "DT", dobj.get(DT_VM1.tag).getVRAsString());
-        assertEquals( "FD", dobj.get(FD_VM1.tag).getVRAsString());
-        assertEquals( "FL", dobj.get(FL_VM1.tag).getVRAsString());
-        assertEquals( "IS", dobj.get(IS_VM1.tag).getVRAsString());
-        assertEquals( "LO", dobj.get(LO_VM1.tag).getVRAsString());
-        assertEquals( "LT", dobj.get(LT_VM1.tag).getVRAsString());
-        assertEquals( "OB", dobj.get(OB_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(OD_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "OF", dobj.get(OF_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(OL_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "UN", dobj.get(OV_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "OW", dobj.get(OW_VM1.tag).getVRAsString());
-        assertEquals( "PN", dobj.get(PN_VM1.tag).getVRAsString());
-        assertEquals( "SH", dobj.get(SH_VM1.tag).getVRAsString());
-        assertEquals( "SL", dobj.get(SL_VM1.tag).getVRAsString());
-        assertEquals( "SS", dobj.get(SS_VM1.tag).getVRAsString());
+        assertEquals("AE", dobj.get(AE_VM1.tag).getVRAsString());
+        assertEquals("AS", dobj.get(AS_VM1.tag).getVRAsString());
+        assertEquals("AT", dobj.get(AT_VM1.tag).getVRAsString());
+        assertEquals("CS", dobj.get(CS_VM1.tag).getVRAsString());
+        assertEquals("DA", dobj.get(DA_VM1.tag).getVRAsString());
+        assertEquals("DS", dobj.get(DS_VM1.tag).getVRAsString());
+        assertEquals("DT", dobj.get(DT_VM1.tag).getVRAsString());
+        assertEquals("FD", dobj.get(FD_VM1.tag).getVRAsString());
+        assertEquals("FL", dobj.get(FL_VM1.tag).getVRAsString());
+        assertEquals("IS", dobj.get(IS_VM1.tag).getVRAsString());
+        assertEquals("LO", dobj.get(LO_VM1.tag).getVRAsString());
+        assertEquals("LT", dobj.get(LT_VM1.tag).getVRAsString());
+        assertEquals("OB", dobj.get(OB_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(OD_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("OF", dobj.get(OF_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(OL_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("UN", dobj.get(OV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("OW", dobj.get(OW_VM1.tag).getVRAsString());
+        assertEquals("PN", dobj.get(PN_VM1.tag).getVRAsString());
+        assertEquals("SH", dobj.get(SH_VM1.tag).getVRAsString());
+        assertEquals("SL", dobj.get(SL_VM1.tag).getVRAsString());
+        assertEquals("SS", dobj.get(SS_VM1.tag).getVRAsString());
 //        assertEquals( "SQ", dobj.get(sqTag.tag).getVRAsString());
-        assertEquals( "ST", dobj.get(ST_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(SV_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "TM", dobj.get(TM_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UC_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "UI", dobj.get(UI_VM1.tag).getVRAsString());
-        assertEquals( "UL", dobj.get(UL_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UN_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UR_VM1.tag).getVRAsString());  // retrieved as UN
-        assertEquals( "US", dobj.get(US_VM1.tag).getVRAsString());
-        assertEquals( "UT", dobj.get(UT_VM1.tag).getVRAsString());
-        assertEquals( "UN", dobj.get(UV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("ST", dobj.get(ST_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(SV_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("TM", dobj.get(TM_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UC_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("UI", dobj.get(UI_VM1.tag).getVRAsString());
+        assertEquals("UL", dobj.get(UL_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UN_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UR_VM1.tag).getVRAsString());  // retrieved as UN
+        assertEquals("US", dobj.get(US_VM1.tag).getVRAsString());
+        assertEquals("UT", dobj.get(UT_VM1.tag).getVRAsString());
+        assertEquals("UN", dobj.get(UV_VM1.tag).getVRAsString());  // retrieved as UN
 
-        assertEquals( "UN", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
+        assertEquals("UN", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
     }
 }

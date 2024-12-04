@@ -29,24 +29,29 @@ import java.util.*;
 //@Component
 public class TestMizer extends AbstractMizer {
 
-    private static final List<VersionString> supportedVersions = Collections.singletonList(new VersionString("6.0"));
+    private static final List<VersionString> supportedVersions = Arrays.asList(
+            new VersionString("6.0"),
+            new VersionString("6.1"));
     public static final Set<Variable> REFERENCED_VARIABLES = new HashSet<>(Arrays.asList(
             new BasicVariable("project"),
             new BasicVariable("subject"),
             new BasicVariable("session")));
     public static final Set<TagPath> REFERENCED_TAG_PATHS = new HashSet<>(Arrays.asList(
-            new TagPath().addTag( new TagPublic( 0x00100010)),
-            new TagPath().addTag( new TagPublic( Tag.PixelData - 1))
+            new TagPath().addTag(new TagPublic(0x00100010)),
+            new TagPath().addTag(new TagPublic(Tag.PixelData - 1))
     ));
     public static final String RESULT_MESSAGE = "from TestMizer.";
+    public static final String CODE_MEANING = "Test Mizer";
+    public static final String CODE_DESIGNATOR = "Test";
+    public static final String CODE_VERSION = "1.0";
 
     public TestMizer() {
         super(supportedVersions);
     }
 
     @Override
-    public boolean understands( MizerContext context) throws MizerException {
-        return true;
+    public boolean understands(MizerContext context) throws MizerException {
+        return super.understands(context);
     }
 
     @Override
@@ -56,22 +61,22 @@ public class TestMizer extends AbstractMizer {
 
     @Override
     protected AnonymizationResult anonymizeImpl(final DicomObjectI dicomObject, final MizerContextWithScript context) throws MizerException {
-        return new AnonymizationResultSuccess(dicomObject,RESULT_MESSAGE);
+        return new AnonymizationResultSuccess(dicomObject, RESULT_MESSAGE);
     }
 
     @Override
     protected String getMeaning() {
-        return "Test Mizer";
+        return CODE_MEANING;
     }
 
     @Override
     protected String getSchemeDesignator() {
-        return "Test";
+        return CODE_DESIGNATOR;
     }
 
     @Override
     protected String getSchemeVersion() {
-        return "1.0";
+        return CODE_VERSION;
     }
 
     /**
@@ -103,8 +108,10 @@ public class TestMizer extends AbstractMizer {
     }
 
     @Override
-    public void setContext( MizerContextWithScript context) {}
+    public void setContext(MizerContextWithScript context) {
+    }
 
     @Override
-    public void removeContext( MizerContextWithScript context) {}
+    public void removeContext(MizerContextWithScript context) {
+    }
 }

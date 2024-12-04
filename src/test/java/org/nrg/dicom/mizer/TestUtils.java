@@ -12,86 +12,103 @@ public class TestUtils {
         public String initialValue, postValue;
         public String encodedValue;
 
-        public TestTag( int tag, String initialValue, String postValue, String encodedValue ) {
+        public TestTag(int tag, String initialValue, String postValue, String encodedValue) {
             this.tag = tag;
             this.initialValue = initialValue;
             this.postValue = postValue;
             this.encodedValue = encodedValue;
         }
-        public TestTag( int tag, String initialValue, String postValue) {
+
+        public TestTag(int tag, String initialValue, String postValue) {
             this(tag, initialValue, postValue, null);
         }
-        public TestTag( int tag, String value) {
-            this( tag, value, value);
+
+        public TestTag(int tag, String value) {
+            this(tag, value, value);
         }
-        public String valueFrom( DicomObjectI dobj) {
-            return dobj.getString( tag);
+
+        public String valueFrom(DicomObjectI dobj) {
+            return dobj.getString(tag);
         }
     }
+
     public static class TestTagVM {
         public int tag;
         public String[] initialValues, postValues;
 
-        public TestTagVM( int tag, String[] initialValues, String[] postValues) {
+        public TestTagVM(int tag, String[] initialValues, String[] postValues) {
             this.tag = tag;
             this.initialValues = initialValues;
             this.postValues = postValues;
         }
-        public TestTagVM( int tag, String[] values) {
-            this( tag, values, values);
+
+        public TestTagVM(int tag, String[] values) {
+            this(tag, values, values);
         }
-        public String[] valueFrom( DicomObjectI dobj) {
-            return dobj.getStrings( tag);
+
+        public String[] valueFrom(DicomObjectI dobj) {
+            return dobj.getStrings(tag);
         }
     }
+
     public static class TestSeqTag {
         public int[] tag;
         public String initialValue, postValue;
-        public TestSeqTag( int[] tag, String initialValue, String postValue) {
+
+        public TestSeqTag(int[] tag, String initialValue, String postValue) {
             this.tag = tag;
             this.initialValue = initialValue;
             this.postValue = postValue;
         }
-        public TestSeqTag( int[] tag, String value) {
+
+        public TestSeqTag(int[] tag, String value) {
             this(tag, value, value);
         }
-        public String valueFrom( DicomObjectI dobj) {
-            return dobj.getString( tag);
+
+        public String valueFrom(DicomObjectI dobj) {
+            return dobj.getString(tag);
         }
     }
+
     public static class TestSeqTagVM {
         public int[] tag;
         public String[] initialValues, postValues;
-        public TestSeqTagVM( int[] tag, String[] initialValues, String[] postValues) {
+
+        public TestSeqTagVM(int[] tag, String[] initialValues, String[] postValues) {
             this.tag = tag;
             this.initialValues = initialValues;
             this.postValues = postValues;
         }
-        public TestSeqTagVM( int[] tag, String[] values) {
+
+        public TestSeqTagVM(int[] tag, String[] values) {
             this(tag, values, values);
         }
-        public String[] valueFrom( DicomObjectI dobj) {
-            return dobj.getStrings( tag);
+
+        public String[] valueFrom(DicomObjectI dobj) {
+            return dobj.getStrings(tag);
         }
     }
 
-    public static void put( DicomObjectI dobj, TestTag tag) {
-        dobj.putString( tag.tag, tag.initialValue);
-    }
-    public static void put( DicomObjectI dobj, TestTagVM tag) {
-        dobj.putStrings( tag.tag, tag.initialValues);
+    public static void put(DicomObjectI dobj, TestTag tag) {
+        dobj.putString(tag.tag, tag.initialValue);
     }
 
-    public static void put( DicomObjectI dobj, TestSeqTag tag) {
-        dobj.putString( tag.tag, tag.initialValue);
+    public static void put(DicomObjectI dobj, TestTagVM tag) {
+        dobj.putStrings(tag.tag, tag.initialValues);
     }
-    public static void put( DicomObjectI dobj, TestSeqTagVM tag) {
-        dobj.putStrings( tag.tag, tag.initialValues);
+
+    public static void put(DicomObjectI dobj, TestSeqTag tag) {
+        dobj.putString(tag.tag, tag.initialValue);
+    }
+
+    public static void put(DicomObjectI dobj, TestSeqTagVM tag) {
+        dobj.putStrings(tag.tag, tag.initialValues);
     }
 
     public static String encodeHex(String string) {
-        return VR.OB.toString(string.getBytes(StandardCharsets.UTF_8),false, new SpecificCharacterSet("ISO 8859-1"));
+        return VR.OB.toString(string.getBytes(StandardCharsets.UTF_8), false, new SpecificCharacterSet("ISO 8859-1"));
     }
+
     public static String encodeHex(byte[] bytes) {
         return VR.OB.toString(bytes, false, new SpecificCharacterSet("ISO 8859-1"));
     }

@@ -7,23 +7,18 @@
  * Released under the Simplified BSD.
  */
 
-package org.nrg.dicom.mizer.service;
+package org.nrg.dicom.mizer.service.impl;
 
-//import org.nrg.dicom.dicomedit.DE6ScriptFactory;
-//import org.nrg.dicom.dicomedit.mizer.DE6Mizer;
-//import org.springframework.context.annotation.Bean;
+import org.nrg.dicom.mizer.service.Mizer;
 import org.nrg.dicom.mizer.service.impl.test.TestMizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ComponentScan({ "org.nrg.dicom.mizer.service.impl"})
+@ComponentScan({"org.nrg.dicom.mizer.service.impl"})
 public class TestMizerConfig {
-//    @Bean
-//    public Mizer de6Mizer() {
-//        return new DE6Mizer( new DE6ScriptFactory());
-//    }
+
     @Bean
     public Mizer createTestMizer() {
         return new TestMizer();
