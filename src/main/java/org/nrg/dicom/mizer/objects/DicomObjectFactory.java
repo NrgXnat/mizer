@@ -558,19 +558,52 @@ public class DicomObjectFactory {
         private void putString(int[] tags, VR vr, String s) {
             // VR is not an enum.
             switch (vr.toString()) {
-                case "OB":
-                case "OD":
-                case "OF":
-                case "OW":
-                case "UN":
-                    // dcm4che2 does not have OL, OV
-//                case "OL":
-//                case "OV":
-                    dobj.putBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
-                    break;
-                default:
+                case "AE":
+                case "AS":
+                case "AT":
+                case "CS":
+                case "DA":
+                case "DS":
+                case "DT":
+                case "FD":
+                case "FL":
+                case "IS":
+                case "LO":
+                case "LT":
+                case "PN":
+                case "SH":
+                case "SL":
+                case "SS":
+                case "ST":
+                case "TM":
+                case "UL":
+                case "US":
+                case "UT":
+                case "UI":
+                case "UR":
                     dobj.putString(tags, vr, s);
                     break;
+                case "OF":
+                    // OF can be a stream of floats. There is not an established way to encode multiple floats in
+                    // a string, so we assume the string contains a single float. Throws NumberFormatException if
+                    // string is not a valid float.
+                    dobj.putFloat(tags, vr, Float.parseFloat(s));
+                    break;
+                case "OB":
+                case "OW":
+                case "UN":
+                    // These VRs do not have a dcmche putString implementation since encoding their values in a string is
+                    // fraught. Try something basic here.
+                    // OD, OL, OV, SV, UC, UV are unknown by dcm4che2
+                    dobj.putBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
+                    break;
+                case "SQ":
+                    // Do not write a value to sequence tags.
+                    break;
+                default:
+                    String msg = String.format("Unexpected vr = %s. String value = %s", vr, s);
+                    logger.error(msg);
+                    throw new RuntimeException(msg);
             }
         }
 
@@ -600,7 +633,6 @@ public class DicomObjectFactory {
                 case "PN":
                 case "SH":
                 case "SL":
-                case "SQ":
                 case "SS":
                 case "ST":
                 case "TM":
@@ -626,6 +658,9 @@ public class DicomObjectFactory {
                     // fraught. Try something basic here.
                     // OD, OL, OV, SV, UC, UV are unknown by dcm4che2
                     dobj.putBytes(tag, vr, s.getBytes(StandardCharsets.UTF_8));
+                    break;
+                case "SQ":
+                    // Do not write a value to sequence tags.
                     break;
                 default:
                     String msg = String.format("Unexpected vr = %s. String value = %s", vr, s);
