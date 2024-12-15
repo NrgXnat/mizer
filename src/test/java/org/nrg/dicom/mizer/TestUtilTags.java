@@ -2,6 +2,7 @@ package org.nrg.dicom.mizer;
 
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.mizer.tags.*;
 
 import static org.nrg.dicom.mizer.TestUtils.*;
 
@@ -236,4 +237,106 @@ public class TestUtilTags {
         put(dobj, MYSTERY_TAG_KNOWN_VR);
         return dobj;
     }
+
+
+    // Types of tags
+    public static TestTag TAG_PRESENT = new TestTag(0x00100010, "tag_present");
+    public static TestTag TAG_PRESENT_EMPTY = new TestTag(0x0020000D, "");
+    public static TestTag TAG_MISSING = new TestTag(0x00100020, "tag_missing");
+    public static TestTag UNKNOWN_TAG_PRESENT = new TestTag(0x66666660, "unknown_tag_present");
+    public static TestTag UNKNOWN_TAG_PRESENT_EMPTY = new TestTag(0x66666661, "");
+    public static TestTag UNKNOWN_TAG_MISSING = new TestTag(0x66666662, "unknown_tag_missing");
+    public static TestTag PCID = new TestTag(0x00190010, "pcid");
+    public static TestTag PCID_MISSING = new TestTag(0x00210010, "pcid_missing");
+    public static TestTag PT_WITH_PCID_PRESENT = new TestTag(0x00191001, "pt_with_pcid_present");
+    public static TestTag PT_WITH_PCID_MISSING = new TestTag(0x00191002, "pt_with_pcid_missing");
+    public static TestTag PT_WITHOUT_PCID_PRESENT = new TestTag(0x00211011, "pt_without_pcid_present");
+    public static TestTag PT_WITHOUT_PCID_MISSING = new TestTag(0x00211012, "pt_without_pcid_missing");
+
+    public static TestTag STAG_MISSING = new TestTag(0x00080220, "ignored");
+    public static TestTag STAG_PRESENT_NO_ITEMS = new TestTag(0x00080110, "ignored");
+    public static TestSeqTag STAG_PRESENT_ONE_ITEM_EMPTY = new TestSeqTag(new int[]{0x00080121, 0}, "ignored");
+    public static TestSeqTag STAG_PRESENT_ONE_ITEM_TAG_WITH_VALUE = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "stag_present");
+    public static TestSeqTag STAG_PRESENT_ONE_ITEM_TAG_EMPTY_VALUE = new TestSeqTag(new int[]{0x00209221, 0, 0x0020000D}, "");
+    public static TestSeqTag STAG_PRESENT_ONE_ITEM_WITH_TAG_NOT_PRESENT = new TestSeqTag(new int[]{0x00209221, 0, 0x00100010}, "stag_missing");
+    public static TestTag UNKNOWN_STAG_MISSING = new TestTag(0x66606660, "ignored");
+    public static TestTag UNKNOWN_STAG_PRESENT_NO_ITEMS = new TestTag(0x66606661, "ignored");
+    public static TestSeqTag UNKNOWN_STAG_PRESENT_ONE_ITEM_EMPTY = new TestSeqTag(new int[]{0x66606662, 0}, "ignored");
+    public static TestSeqTag UNKNOWN_STAG_ONE_ITEM_TAG_WITH_VALUE = new TestSeqTag(new int[]{0x00209221, 0, 0x66666660}, "unknown_stag_present");
+    public static TestSeqTag UNKNOWN_STAG_ONE_ITEM_TAG_EMPTY_VALUE = new TestSeqTag(new int[]{0x00209221, 0, 0x66666661}, "");
+    public static TestSeqTag UNKNOWN_STAG_ONE_ITEM_WITH_TAG_NOT_PRESENT = new TestSeqTag(new int[]{0x00209221, 0, 0x66666662}, "unknown_stag_missing");
+    public static TestSeqTag SPCID = new TestSeqTag(new int[]{0x00209221, 1, 0x00150010}, "spcid");
+    public static TestSeqTag SPT_WITH_PCID_PRESENT = new TestSeqTag(new int[]{0x00209221, 1, 0x00151001}, "spt_with_pcid_present");
+    public static TestSeqTag SPT_WITH_PCID_MISSING = new TestSeqTag(new int[]{0x00209221, 1, 0x00151002}, "spt_with_pcid_missing");
+    public static TestSeqTag SPT_WITHOUT_PCID_PRESENT = new TestSeqTag(new int[]{0x00209221, 1, 0x00171001}, "spt_without_pcid_present");
+    public static TestSeqTag SPT_WITHOUT_PCID_MISSING = new TestSeqTag(new int[]{0x00209221, 1, 0x00171002}, "spt_without_pcid_missing");
+    public static TestSeqTag PT_WITH_ONE_ITEM_TAG_WITH_VALUE = new TestSeqTag(new int[]{0x55551000, 1, 0x00171002}, "pt-seq-item-value");
+
+    public static TagPath TAGPATH_TAG_PRESENT = new TagPath(new TagPublic(TAG_PRESENT.tag));
+    public static TagPath TAGPATH_TAG_PRESENT_EMPTY = new TagPath(new TagPublic(TAG_PRESENT_EMPTY.tag));
+    public static TagPath TAGPATH_TAG_MISSING = new TagPath(new TagPublic(TAG_MISSING.tag));
+    public static TagPath TAGPATH_UNKNOWN_TAG_PRESENT = new TagPath(new TagPublic(UNKNOWN_TAG_PRESENT.tag));
+    public static TagPath TAGPATH_UNKNOWN_TAG_PRESENT_EMPTY = new TagPath(new TagPublic(UNKNOWN_TAG_PRESENT_EMPTY.tag));
+    public static TagPath TAGPATH_UNKNOWN_TAG_MISSING = new TagPath(new TagPublic(UNKNOWN_TAG_MISSING.tag));
+    public static TagPath TAGPATH_PCID = new TagPath(new TagPrivateCreator(PCID.tag, PCID.initialValue));
+    public static TagPath TAGPATH_PCID_MISSING = new TagPath(new TagPrivateCreator(PCID_MISSING.tag, PCID_MISSING.initialValue));
+    public static TagPath TAGPATH_PT_WITH_PCID_PRESENT = new TagPath(new TagPrivate(PT_WITH_PCID_PRESENT.tag, PCID.initialValue));
+    public static TagPath TAGPATH_PT_WITH_PCID_MISSING = new TagPath(new TagPublic(PT_WITH_PCID_MISSING.tag));
+    public static TagPath TAGPATH_PT_WITHOUT_PCID_PRESENT = new TagPath(new TagPublic(PT_WITHOUT_PCID_PRESENT.tag));
+    public static TagPath TAGPATH_PT_WITHOUT_PCID_MISSING = new TagPath(new TagPublic(PT_WITHOUT_PCID_MISSING.tag));
+
+    public static TagPath TAGPATH_STAG_PRESENT = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x00209164));
+    public static TagPath TAGPATH_STAG_PRESENT_EMPTY = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x0020000D));
+    public static TagPath TAGPATH_STAG_MISSING = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x00100010));
+    public static TagPath TAGPATH_UNKNOWN_STAG_PRESENT = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x66666660));
+    public static TagPath TAGPATH_UNKNOWN_STAG_PRESENT_EMPTY = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x66666661));
+    public static TagPath TAGPATH_UNKNOWN_STAG_MISSING = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x66666662));
+    //    public static TagPath TAGPATH_SPCID= new TagPath(new TagSequence(new TagPublic(0x00209221),1)).addTag(new TagPrivateCreator(0x00150010, "spcid"));
+    public static TagPath TAGPATH_SPCID = new TagPath(new TagSequence(new TagPublic(0x00209221), 1)).addTag(new TagPrivate(0x00150010, "spcid"));
+    public static TagPath TAGPATH_SPT_WITH_PCID_PRESENT = new TagPath(new TagSequence(new TagPublic(0x00209221), 1)).addTag(new TagPrivate(0x00151001, "spcid"));
+    public static TagPath TAGPATH_SPT_WITH_PCID_MISSING = new TagPath(new TagSequence(new TagPublic(0x00209221), 1)).addTag(new TagPrivate(0x00151002, "spcid"));
+    public static TagPath TAGPATH_SPT_WITHOUT_PCID_PRESENT = new TagPath(new TagSequence(new TagPublic(0x00209221), 1)).addTag(new TagPrivate(0x00171001, ""));
+    public static TagPath TAGPATH_SPT_WITHOUT_PCID_MISSING = new TagPath(new TagSequence(new TagPublic(0x00209221), 1)).addTag(new TagPrivate(0x00171002, ""));
+    public static TagPath TAGPATH_MATCHES_MULTIPLE_TAGS = new TagPath(new TagPublic("0010", "00X0"));
+
+    public static DicomObjectI createDicomObject_TagTypes() {
+        DicomObjectI dobj = DicomObjectFactory.newInstance();
+        put(dobj, TAG_PRESENT);
+        put(dobj, TAG_PRESENT_EMPTY);
+        put(dobj, UNKNOWN_TAG_PRESENT);
+        put(dobj, UNKNOWN_TAG_PRESENT_EMPTY);
+        put(dobj, PCID);
+        put(dobj, PT_WITH_PCID_PRESENT);
+        put(dobj, PT_WITHOUT_PCID_PRESENT);
+        put(dobj, STAG_PRESENT_NO_ITEMS);
+        put(dobj, STAG_PRESENT_ONE_ITEM_EMPTY);
+        put(dobj, STAG_PRESENT_ONE_ITEM_TAG_WITH_VALUE);
+        put(dobj, STAG_PRESENT_ONE_ITEM_TAG_EMPTY_VALUE);
+        put(dobj, UNKNOWN_STAG_PRESENT_NO_ITEMS);
+        put(dobj, UNKNOWN_STAG_PRESENT_ONE_ITEM_EMPTY);
+        put(dobj, UNKNOWN_STAG_ONE_ITEM_TAG_WITH_VALUE);
+        put(dobj, UNKNOWN_STAG_ONE_ITEM_TAG_EMPTY_VALUE);
+        put(dobj, SPCID);
+        put(dobj, SPT_WITH_PCID_PRESENT);
+        put(dobj, SPT_WITHOUT_PCID_PRESENT);
+        put(dobj, PT_WITH_ONE_ITEM_TAG_WITH_VALUE);
+        return dobj;
+    }
+
+    public static TestTag TAG_PUBLIC_KNOWN = new TestTag(0x00100010, "public_known_created", "public_known_updated");
+    public static TestTag TAG_PUBLIC_UNKNOWN = new TestTag(0x06660010, "public_unknown_created", "public_unknown_updated");
+    public static TestTag TAG_PRIVATE_CREATOR_ID = new TestTag(0x00210010, "pcid_created", "pcid_updated");
+    public static TestTag TAG_PRIVATE_WITH_ID = new TestTag(0x002110cc, "private_with_id_created", "private_with_id_updated");
+    public static TestTag TAG_PRIVATE_WITH_WRONG_PVT_BLOCK = new TestTag(0x002113cc, "private_with_bad_block_created", "private_with_bad_block_updated");
+    public static TestTag TAG_PRIVATE_WITHOUT_ID = new TestTag(0x00311011, "private_without_id_created", "private_without_id_updated");
+    public static TestTag TAG_MISSING_PCID = new TestTag(0x00310011, "missing_pcid_created", "missing_pcid_updated");
+    public static TestTag TAG_PCID_IN_MISSING_PCID_GROUP = new TestTag(0x00310010, "known-pcid-in-block");
+    public static TestTag TAG_PRIVATE_WITHOUT_ID_AFTER_CREATION = new TestTag(0x00311111, "created", "updated");
+    public static TestTag TAG_SEQ_KNOWN = new TestTag(0x00080110, "known");
+    public static TestSeqTag KNOWN_SEQ_TAG_NO_ITEMS = new TestSeqTag(new int[]{0x00081032}, "created", "updated");
+    public static TestSeqTag KNOWN_SEQ_TAG_ITEM = new TestSeqTag(new int[]{0x00081032, 0}, "known");
+    public static TestSeqTag KNOWN_SEQ_TAG_WITH_POPULATED_ITEM = new TestSeqTag(new int[]{0x00081032, 0, 0x00100010}, "created", "updated");
+    public static TestSeqTag UNKNOWN_SEQ_TAG_WITH_EMPTY_ITEM = new TestSeqTag(new int[]{0x00660066, 0}, "created", "updated");
+    public static TestSeqTag UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM = new TestSeqTag(new int[]{0x00660066, 0, 0x00100010}, "created", "updated");
+
 }

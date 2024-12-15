@@ -16,33 +16,33 @@ import java.util.regex.Pattern;
 
 /**
  * The abstract base class for DICOM tags.
- *
+ * <p>
  * All tags can compute their own regex.
  * A tag might need the contents of a subsequent tag to be able to compute their regex. e.g. TagSequenceWildcard with
  * '+' wild card needs to know how to skip its subsequent tag if it occurs first.
- *
+ * <p>
  * This implements Comparable. The need to order tags is for backwards compatability with DE4. Ordering tags is
  * problematic because Tags can contain wild cards which means there order is not unique. This implementation puts
  * them in some rational order.  DE4 is only concerned with single valued tags and they order as expected.
  */
 public abstract class Tag implements Comparable<Tag> {
 
-    public static final char VERBATIM_MODE_CHAR              = '\"';
-    public static final char ITEMNUMBER_WILDCARD_CHAR        = '%';
+    public static final char VERBATIM_MODE_CHAR = '\"';
+    public static final char ITEMNUMBER_WILDCARD_CHAR = '%';
     public static final char ITEMNUMBER_DELIMITER_START_CHAR = '[';
-    public static final char ITEMNUMBER_DELIMITER_END_CHAR   = ']';
-    public static final char SEQUENCE_TAG_SEPARATOR          = '/';
-    public static final char HEX_DIGIT_WILDCARD_CHAR1        = 'X';
-    public static final char HEX_DIGIT_WILDCARD_CHAR2        = 'x';
-    public static final char HEX_DIGIT_EVEN_WILDCARD         = '@';
-    public static final char HEX_DIGIT_ODD_WILDCARD          = '#';
+    public static final char ITEMNUMBER_DELIMITER_END_CHAR = ']';
+    public static final char SEQUENCE_TAG_SEPARATOR = '/';
+    public static final char HEX_DIGIT_WILDCARD_CHAR1 = 'X';
+    public static final char HEX_DIGIT_WILDCARD_CHAR2 = 'x';
+    public static final char HEX_DIGIT_EVEN_WILDCARD = '@';
+    public static final char HEX_DIGIT_ODD_WILDCARD = '#';
 
     public static final Pattern fourHexDigitsAndWildCards = Pattern.compile("[0-9a-fA-FxX@#]{4}");
     public static final Pattern twoHexDigitsAndWildCards = Pattern.compile("[0-9a-fA-FxX@#]{2}");
 
     protected Tag _subsequentTag;
 
-    private static final Logger logger = LoggerFactory.getLogger( Tag.class);
+    private static final Logger logger = LoggerFactory.getLogger(Tag.class);
 
     public abstract String getGroup();
 
@@ -56,6 +56,7 @@ public abstract class Tag implements Comparable<Tag> {
     public abstract String asString();
 
     public abstract String getVR();
+
     public abstract void setVR(String vr);
 
     /**
@@ -65,31 +66,35 @@ public abstract class Tag implements Comparable<Tag> {
      */
     public abstract String getRegex();
 
-    public abstract boolean isMatch( Tag tag);
+    public abstract boolean isMatch(Tag tag);
 
-    public boolean isSubsequentTagRequired() { return false;}
+    public boolean isSubsequentTagRequired() {
+        return false;
+    }
 
-    public void setSubsequentTag( Tag tag) {
+    public void setSubsequentTag(Tag tag) {
         _subsequentTag = tag;
     }
 
     /**
      * Return the integer value of this tag.
-     *
+     * <p>
      * Careful! Private tags only resolve to a unique integer in the context of a particular dicom object. This
      * returns private tags in the first block, "10ee" and may not be the appropriate mapping in a particular context.
      * Use DicomObject's resolveTag method to do this.
-     *
+     * <p>
      * Throws NumberFormatException if this tag has wild cards and does not map to a unique integer.
      * Use "isSingular()" first to test this.
-     *
+     * <p>
      * 0x80000000 maps to min int ( 2147483647)
      * 0x7fffffff maps to max int (-2147483648)
      * 0xffffffff maps to -1
      *
      * @return The value of the tag as an integer.
      */
-    public int asInt() { return (int) Long.parseLong( getGroup() + getElement(), 16);}
+    public int asInt() {
+        return (int) Long.parseLong(getGroup() + getElement(), 16);
+    }
 
     /**
      * getGroupAsInt
@@ -97,7 +102,9 @@ public abstract class Tag implements Comparable<Tag> {
      * @return the integer value of this tag's group.
      * @throws NumberFormatException if this tag does not resolve to a single group due to wild cards.
      */
-    public int getGroupAsInt() { return (int) Long.parseLong( getGroup(), 16);}
+    public int getGroupAsInt() {
+        return (int) Long.parseLong(getGroup(), 16);
+    }
 
     /**
      * getElementAsInt
@@ -105,18 +112,22 @@ public abstract class Tag implements Comparable<Tag> {
      * @return the integer value of this tag's element (default block for private tags).
      * @throws NumberFormatException if this tag does not resolve to a single element due to wild cards.
      */
-    public int getElementAsInt() { return (int) Long.parseLong( getElement(), 16);}
+    public int getElementAsInt() {
+        return (int) Long.parseLong(getElement(), 16);
+    }
 
     /**
      * Map digit wild cards to their max value for purposes of uniqueness and ordering.
+     *
      * @return
      */
     public long asLong() {
         String s = getGroup() + getElement();
-        s = s.replaceAll( "[xX]", "F");
-        s = s.replaceAll( "[#]", "F");
-        s = s.replaceAll( "[@]", "E");
-        return Long.parseLong( s, 16);}
+        s = s.replaceAll("[xX]", "F");
+        s = s.replaceAll("[#]", "F");
+        s = s.replaceAll("[@]", "E");
+        return Long.parseLong(s, 16);
+    }
 
     /**
      * Return true if this tag does not contain wildcards and thus maps to a unique integer.
@@ -135,16 +146,14 @@ public abstract class Tag implements Comparable<Tag> {
 
     /**
      * Return true if wild card char is detected in string.
-     *
+     * <p>
      * TODO: let the parser do this work.
      *
      * @param s String containing the group or element portion of a tag.
-     *
      * @return true if the component contains a wild card char.
      */
     public boolean hasWildCard(String s) {
-        boolean b = false;
-        if( s != null) {
+        if (s != null) {
             char[] chars = s.toCharArray();
             for (char c : chars) {
                 switch (c) {
@@ -153,33 +162,29 @@ public abstract class Tag implements Comparable<Tag> {
                     case HEX_DIGIT_WILDCARD_CHAR2:
                     case HEX_DIGIT_EVEN_WILDCARD:
                     case HEX_DIGIT_ODD_WILDCARD:
-                        b = true;
-                        break;
+                        return true;
                     default:
-                        b = false;
+                        break;
                 }
             }
         }
-        return b;
+        return false;
     }
 
-    public String getValidGroup( String s) {
-        if( fourHexDigitsAndWildCards.matcher(s).matches()) {
+    public String getValidGroup(String s) {
+        if (fourHexDigitsAndWildCards.matcher(s).matches()) {
             return s;
-        }
-        else {
+        } else {
             throw new IllegalArgumentException(String.format("Invalid group: '%s'", s));
         }
     }
 
-    public String getValidElement( String s) {
-        if( fourHexDigitsAndWildCards.matcher(s).matches()) {
+    public String getValidElement(String s) {
+        if (fourHexDigitsAndWildCards.matcher(s).matches()) {
             return s;
-        }
-        else if( twoHexDigitsAndWildCards.matcher( s).matches()) {
+        } else if (twoHexDigitsAndWildCards.matcher(s).matches()) {
             return TagPrivate.DEFAULT_ELEMENT_BLOCK + s;
-        }
-        else {
+        } else {
             throw new IllegalArgumentException(String.format("Invalid element: '%s'", s));
         }
     }
@@ -191,7 +196,6 @@ public abstract class Tag implements Comparable<Tag> {
      * @param string   The string to be left-padded.
      * @param minWidth The width to which the string should be padded.
      * @param padChar  The character to use to left-pad the resulting string.
-     *
      * @return The submitted string along with the required left padding.
      */
     public static String padLeft(String string, int minWidth, char padChar) {
@@ -211,7 +215,7 @@ public abstract class Tag implements Comparable<Tag> {
     protected String computeBlockRegex(String s) {
         StringBuilder sb = new StringBuilder();
         char[] chars = s.toCharArray();
-        for (char c: chars) {
+        for (char c : chars) {
             switch (c) {
                 case '0':
                 case '1':
@@ -261,8 +265,8 @@ public abstract class Tag implements Comparable<Tag> {
                     break;
                 default:
                     String msg = String.format("Unexpected character in tag block: %s", c);
-                    logger.error( msg);
-                    throw new IllegalArgumentException( msg);
+                    logger.error(msg);
+                    throw new IllegalArgumentException(msg);
             }
         }
         return sb.toString();
@@ -281,26 +285,43 @@ public abstract class Tag implements Comparable<Tag> {
 //    }
     public int compareTo(Tag o) {
         long delta = this.asLong() - o.asLong();
-        if( delta < 0) return -1;
-        else if( delta >0) return 1;
+        if (delta < 0) return -1;
+        else if (delta > 0) return 1;
         else return 0;
     }
 
-    public static int getGroup( int tag) { return (tag & 0xFFFF0000) >>> 16; }
-    public static int getPrivateCreatorBlock( int privateCreatorIDTag) { return (privateCreatorIDTag & 0x000000FF); }
-    public static int getPrivateBlock( int privateTag) { return (privateTag & 0x0000FF00) >>> 8; }
-    public static int getTag( int group, int block, int element) {
+    public static int getGroup(int tag) {
+        return (tag & 0xFFFF0000) >>> 16;
+    }
+
+    public static int getPrivateCreatorBlock(int privateCreatorIDTag) {
+        return (privateCreatorIDTag & 0x000000FF);
+    }
+
+    public static int getPrivateBlock(int privateTag) {
+        return (privateTag & 0x0000FF00) >>> 8;
+    }
+
+    public static int getTag(int group, int block, int element) {
         int tag = group << 16;
         tag += (block & 0x000000FF) << 8;
         tag += (element & 0x000000FF);
         return tag;
     }
-    public static boolean isPrivateDataTag(int tag) { return (tag & 0x00010000) != 0; }
-    public static boolean isPrivateCreatorDataTag( int tag) { return (tag & 0x00010000) != 0 && (tag & '\uff00') == 0; }
-    public static int getPrivateCreatorIDTag( int tag) throws IllegalArgumentException {
-        if( Tag.isPrivateCreatorDataTag( tag)) return tag;
-        else if( Tag.isPrivateDataTag( tag)) return Tag.getTag( Tag.getGroup(tag), 0, Tag.getPrivateBlock( tag));
-        else throw new IllegalArgumentException( String.format("Cannot find private-creator-id tag for tag 0x%08X", tag));
+
+    public static boolean isPrivateDataTag(int tag) {
+        return (tag & 0x00010000) != 0;
+    }
+
+    public static boolean isPrivateCreatorDataTag(int tag) {
+        return (tag & 0x00010000) != 0 && (tag & '\uff00') == 0;
+    }
+
+    public static int getPrivateCreatorIDTag(int tag) throws IllegalArgumentException {
+        if (Tag.isPrivateCreatorDataTag(tag)) return tag;
+        else if (Tag.isPrivateDataTag(tag)) return Tag.getTag(Tag.getGroup(tag), 0, Tag.getPrivateBlock(tag));
+        else
+            throw new IllegalArgumentException(String.format("Cannot find private-creator-id tag for tag 0x%08X", tag));
     }
 
 }

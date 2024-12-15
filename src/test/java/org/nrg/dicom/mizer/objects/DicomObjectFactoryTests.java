@@ -7,7 +7,6 @@ import org.junit.Assert;
 import org.junit.Test;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.tags.TagPath;
-import org.nrg.dicom.mizer.tags.TagPrivate;
 import org.nrg.dicom.mizer.tags.TagPublic;
 import org.nrg.dicom.mizer.tags.TagSequence;
 import org.nrg.dicom.mizer.values.ConstantValue;
@@ -15,6 +14,7 @@ import org.nrg.dicom.mizer.values.Value;
 
 import java.io.*;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Period;
 import java.util.Iterator;
@@ -63,7 +63,7 @@ public class DicomObjectFactoryTests {
     }
 
     @Test
-    public void getStringWithTag() {
+    public void getStringWithTag_All_VR() {
         DicomObjectI dobj = createDicomObject_All_VRs();
         assertEquals(AE_VM1.initialValue, dobj.getString(AE_VM1.tag));
         assertEquals(AS_VM1.initialValue, dobj.getString(AS_VM1.tag));
@@ -104,6 +104,39 @@ public class DicomObjectFactoryTests {
     }
 
     @Test
+    public void getStringWithTagTypes() {
+        DicomObjectI dobj = createDicomObject_TagTypes();
+        assertTrue(dobj.contains(TAG_PRESENT.tag));
+        assertTrue(dobj.contains(TAG_PRESENT_EMPTY.tag));
+        assertFalse(dobj.contains(TAG_MISSING.tag));
+        assertTrue(dobj.contains(UNKNOWN_TAG_PRESENT.tag));
+        assertTrue(dobj.contains(UNKNOWN_TAG_PRESENT_EMPTY.tag));
+        assertFalse(dobj.contains(UNKNOWN_TAG_MISSING.tag));
+        assertTrue(dobj.contains(PCID.tag));
+        assertTrue(dobj.contains(PT_WITH_PCID_PRESENT.tag));
+        assertFalse(dobj.contains(PT_WITH_PCID_MISSING.tag));
+        assertTrue(dobj.contains(PT_WITHOUT_PCID_PRESENT.tag));
+        assertFalse(dobj.contains(PT_WITHOUT_PCID_MISSING.tag));
+        assertTrue(dobj.contains(0x00209221));
+
+        assertEquals(TAG_PRESENT.initialValue, dobj.getString(TAG_PRESENT.tag));
+        assertEquals(TAG_PRESENT_EMPTY.initialValue, dobj.getString(TAG_PRESENT_EMPTY.tag));
+        // value of missing tag is null.
+        assertNull(dobj.getString(TAG_MISSING.tag));
+        assertEquals(UNKNOWN_TAG_PRESENT.initialValue, dobj.getString(UNKNOWN_TAG_PRESENT.tag));
+        assertEquals(UNKNOWN_TAG_PRESENT_EMPTY.initialValue, dobj.getString(UNKNOWN_TAG_PRESENT_EMPTY.tag));
+        assertNull(dobj.getString(UNKNOWN_TAG_MISSING.tag));
+        assertEquals(PCID.initialValue, dobj.getString(PCID.tag));
+        assertEquals(PT_WITH_PCID_PRESENT.initialValue, dobj.getString(PT_WITH_PCID_PRESENT.tag));
+        assertNull(dobj.getString(PT_WITH_PCID_MISSING.tag));
+        // private tags with missing creator id are not a problem.
+        assertEquals(PT_WITHOUT_PCID_PRESENT.initialValue, dobj.getString(PT_WITHOUT_PCID_PRESENT.tag));
+        assertNull(dobj.getString(PT_WITHOUT_PCID_MISSING.tag));
+        // getting value of sequence tag is unsupported.
+        assertThrows(UnsupportedOperationException.class, () -> dobj.getString(0x00209221));
+    }
+
+    @Test
     public void getStringWithIntTag_VM2() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         String[] aeTitles = new String[]{"AETitle1", "AETitle2"};
@@ -114,24 +147,66 @@ public class DicomObjectFactoryTests {
 
     @Test
     public void getStringWithTagPath() {
-        DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, AE_VM1);
-        TagPath tagPath = new TagPath(new TagPublic(AE_VM1.tag));
-        assertEquals(AE_VM1.initialValue, dobj.getString(tagPath));
+        DicomObjectI dobj = createDicomObject_TagTypes();
+        assertEquals(TAG_PRESENT.initialValue, dobj.getString(TAGPATH_TAG_PRESENT));
+        assertEquals(TAG_PRESENT_EMPTY.initialValue, dobj.getString(TAGPATH_TAG_PRESENT_EMPTY));
+        assertNull(dobj.getString(TAGPATH_TAG_MISSING));
+        assertEquals(UNKNOWN_TAG_PRESENT.initialValue, dobj.getString(TAGPATH_UNKNOWN_TAG_PRESENT));
+        assertEquals(UNKNOWN_TAG_PRESENT_EMPTY.initialValue, dobj.getString(TAGPATH_UNKNOWN_TAG_PRESENT_EMPTY));
+        assertNull(dobj.getString(TAGPATH_UNKNOWN_TAG_MISSING));
+        // TODO problem with TagPrivateCreator
+//        assertEquals(PCID.initialValue, dobj.getString(TAGPATH_PCID));
+        assertEquals(PT_WITH_PCID_PRESENT.initialValue, dobj.getString(TAGPATH_PT_WITH_PCID_PRESENT));
+        assertNull(dobj.getString(TAGPATH_PT_WITH_PCID_MISSING));
+        assertEquals(PT_WITHOUT_PCID_PRESENT.initialValue, dobj.getString(TAGPATH_PT_WITHOUT_PCID_PRESENT));
+        assertNull(dobj.getString(TAGPATH_PT_WITHOUT_PCID_MISSING));
+
+        assertEquals(STAG_PRESENT_ONE_ITEM_TAG_WITH_VALUE.initialValue, dobj.getString(TAGPATH_STAG_PRESENT));
+        assertEquals(STAG_PRESENT_ONE_ITEM_TAG_EMPTY_VALUE.initialValue, dobj.getString(TAGPATH_STAG_PRESENT_EMPTY));
+        assertNull(dobj.getString(TAGPATH_STAG_MISSING));
+        assertEquals(UNKNOWN_STAG_ONE_ITEM_TAG_WITH_VALUE.initialValue, dobj.getString(TAGPATH_UNKNOWN_STAG_PRESENT));
+        assertEquals(UNKNOWN_STAG_ONE_ITEM_TAG_EMPTY_VALUE.initialValue, dobj.getString(TAGPATH_UNKNOWN_STAG_PRESENT_EMPTY));
+        assertNull(dobj.getString(TAGPATH_UNKNOWN_STAG_MISSING));
+        // TODO: resolving private tagpaths has problem.
+//        assertEquals(SPCID.initialValue, dobj.getString(TAGPATH_SPCID));
+        assertEquals(SPT_WITH_PCID_PRESENT.initialValue, dobj.getString(TAGPATH_SPT_WITH_PCID_PRESENT));
+        assertNull(dobj.getString(TAGPATH_SPT_WITH_PCID_MISSING));
+        assertEquals(SPT_WITHOUT_PCID_PRESENT.initialValue, dobj.getString(TAGPATH_SPT_WITHOUT_PCID_PRESENT));
+        assertNull(dobj.getString(TAGPATH_SPT_WITHOUT_PCID_MISSING));
     }
 
     @Test
     public void getStringWithTagArray() {
-        TestTag t1 = new TestTag(0x00100010, "t1");
-        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "t2_0_t1");
+        DicomObjectI dobj = createDicomObject_TagTypes();
 
-        DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, t1);
-        put(dobj, t2_0_t1);
+        assertTrue(dobj.contains(STAG_PRESENT_ONE_ITEM_TAG_WITH_VALUE.tag));
+        assertTrue(dobj.contains(STAG_PRESENT_ONE_ITEM_TAG_EMPTY_VALUE.tag));
+        assertFalse(dobj.contains(STAG_PRESENT_ONE_ITEM_WITH_TAG_NOT_PRESENT.tag));
+        assertTrue(dobj.contains(UNKNOWN_STAG_ONE_ITEM_TAG_WITH_VALUE.tag));
+        assertTrue(dobj.contains(UNKNOWN_STAG_ONE_ITEM_TAG_EMPTY_VALUE.tag));
+        assertFalse(dobj.contains(UNKNOWN_STAG_ONE_ITEM_WITH_TAG_NOT_PRESENT.tag));
+        assertTrue(dobj.contains(SPCID.tag));
+        assertTrue(dobj.contains(SPT_WITH_PCID_PRESENT.tag));
+        assertFalse(dobj.contains(SPT_WITH_PCID_MISSING.tag));
+        assertTrue(dobj.contains(SPT_WITHOUT_PCID_PRESENT.tag));
+        assertFalse(dobj.contains(SPT_WITHOUT_PCID_MISSING.tag));
 
-        assertTrue(dobj.contains(t1.tag));
-        assertTrue(dobj.contains(t2_0_t1.tag));
-        assertEquals(t2_0_t1.initialValue, dobj.getString(t2_0_t1.tag));
+        assertEquals(STAG_PRESENT_ONE_ITEM_TAG_WITH_VALUE.initialValue, dobj.getString(STAG_PRESENT_ONE_ITEM_TAG_WITH_VALUE.tag));
+        assertEquals(STAG_PRESENT_ONE_ITEM_TAG_EMPTY_VALUE.initialValue, dobj.getString(STAG_PRESENT_ONE_ITEM_TAG_EMPTY_VALUE.tag));
+        // value of missing tag is null.
+        assertNull(dobj.getString(STAG_PRESENT_ONE_ITEM_WITH_TAG_NOT_PRESENT.tag));
+        assertEquals(UNKNOWN_STAG_ONE_ITEM_TAG_WITH_VALUE.initialValue, dobj.getString(UNKNOWN_STAG_ONE_ITEM_TAG_WITH_VALUE.tag));
+        assertEquals(UNKNOWN_STAG_ONE_ITEM_TAG_EMPTY_VALUE.initialValue, dobj.getString(UNKNOWN_STAG_ONE_ITEM_TAG_EMPTY_VALUE.tag));
+        // value of missing tag is null.
+        assertNull(dobj.getString(UNKNOWN_STAG_ONE_ITEM_WITH_TAG_NOT_PRESENT.tag));
+        assertEquals(SPCID.initialValue, dobj.getString(SPCID.tag));
+        assertEquals(SPT_WITH_PCID_PRESENT.initialValue, dobj.getString(SPT_WITH_PCID_PRESENT.tag));
+        assertNull(dobj.getString(SPT_WITH_PCID_MISSING.tag));
+        // private tags with missing creator id are not a problem.
+        assertEquals(SPT_WITHOUT_PCID_PRESENT.initialValue, dobj.getString(SPT_WITHOUT_PCID_PRESENT.tag));
+        assertNull(dobj.getString(SPT_WITHOUT_PCID_MISSING.tag));
+        // getting value of sequence tag is unsupported.
+        assertThrows(UnsupportedOperationException.class, () -> dobj.getString(0x00209221));
     }
 
     @Test
@@ -175,14 +250,11 @@ public class DicomObjectFactoryTests {
     }
 
     @Test
+    // TODO Test putBytes better.
     public void putBytes() {
         TestTag t1 = new TestTag(0x00100010, "t1");
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        try {
-            dobj.putBytes(OB_VM1.tag, "OB", OB_VM1.initialValue.getBytes("UTF-8"));
-        } catch (UnsupportedEncodingException e) {
-            throw new RuntimeException(e);
-        }
+        dobj.putBytes(OB_VM1.tag, "OB", OB_VM1.initialValue.getBytes(StandardCharsets.UTF_8));
         assertEquals(OB_VM1.encodedValue, dobj.getString(OB_VM1.tag));
     }
 
@@ -191,6 +263,8 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, AE_VM1);
         assertEquals("AE", dobj.getVR(AE_VM1.tag));
+        dobj.putString(AE_VM1.tag, "SH", "different_VR");
+        assertEquals("SH", dobj.getVR(AE_VM1.tag));
     }
 
     @Test
@@ -199,6 +273,7 @@ public class DicomObjectFactoryTests {
         put(dobj, AE_VM1);
         TagPath tagPath = new TagPath(new TagPublic(AE_VM1.tag));
         assertEquals("AE", dobj.getVR(tagPath));
+        assertThrows(IllegalArgumentException.class, () -> dobj.getVR(TAGPATH_MATCHES_MULTIPLE_TAGS));
     }
 
     @Test
@@ -210,16 +285,29 @@ public class DicomObjectFactoryTests {
     }
 
     @Test
+    // TODO changed
     public void resolvePrivateTag() {
-        TestTag pcid = new TestTag(0x00170010, "pcid");
-        TestTag pt = new TestTag(0x00171000, "pt");
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, pcid);
-        put(dobj, pt);
-        assertEquals(pt.tag, dobj.resolvePrivateTag(pt.tag, "pcid", false));
+        put(dobj, TAG_PRIVATE_CREATOR_ID);
+        put(dobj, TAG_PRIVATE_WITH_ID);
+//        put(dobj, TAG_PRIVATE_WITHOUT_ID);
+        put(dobj, TAG_PCID_IN_MISSING_PCID_GROUP);
+        // not meant to find private creator id tags. won't resolve correctly.
+        assertNotEquals(TAG_PRIVATE_CREATOR_ID.tag, dobj.resolvePrivateTag(TAG_PRIVATE_CREATOR_ID.tag, TAG_PRIVATE_CREATOR_ID.initialValue, false));
+        assertEquals(TAG_PRIVATE_WITH_ID.tag, dobj.resolvePrivateTag(TAG_PRIVATE_WITH_ID.tag, TAG_PRIVATE_CREATOR_ID.initialValue, false));
+        assertEquals(TAG_PRIVATE_WITH_ID.tag, dobj.resolvePrivateTag(TAG_PRIVATE_WITH_WRONG_PVT_BLOCK.tag, TAG_PRIVATE_CREATOR_ID.initialValue, false));
+        assertEquals(-1, dobj.resolvePrivateTag(TAG_PRIVATE_WITHOUT_ID.tag, TAG_PRIVATE_CREATOR_ID.initialValue, false));
+        assertFalse(dobj.contains(TAG_MISSING_PCID.tag));
+        assertFalse(dobj.contains(TAG_PRIVATE_WITHOUT_ID.tag));
+        assertTrue(dobj.contains(TAG_PCID_IN_MISSING_PCID_GROUP.tag));
+        // create the missing pcid, resolve the pvt tag but do not create the tag.
+        assertEquals(TAG_PRIVATE_WITHOUT_ID_AFTER_CREATION.tag, dobj.resolvePrivateTag(TAG_PRIVATE_WITHOUT_ID.tag, TAG_MISSING_PCID.initialValue, true));
+        assertTrue(dobj.contains(TAG_MISSING_PCID.tag));
+        assertFalse(dobj.contains(TAG_PRIVATE_WITHOUT_ID_AFTER_CREATION.tag));
     }
 
     @Test
+    // TODO changed
     public void resolveTagPath() {
         TestTag t1 = new TestTag(0x00100010, "t1");
         TestTag p1c = new TestTag(0x20230010, "p1c");
@@ -241,6 +329,8 @@ public class DicomObjectFactoryTests {
 
         TagPath tp2 = new TagPath(new TagSequence(new TagPublic(0x00209221), 0)).addTag(new TagPublic(0x00209164));
         assertArrayEquals(new int[]{0x00209221, 0, 0x00209164}, dobj.resolveTagPath(tp2).get());
+
+        assertThrows(IllegalArgumentException.class, () -> dobj.resolveTagPath(TAGPATH_MATCHES_MULTIPLE_TAGS));
     }
 
     @Test
@@ -304,6 +394,7 @@ public class DicomObjectFactoryTests {
     }
 
     @Test
+    // TODO changed
     public void deleteTagArray() {
         DicomObjectI dobj = createDicomObject_All_VRs();
         assertTrue(dobj.contains(AS_VM1.tag));
@@ -329,11 +420,18 @@ public class DicomObjectFactoryTests {
         assertEquals(0, dobj.size());
     }
 
-    @Test(expected = MizerException.class)
-    public void readFile() throws MizerException {
-        File file = new File("/tmp/unittest");
+    @Test
+    public void readFile() throws MizerException, URISyntaxException {
+        File file = new File("nosuchfile");
+        DicomObjectI noDobj = DicomObjectFactory.newInstance();
+        assertThrows(MizerException.class, () -> noDobj.read(file));
+        ClassLoader loader = this.getClass().getClassLoader();
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        dobj.read(file);
+        dobj.read(new File(loader.getResource("dicom/vr.dcm").toURI()));
+        assertFalse(dobj.isEmpty());
+        DicomObjectI notDobj = DicomObjectFactory.newInstance();
+        File notDicom = new File(loader.getResource("dicom/seq/000.xml").toURI());
+        assertThrows(MizerException.class, () -> notDobj.read(notDicom));
     }
 
     @Test()
@@ -342,9 +440,13 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         dobj.read(loader.getResourceAsStream("dicom/vr.dcm"));
         assertFalse(dobj.isEmpty());
+        DicomObjectI notDobj = DicomObjectFactory.newInstance();
+        InputStream notDicomStream = loader.getResourceAsStream("dicom/seq/000.xml");
+        assertThrows(MizerException.class, () -> notDobj.read(notDicomStream));
     }
 
     @Test(expected = NullPointerException.class)
+    // TODO changed
     public void write() throws MizerException {
         OutputStream outputStream = null;
         DicomObjectI dobj = DicomObjectFactory.newInstance();
@@ -372,26 +474,36 @@ public class DicomObjectFactoryTests {
     }
 
     @Test
-    public void containsTagArray() {
+    public void containsTagArray() throws MizerException {
+        ClassLoader loader = this.getClass().getClassLoader();
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, AE_VM1);
-        assertTrue(dobj.contains(new int[]{AE_VM1.tag}));
-        assertFalse(dobj.contains(new int[]{AS_VM1.tag}));
+        dobj.read(loader.getResourceAsStream("dicom/seq/seq_types.dcm"));
+        assertTrue(dobj.contains(new int[]{0x00120064, 1, 0x00080100}));
+        assertTrue(dobj.contains(new int[]{0x00120064, 1}));
+        assertTrue(dobj.contains(new int[]{0x00120064}));
+        assertFalse(dobj.contains(new int[]{0x00081032, 0, 0x00080100}));
+        assertTrue(dobj.contains(new int[]{0x00081032, 0}));
+        assertTrue(dobj.contains(new int[]{0x00081032}));
+        assertFalse(dobj.contains(new int[]{0x0008103F, 0, 0x00080100}));
+        assertFalse(dobj.contains(new int[]{0x0008103F, 0}));
+        assertTrue(dobj.contains(new int[]{0x00081032}));
     }
 
     @Test
     public void containsTag() {
-        TestSeqTagVM seqTag = new TestSeqTagVM(new int[]{0x00209221, 0, 0x00209164}, new String[]{"value"});
-
-        DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, AS_VM1);
-        put(dobj, PRIVATE_CREATOR_ID);
-        put(dobj, PRIVATE_TAG);
-        put(dobj, seqTag);
-        assertTrue(dobj.contains(new TagPublic(AS_VM1.tag)));
-        assertFalse(dobj.contains(new TagPublic(AE_VM1.tag)));
-        assertTrue(dobj.contains(new TagPrivate(PRIVATE_TAG.tag, PRIVATE_CREATOR_ID.initialValue)));
-        assertTrue(dobj.contains(new TagSequence(new TagPublic(0x00209221), 0)));
+        DicomObjectI dobj = createDicomObject_TagTypes();
+        assertTrue(dobj.contains(TAGPATH_TAG_PRESENT.getTag(0)));
+        assertFalse(dobj.contains(TAGPATH_TAG_MISSING.getTag(0)));
+        // TODO: does not resolve private creator ids correctly.
+//        assertTrue(dobj.contains(TAGPATH_PCID.getTag(0)));
+//        assertFalse(dobj.contains(TAGPATH_PCID_MISSING.getTag(0)));
+        assertTrue(dobj.contains(TAGPATH_PT_WITH_PCID_PRESENT.getTag(0)));
+        assertFalse(dobj.contains(TAGPATH_PT_WITH_PCID_MISSING.getTag(0)));
+        assertTrue(dobj.contains(TAGPATH_PT_WITHOUT_PCID_PRESENT.getTag(0)));
+        // finds private tags with missing pcid
+        assertTrue(dobj.contains(TAGPATH_PT_WITHOUT_PCID_PRESENT.getTag(0)));
+        assertTrue(dobj.contains(TAGPATH_STAG_PRESENT.getTag(0)));
+        assertTrue(dobj.contains(TAGPATH_STAG_PRESENT_EMPTY.getTag(0)));
     }
 
     @Test
@@ -410,9 +522,9 @@ public class DicomObjectFactoryTests {
         put(dobj, pc1);
 
         // creator-id elements are illegal arguments
-        // dobj.getPrivateCreator(0x00170010) throws IllegalArgumentException.
+        assertThrows(IllegalArgumentException.class, () -> dobj.getPrivateCreator(0x00170010));
         // public tags are illegal arguments
-        // dobj.getPrivateCreator(0x00100010) throws IllegalArgumentException.
+        assertThrows(IllegalArgumentException.class, () -> dobj.getPrivateCreator(0x00100010));
 
         // tag does not have to exist in the dataset.
         assertEquals("pcid", dobj.getPrivateCreator(0x00171000));
@@ -423,13 +535,36 @@ public class DicomObjectFactoryTests {
 
     @Test
     public void isSequenceElement() {
-        TestTag t1 = new TestTag(0x00100010, "t1");
-        TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "t2_0_t1");
-        DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, t1);
-        put(dobj, t2_0_t1);
-        assertFalse(dobj.isSequenceElement(t1.tag));
-        assertTrue(dobj.isSequenceElement(t2_0_t1.tag[0]));
+        DicomObjectI dobj = createDicomObject_TagTypes();
+        assertFalse(dobj.isSequenceElement(TAG_PRESENT.tag));
+        assertFalse(dobj.isSequenceElement(TAG_PRESENT_EMPTY.tag));
+        assertFalse(dobj.isSequenceElement(TAG_MISSING.tag));
+        assertFalse(dobj.isSequenceElement(UNKNOWN_TAG_PRESENT.tag));
+        assertFalse(dobj.isSequenceElement(UNKNOWN_TAG_PRESENT_EMPTY.tag));
+        assertFalse(dobj.isSequenceElement(UNKNOWN_TAG_MISSING.tag));
+        assertFalse(dobj.isSequenceElement(PCID.tag));
+        assertFalse(dobj.isSequenceElement(PCID_MISSING.tag));
+        assertFalse(dobj.isSequenceElement(PT_WITH_PCID_PRESENT.tag));
+        assertFalse(dobj.isSequenceElement(PT_WITH_PCID_MISSING.tag));
+        assertFalse(dobj.isSequenceElement(PT_WITHOUT_PCID_PRESENT.tag));
+        assertFalse(dobj.isSequenceElement(PT_WITHOUT_PCID_MISSING.tag));
+        // SQ element must be present
+        assertFalse(dobj.isSequenceElement(STAG_MISSING.tag));
+        // true if VR=SQ but no items present.
+        assertTrue(dobj.isSequenceElement(STAG_PRESENT_NO_ITEMS.tag));
+        assertTrue(dobj.isSequenceElement(STAG_PRESENT_ONE_ITEM_EMPTY.tag[0]));
+        assertTrue(dobj.isSequenceElement(STAG_PRESENT_ONE_ITEM_TAG_WITH_VALUE.tag[0]));
+        assertTrue(dobj.isSequenceElement(STAG_PRESENT_ONE_ITEM_TAG_EMPTY_VALUE.tag[0]));
+        assertTrue(dobj.isSequenceElement(STAG_PRESENT_ONE_ITEM_WITH_TAG_NOT_PRESENT.tag[0]));
+
+        assertFalse(dobj.isSequenceElement(UNKNOWN_STAG_MISSING.tag));
+        // false if VR=UN but no items present. how would it know.
+        assertFalse(dobj.isSequenceElement(UNKNOWN_STAG_PRESENT_NO_ITEMS.tag));
+        assertTrue(dobj.isSequenceElement(UNKNOWN_STAG_PRESENT_ONE_ITEM_EMPTY.tag[0]));
+        assertTrue(dobj.isSequenceElement(UNKNOWN_STAG_ONE_ITEM_TAG_WITH_VALUE.tag[0]));
+        assertTrue(dobj.isSequenceElement(UNKNOWN_STAG_ONE_ITEM_TAG_EMPTY_VALUE.tag[0]));
+        assertTrue(dobj.isSequenceElement(UNKNOWN_STAG_ONE_ITEM_WITH_TAG_NOT_PRESENT.tag[0]));
+        assertTrue(dobj.isSequenceElement(PT_WITH_ONE_ITEM_TAG_WITH_VALUE.tag[0]));
     }
 
     @Test
@@ -462,14 +597,14 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         TestTag tag_empty = new TestTag(0x00100010, "");
         TestTag tag_valued = new TestTag(0x00100020, "value");
-//        assertTrue(dobj.isEmpty(AS_VM1.tag));
+
         put(dobj, tag_empty);
         put(dobj, tag_valued);
 
-        // non-existing tag is an illegal argument
-        // dobj.isEmpty(0x0020000D); throws NullPointerException
         assertTrue(dobj.isEmpty(tag_empty.tag));
         assertFalse(dobj.isEmpty(tag_valued.tag));
+        // non-existing tag is an illegal argument
+        assertThrows(IllegalArgumentException.class, () -> dobj.isEmpty(0x0020000D));
     }
 
     @Test
@@ -490,6 +625,10 @@ public class DicomObjectFactoryTests {
         assertEquals(0, dobj.size());
         put(dobj, AS_VM1);
         assertEquals(1, dobj.size());
+        put(dobj, new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "value1"));
+        put(dobj, new TestSeqTag(new int[]{0x00209221, 1, 0x00209164}, "value2"));
+        // does not count contents of seq tags.
+        assertEquals(2, dobj.size());
     }
 
     @Test
@@ -504,36 +643,64 @@ public class DicomObjectFactoryTests {
     public void getItemIntArray() {
         TestTag t1 = new TestTag(0x00100010, "t1");
         TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "t2_0_t1");
+        TestSeqTag t2_1_t1_missing = new TestSeqTag(new int[]{0x00209221, 1, 0x00209164}, "t2_0_t2");
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
         put(dobj, t2_0_t1);
-        DicomObjectI item = dobj.getItem(new int[]{0x00209221, 0});
-        assertEquals(t2_0_t1.initialValue, item.getString(0x00209164));
-        item = dobj.getItem(new int[]{0x00209221, 1});
-        assertNull(item);
+        assertNull(dobj.getItem(t2_0_t1.tag));
+        DicomObjectI item1 = dobj.getItem(new int[]{0x00209221, 0});
+        assertEquals(t2_0_t1.initialValue, item1.getString(0x00209164));
+        DicomObjectI item2 = dobj.getItem(new int[]{0x00209221, 1});
+        assertNull(item2);
+
+        // The item just references the tags in the orignal object. Thus ops on the item effect the original object.
+        assertEquals(t2_0_t1.initialValue, dobj.getString(t2_0_t1.tag));
+        item1.putString(0x00209164, "changed");
+        assertEquals("changed", dobj.getString(t2_0_t1.tag));
     }
 
     @Test
     public void getItemTagPath() {
         TestTag t1 = new TestTag(0x00100010, "t1");
         TestSeqTag t2_0_t1 = new TestSeqTag(new int[]{0x00209221, 0, 0x00209164}, "t2_0_t1");
+        TestSeqTag t2_1_t1_missing = new TestSeqTag(new int[]{0x00209221, 1, 0x00209164}, "t2_0_t2");
 
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
         put(dobj, t2_0_t1);
-        TagPath tagPath0 = new TagPath(new TagSequence(new TagPublic(0x00209221), 0));
-        TagPath tagPath1 = new TagPath(new TagSequence(new TagPublic(0x00209221), 1));
-        DicomObjectI item = dobj.getItem(tagPath0).get();
-        assertEquals(t2_0_t1.initialValue, item.getString(0x00209164));
-        assertFalse(dobj.getItem(tagPath1).isPresent());
+        TagPath tp_t1 = new TagPath(new TagPublic(t1.tag));
+        TagPath tp_item1 = new TagPath(new TagSequence(new TagPublic(0x00209221), 0));
+        TagPath tp_item2 = new TagPath(new TagSequence(new TagPublic(0x00209221), 1));
+        TagPath tp_item_missing = new TagPath(new TagSequence(new TagPublic(0x00209221), 2));
+
+        assertFalse(dobj.getItem(tp_t1).isPresent());
+        DicomObjectI item1 = dobj.getItem(tp_item1).get();
+        assertEquals(t2_0_t1.initialValue, item1.getString(0x00209164));
+        assertFalse(dobj.getItem(tp_item_missing).isPresent());
+
+        // The item just references the tags in the orignal object. Thus ops on the item effect the original object.
+        assertEquals(t2_0_t1.initialValue, dobj.getString(t2_0_t1.tag));
+        item1.putString(0x00209164, "changed");
+        assertEquals("changed", dobj.getString(t2_0_t1.tag));
     }
 
     @Test
     public void getWithIntTag() {
-        DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, AS_VM1);
-        assertEquals(AS_VM1.tag, dobj.get(AS_VM1.tag).tag());
+        DicomObjectI dobj = createDicomObject_TagTypes();
+
+        assertEquals(Integer.toHexString(TAG_PRESENT.tag), dobj.get(TAG_PRESENT.tag).tagString());
+        assertNull(dobj.get(TAG_MISSING.tag));
+        assertEquals(Integer.toHexString(TAG_PRESENT_EMPTY.tag), dobj.get(TAG_PRESENT_EMPTY.tag).tagString());
+        assertEquals(Integer.toHexString(UNKNOWN_TAG_PRESENT.tag), dobj.get(UNKNOWN_TAG_PRESENT.tag).tagString());
+        assertEquals(Integer.toHexString(UNKNOWN_TAG_PRESENT_EMPTY.tag), dobj.get(UNKNOWN_TAG_PRESENT_EMPTY.tag).tagString());
+        assertNull(dobj.get(UNKNOWN_TAG_MISSING.tag));
+        assertEquals(Integer.toHexString(PCID.tag), dobj.get(PCID.tag).tagString());
+        assertNull(dobj.get(PCID_MISSING.tag));
+        assertEquals(Integer.toHexString(PT_WITH_PCID_PRESENT.tag), dobj.get(PT_WITH_PCID_PRESENT.tag).tagString());
+        assertNull(dobj.get(PT_WITH_PCID_MISSING.tag));
+        assertEquals(Integer.toHexString(PT_WITHOUT_PCID_PRESENT.tag), dobj.get(PT_WITHOUT_PCID_PRESENT.tag).tagString());
+        assertNull(dobj.get(PT_WITHOUT_PCID_MISSING.tag));
     }
 
     @Test
@@ -545,44 +712,114 @@ public class DicomObjectFactoryTests {
 
     @Test
     public void getElement() {
-        DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, AS_VM1);
-        assertEquals(AS_VM1.tag, dobj.getElement(AS_VM1.tag).tag());
+        DicomObjectI dobj = createDicomObject_TagTypes();
+
+        assertEquals(Integer.toHexString(TAG_PRESENT.tag), dobj.getElement(TAG_PRESENT.tag).tagString());
+        assertNull(dobj.getElement(TAG_MISSING.tag));
+        assertEquals(Integer.toHexString(TAG_PRESENT_EMPTY.tag), dobj.getElement(TAG_PRESENT_EMPTY.tag).tagString());
+        assertEquals(Integer.toHexString(UNKNOWN_TAG_PRESENT.tag), dobj.getElement(UNKNOWN_TAG_PRESENT.tag).tagString());
+        assertEquals(Integer.toHexString(UNKNOWN_TAG_PRESENT_EMPTY.tag), dobj.getElement(UNKNOWN_TAG_PRESENT_EMPTY.tag).tagString());
+        assertNull(dobj.getElement(UNKNOWN_TAG_MISSING.tag));
+        assertEquals(Integer.toHexString(PCID.tag), dobj.getElement(PCID.tag).tagString());
+        assertNull(dobj.getElement(PCID_MISSING.tag));
+        assertEquals(Integer.toHexString(PT_WITH_PCID_PRESENT.tag), dobj.getElement(PT_WITH_PCID_PRESENT.tag).tagString());
+        assertNull(dobj.getElement(PT_WITH_PCID_MISSING.tag));
+        assertEquals(Integer.toHexString(PT_WITHOUT_PCID_PRESENT.tag), dobj.getElement(PT_WITHOUT_PCID_PRESENT.tag).tagString());
+        assertNull(dobj.getElement(PT_WITHOUT_PCID_MISSING.tag));
     }
 
     @Test
     public void putString() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        dobj.putString(AS_VM1.tag, AS_VM1.initialValue);
-        assertEquals(AS_VM1.initialValue, dobj.getString(AS_VM1.tag));
+        // create known public tag
+        dobj.putString(TAG_PUBLIC_KNOWN.tag, TAG_PUBLIC_KNOWN.initialValue);
+        assertEquals(TAG_PUBLIC_KNOWN.initialValue, dobj.getString(TAG_PUBLIC_KNOWN.tag));
+        // update known public tag
+        dobj.putString(TAG_PUBLIC_KNOWN.tag, TAG_PUBLIC_KNOWN.postValue);
+        assertEquals(TAG_PUBLIC_KNOWN.postValue, dobj.getString(TAG_PUBLIC_KNOWN.tag));
+        // create unknown public tag
+        dobj.putString(TAG_PUBLIC_UNKNOWN.tag, TAG_PUBLIC_UNKNOWN.initialValue);
+        assertEquals(TAG_PUBLIC_UNKNOWN.initialValue, dobj.getString(TAG_PUBLIC_UNKNOWN.tag));
+        // update unknown public tag
+        dobj.putString(TAG_PUBLIC_UNKNOWN.tag, TAG_PUBLIC_UNKNOWN.postValue);
+        assertEquals(TAG_PUBLIC_UNKNOWN.postValue, dobj.getString(TAG_PUBLIC_UNKNOWN.tag));
+        // create private creator id
+        dobj.putString(TAG_PRIVATE_CREATOR_ID.tag, TAG_PRIVATE_CREATOR_ID.initialValue);
+        assertEquals(TAG_PRIVATE_CREATOR_ID.initialValue, dobj.getString(TAG_PRIVATE_CREATOR_ID.tag));
+        // update private creator id
+        dobj.putString(TAG_PRIVATE_CREATOR_ID.tag, TAG_PRIVATE_CREATOR_ID.postValue);
+        assertEquals(TAG_PRIVATE_CREATOR_ID.postValue, dobj.getString(TAG_PRIVATE_CREATOR_ID.tag));
+        // create private with id
+        dobj.putString(TAG_PRIVATE_WITH_ID.tag, TAG_PRIVATE_WITH_ID.initialValue);
+        assertEquals(TAG_PRIVATE_WITH_ID.initialValue, dobj.getString(TAG_PRIVATE_WITH_ID.tag));
+        // update private with id
+        dobj.putString(TAG_PRIVATE_WITH_ID.tag, TAG_PRIVATE_WITH_ID.postValue);
+        assertEquals(TAG_PRIVATE_WITH_ID.postValue, dobj.getString(TAG_PRIVATE_WITH_ID.tag));
+        // create private without id
+        dobj.putString(TAG_PRIVATE_WITHOUT_ID.tag, TAG_PRIVATE_WITHOUT_ID.initialValue);
+        assertEquals(TAG_PRIVATE_WITHOUT_ID.initialValue, dobj.getString(TAG_PRIVATE_WITHOUT_ID.tag));
+        // update private without id
+        dobj.putString(TAG_PRIVATE_WITHOUT_ID.tag, TAG_PRIVATE_WITHOUT_ID.postValue);
+        assertEquals(TAG_PRIVATE_WITHOUT_ID.postValue, dobj.getString(TAG_PRIVATE_WITHOUT_ID.tag));
+        // adding a private tag does not create a private creator tag.
+        assertFalse(dobj.contains(TAG_MISSING_PCID.tag));
+        // create seq tag
+        dobj.putString(TAG_SEQ_KNOWN.tag, TAG_SEQ_KNOWN.initialValue);
+        assertTrue(dobj.contains(TAG_SEQ_KNOWN.tag));
+        // update private without id
+        dobj.putString(TAG_SEQ_KNOWN.tag, TAG_SEQ_KNOWN.postValue);
+        assertTrue(dobj.contains(TAG_SEQ_KNOWN.tag));
     }
 
     @Test
     public void putStringIntArray() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
-        dobj.putString(new int[]{AE_VM1.tag}, AE_VM1.initialValue);
-        assertEquals(AE_VM1.initialValue, dobj.getString(AE_VM1.tag));
+        // create
+        dobj.putString(KNOWN_SEQ_TAG_NO_ITEMS.tag, KNOWN_SEQ_TAG_NO_ITEMS.initialValue);
+        assertTrue(dobj.contains(KNOWN_SEQ_TAG_NO_ITEMS.tag));
+        // update
+        dobj.putString(KNOWN_SEQ_TAG_NO_ITEMS.tag, KNOWN_SEQ_TAG_NO_ITEMS.postValue);
+        assertTrue(dobj.contains(KNOWN_SEQ_TAG_NO_ITEMS.tag));
+        // create
+        assertThrows(IllegalArgumentException.class, () -> dobj.putString(KNOWN_SEQ_TAG_ITEM.tag, KNOWN_SEQ_TAG_ITEM.initialValue));
+        // update
+        assertThrows(IllegalArgumentException.class, () -> dobj.putString(KNOWN_SEQ_TAG_ITEM.tag, KNOWN_SEQ_TAG_ITEM.initialValue));
+        // create
+        dobj.putString(KNOWN_SEQ_TAG_WITH_POPULATED_ITEM.tag, KNOWN_SEQ_TAG_WITH_POPULATED_ITEM.initialValue);
+        assertEquals(KNOWN_SEQ_TAG_WITH_POPULATED_ITEM.initialValue, dobj.getString(KNOWN_SEQ_TAG_WITH_POPULATED_ITEM.tag));
+        // update
+        dobj.putString(KNOWN_SEQ_TAG_WITH_POPULATED_ITEM.tag, KNOWN_SEQ_TAG_WITH_POPULATED_ITEM.postValue);
+        assertEquals(KNOWN_SEQ_TAG_WITH_POPULATED_ITEM.postValue, dobj.getString(KNOWN_SEQ_TAG_WITH_POPULATED_ITEM.tag));
+        // create
+        assertThrows(IllegalArgumentException.class, () -> dobj.putString(UNKNOWN_SEQ_TAG_WITH_EMPTY_ITEM.tag, UNKNOWN_SEQ_TAG_WITH_EMPTY_ITEM.initialValue));
+        // update
+        assertThrows(IllegalArgumentException.class, () -> dobj.putString(UNKNOWN_SEQ_TAG_WITH_EMPTY_ITEM.tag, UNKNOWN_SEQ_TAG_WITH_EMPTY_ITEM.initialValue));
+        // create
+        dobj.putString(UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM.tag, UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM.initialValue);
+        assertEquals(UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM.initialValue, dobj.getString(UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM.tag));
+        // update
+        dobj.putString(UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM.tag, UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM.postValue);
+        assertEquals(UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM.postValue, dobj.getString(UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM.tag));
     }
 
     @Test
     public void putStringWithIntTagAndVR() {
-        // TODO: The behavior of dobj.putString( int tag, String vr, String value) is broken.
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         String desiredVR = "SH";
         String desiredVR2 = "LO";
         String definedVR = "AS";
         dobj.putString(AS_VM1.tag, desiredVR, AS_VM1.initialValue);
-        // The specified VR is overridden by the dictionary-defined value when element is created.
-        assertNotEquals(desiredVR, dobj.getVR(AS_VM1.tag));
+        // The specified VR is used despite the dictionary-defined value when element is created.
+        assertEquals(desiredVR, dobj.getVR(AS_VM1.tag));
         dobj.putString(AS_VM1.tag, desiredVR2, AS_VM1.initialValue);
-        // The dictionary-defined VR is not changed in an existing element.
-        assertNotEquals(desiredVR2, dobj.getVR(AS_VM1.tag));
+        // The specified VR is used despite the dictionary-defined value when element is updated.
+        assertEquals(desiredVR2, dobj.getVR(AS_VM1.tag));
         dobj.putString(UN_VM1.tag, desiredVR, UN_VM1.initialValue);
-        // The unknown element is not given the specified VR when created.
-        assertNotEquals(desiredVR, dobj.getVR(UN_VM1.tag));
-        // The unknown element is not given the specified VR when updated.
+        // The unknown element is given the specified VR when created.
+        assertEquals(desiredVR, dobj.getVR(UN_VM1.tag));
+        // The unknown element is given the specified VR when updated.
         dobj.putString(UN_VM1.tag, desiredVR2, UN_VM1.initialValue);
-        assertNotEquals(desiredVR2, dobj.getVR(UN_VM1.tag));
+        assertEquals(desiredVR2, dobj.getVR(UN_VM1.tag));
     }
 
     @Test
@@ -591,10 +828,10 @@ public class DicomObjectFactoryTests {
         String desiredVR = "SH";
         String desiredVR2 = "LO";
         dobj.putString(new int[]{AS_VM1.tag}, desiredVR, AS_VM1.initialValue);
-        // The specified VR overrides the dictionary-defined value when element is created.
+        // The specified VR is used despite the dictionary-defined value when element is created.
         assertEquals(desiredVR, dobj.getVR(AS_VM1.tag));
         dobj.putString(new int[]{AS_VM1.tag}, desiredVR2, AS_VM1.initialValue);
-        // The VR is changed in an existing element.
+        // The specified VR is used despite the dictionary-defined value when element is updated.
         assertEquals(desiredVR2, dobj.getVR(AS_VM1.tag));
         dobj.putString(new int[]{UN_VM1.tag}, desiredVR, UN_VM1.initialValue);
         // The unknown element is given the specified VR when created.
@@ -625,8 +862,8 @@ public class DicomObjectFactoryTests {
         String desiredVR = "SH";
         dobj.putStrings(AS_VM1.tag, desiredVR, new String[]{"test1", "test2"});
         assertEquals("test1\\test2", dobj.getString(AS_VM1.tag));
-        // The specified VR is overridden by the dictionary-defined value when element is created.
-        assertNotEquals(desiredVR, dobj.getVR(AS_VM1.tag));
+        // The specified VR is used despite the dictionary-defined value when element is created.
+        assertEquals(desiredVR, dobj.getVR(AS_VM1.tag));
     }
 
     @Test
@@ -638,7 +875,7 @@ public class DicomObjectFactoryTests {
         // The specified VR overrides the dictionary-defined value when element is created.
         assertEquals(desiredVR, dobj.getVR(AS_VM1.tag));
         dobj.putStrings(new int[]{AS_VM1.tag}, desiredVR2, new String[]{"test1", "test2"});
-        // The VR is changed in an existing element.
+        // The specified VR is used despite the dictionary-defined value when element is updated.
         assertEquals(desiredVR2, dobj.getVR(AS_VM1.tag));
         dobj.putStrings(new int[]{UN_VM1.tag}, desiredVR, new String[]{"test1", "test2"});
         // The unknown element is given the specified VR when created.
@@ -649,6 +886,7 @@ public class DicomObjectFactoryTests {
     }
 
     @Test
+    // TODO Changed
     public void putCreatorIDString() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         assertFalse(dobj.contains(PRIVATE_CREATOR_ID.tag));
@@ -668,6 +906,7 @@ public class DicomObjectFactoryTests {
     }
 
     @Test
+    // TODO changed
     public void removePrivateTag() {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         dobj.putCreatorIDString(PRIVATE_TAG.tag, PRIVATE_CREATOR_ID.initialValue, PRIVATE_TAG.initialValue);
@@ -724,6 +963,10 @@ public class DicomObjectFactoryTests {
 
         assertTrue(dobj.isEmptyPrivateBlock(0x00170010));
         assertFalse(dobj.isEmptyPrivateBlock(0x00170011));
+        // Careful. Empty block but tag is not a private-creator-id tag.
+        assertFalse(dobj.isEmptyPrivateBlock(0x00171010));
+        // Private-creator-id tag does not have to be present.
+        assertTrue(dobj.isEmptyPrivateBlock(0x00130011));
     }
 
     @Test

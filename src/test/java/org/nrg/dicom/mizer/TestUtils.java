@@ -98,7 +98,25 @@ public class TestUtils {
     }
 
     public static void put(DicomObjectI dobj, TestSeqTag tag) {
-        dobj.putString(tag.tag, tag.initialValue);
+        if (isEven(tag.tag.length)) {
+            createEmptyItem(tag.tag, dobj);
+        } else {
+            dobj.putString(tag.tag, tag.initialValue);
+        }
+    }
+
+    private static void createEmptyItem(int[] tagArray, DicomObjectI dobj) {
+        if (isEven(tagArray.length)) {
+            int[] oddArray = new int[tagArray.length + 1];
+            System.arraycopy(tagArray, 0, oddArray, 0, tagArray.length);
+            oddArray[oddArray.length - 1] = 0x00100010;
+            dobj.putString(oddArray, "ignored");
+            dobj.delete(oddArray);
+        }
+    }
+
+    private static boolean isEven(int i) {
+        return (i | 1) > i;
     }
 
     public static void put(DicomObjectI dobj, TestSeqTagVM tag) {
