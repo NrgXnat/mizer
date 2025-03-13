@@ -185,17 +185,21 @@ public class TagPath  implements Comparable<TagPath> {
         // it would probably be safe to strip off the .* and just always do String.contains(tagpath,regex)...
         // but I left the regex matching at the end in case I'm missing something.
         // FYI, switching to equals or contains when possible changed a 26 second upload to 18 seconds.
-        if(tagpath.length()==8 && regex.length()==8){
+        int tagLength = tagpath.length();
+        int regexLength = regex.length();
+        boolean endsWithStar = regex.endsWith(".*");
+
+        if(tagLength==8 && regexLength==8){
             return StringUtils.equals(tagpath, regex);
-        }else if(tagpath.length()==8 && regex.length()==10 && regex.endsWith(".*")){
+        }else if(tagLength==8 && regexLength==10 && endsWithStar){
             return StringUtils.equals(tagpath, regex.substring(0,8));
-        }else if(tagpath.length()>10 && regex.length()==8){
+        }else if(tagLength>8 && regexLength==8){
             return StringUtils.contains(tagpath, regex);
-        }else if(tagpath.length()>10 && regex.length()==10 && regex.endsWith(".*")){
+        }else if(tagLength>8 && regexLength==10 && endsWithStar){
             return StringUtils.contains(tagpath, regex.substring(0,8));
         }
         if(addStar){
-            regex = regex.endsWith(".*")? regex: regex + ".*";
+            regex = endsWithStar ? regex: regex + ".*";
         }
         return tagpath.matches(regex);
     }
