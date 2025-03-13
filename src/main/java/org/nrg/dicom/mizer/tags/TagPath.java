@@ -9,6 +9,7 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.apache.commons.lang3.StringUtils;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.objects.PrivateBlock;
 import org.slf4j.Logger;
@@ -158,27 +159,45 @@ public class TagPath  implements Comparable<TagPath> {
         if (regex == null) {
             regex = computeRegex();
         }
-        boolean match = testpath.getPath().matches(regex);
-        if( logger.isTraceEnabled()) {
-            String outcome = (match)? "matches": "does not match";
-            logger.trace("TagPath {} {} regex {}", testpath, outcome, regex);
-        }
-        return match;
+        return tagCompare(testpath.getPath(),regex, false);
     }
 
     public boolean isMatch(Tag testpath) {
         if (regex == null) {
             regex = computeRegex();
         }
-        return testpath.asString().matches(regex);
+        return tagCompare(testpath.asString(),regex, false);
     }
 
     public boolean isExtendedMatch(TagPath testpath) {
         if (regex == null) {
             regex = computeRegex();
         }
-        regex = regex.endsWith(".*")? regex: regex + ".*";
-        return testpath.getPath().matches(regex);
+
+        return tagCompare(testpath.getPath(),regex, true);
+    }
+
+    private boolean tagCompare(String tagpath, String regex, boolean addStar) {
+        // this is usually comparing 2 8-char strings (i.e dicom tag).
+        // sometimes the tagpath is more then one tagpath contactenated together
+        // sometimes the regex already has a ".*" on the end (but often it doesn't)
+        // sometimes the regex has a special char in it that makes it more then 8 chars
+        // it would probably be safe to strip off the .* and just always do String.contains(tagpath,regex)...
+        // but I left the regex matching at the end in case I'm missing something.
+        // FYI, switching to equals or contains when possible changed a 26 second upload to 18 seconds.
+        if(tagpath.length()==8 && regex.length()==8){
+            return StringUtils.equals(tagpath, regex);
+        }else if(tagpath.length()==8 && regex.length()==10 && regex.endsWith(".*")){
+            return StringUtils.equals(tagpath, regex.substring(0,8));
+        }else if(tagpath.length()>10 && regex.length()==8){
+            return StringUtils.contains(tagpath, regex);
+        }else if(tagpath.length()>10 && regex.length()==10 && regex.endsWith(".*")){
+            return StringUtils.contains(tagpath, regex.substring(0,8));
+        }
+        if(addStar){
+            regex = regex.endsWith(".*")? regex: regex + ".*";
+        }
+        return tagpath.matches(regex);
     }
 
     /**
