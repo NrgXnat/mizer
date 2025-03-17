@@ -9,6 +9,7 @@
 
 package org.nrg.dicom.mizer.tags;
 
+import org.apache.commons.lang3.StringUtils;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicom.mizer.objects.PrivateBlock;
 import org.slf4j.Logger;
@@ -155,30 +156,59 @@ public class TagPath  implements Comparable<TagPath> {
     }
 
     public boolean isMatch(TagPath testpath) {
-        if (regex == null) {
-            regex = computeRegex();
-        }
-        boolean match = testpath.getPath().matches(regex);
-        if( logger.isTraceEnabled()) {
-            String outcome = (match)? "matches": "does not match";
-            logger.trace("TagPath {} {} regex {}", testpath, outcome, regex);
-        }
-        return match;
+        return tagCompare(testpath.getPath(), false);
     }
 
     public boolean isMatch(Tag testpath) {
-        if (regex == null) {
-            regex = computeRegex();
-        }
-        return testpath.asString().matches(regex);
+        return tagCompare(testpath.asString(), false);
     }
 
     public boolean isExtendedMatch(TagPath testpath) {
+        return tagCompare(testpath.getPath(), true);
+    }
+
+    private boolean tagCompare(String tagpath, boolean addStar) {
+        // this is usually comparing 2 8-char strings (i.e dicom tag).
+        // sometimes the tagpath is more then one tagpath contactenated together
+        // sometimes the regex already has a ".*" on the end (but often it doesn't)
+        // sometimes the regex has a special char in it that makes it more then 8 chars
+        // But it often needs to do actual regex
+        // FYI, switching to equals or contains when possible changed a 26 second upload to 18 seconds.
         if (regex == null) {
             regex = computeRegex();
         }
-        regex = regex.endsWith(".*")? regex: regex + ".*";
-        return testpath.getPath().matches(regex);
+        boolean endsWithStar = regex.endsWith(".*");
+        int tagLength = tagpath.length();
+        int regexLength = regex.length();
+
+        String localRegex = regex;
+        if(regexLength == 10 && endsWithStar) {
+            localRegex = regex.substring(0,8);
+        }
+
+        if(isNumeric(localRegex)){
+            if (tagLength == 8 && localRegex.length() == 8) {
+                return tagpath.equals(localRegex);
+            }else if(tagLength>8 && localRegex.length() == 8 && addStar) {
+                return tagpath.indexOf(localRegex) == 0;
+            }
+        }
+
+        if(addStar){
+            regex = endsWithStar ? regex: regex + ".*";
+        }
+        return tagpath.matches(regex);
+    }
+
+    private boolean isNumeric(String tagpath) {
+        final char[] array = tagpath.toCharArray();
+        for (final char value : array) {
+            if (value >= '0' && value <= '9' || value >= 'a' && value <= 'f' || value >= 'A' && value <= 'F') {
+                continue;
+            }
+            return false;
+        }
+        return true;
     }
 
     /**
