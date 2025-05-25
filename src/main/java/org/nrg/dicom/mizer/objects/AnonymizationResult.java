@@ -14,4 +14,6 @@ public interface AnonymizationResult {
     boolean isOtherMoreSevere(AnonymizationResult other);
     String getAbsolutePath();
     void setAbsolutePath(String absolutePath);
+
+    void releaseObjectFromMemory();
 }
