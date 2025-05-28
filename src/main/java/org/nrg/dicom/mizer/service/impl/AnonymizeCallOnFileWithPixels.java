@@ -48,7 +48,7 @@ public class AnonymizeCallOnFileWithPixels extends CallOnFile<AnonymizationResul
              final DicomInputStream dicom = new DicomInputStream(buffer);
              final FileOutputStream output = new FileOutputStream(getFile())) {
 
-            final AnonymizationResult result = _mizer.anonymize(DicomObjectFactory.newInstance(dicom.readDicomObject()), _mizerContext);
+            final AnonymizationResult result = _mizer.anonymize(DicomObjectFactory.newInstance(dicom), _mizerContext);
             if (!(result instanceof AnonymizationResultReject) && !(result instanceof AnonymizationResultError)) {
                 result.getDicomObject().write( output);
             }
