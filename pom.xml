@@ -178,12 +178,10 @@
     </build>
 
     <repositories>
-<!--        <repositories>-->
             <repository>
                 <id>dcm4che-org</id>
                 <url>https://www.dcm4che.org/maven2</url>
             </repository>
-<!--        </repositories>        -->
         <repository>
             <id>org.nrg.maven.artifacts.release</id>
             <name>XNAT Release Maven Repo</name>

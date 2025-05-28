@@ -454,12 +454,10 @@ public class DicomObjectFactory {
             int group = tag >>> 16;
             int element = tag & 0xFFFF;
 
-            // 私有 tag 的 element 必须在 0x1000 ~ 0x10FF 范围内
             if ((group & 1) == 0 || element < 0x0010 || element > 0x00FF) {
                 throw new IllegalArgumentException("Not a valid private tag: " + TagUtils.toString(tag));
             }
 
-            // 找到或添加对应的私有 creator 字段 (0011,00xx)
             int creatorElement = 0x0010;
             String existingCreator;
             int creatorTag = -1;
@@ -479,7 +477,6 @@ public class DicomObjectFactory {
                 throw new IllegalStateException("No available slot for private creator: " + pvtCreator);
             }
 
-            // 计算最终 tag：element 高字节是 slot index (creatorElement - 0x0010)
             int creatorIndex = creatorElement - 0x0010;
             int finalElement = ((creatorIndex << 8) & 0xFF00) | (element & 0x00FF);
             return TagUtils.toTag(group, finalElement);        }
@@ -739,8 +736,8 @@ public class DicomObjectFactory {
                 if (tags.length < 2) {
                     return Optional.empty();
                 }
-                int seqTag = tags[0];          // 序列的tag
-                int itemIndex = tags[1];       // item索引，通常从0开始
+                int seqTag = tags[0];
+                int itemIndex = tags[1];
 
                 Sequence seq = dataset.getSequence(seqTag);
                 if (seq != null && itemIndex >= 0 && itemIndex < seq.size()) {
@@ -765,15 +762,12 @@ public class DicomObjectFactory {
                         return null;
                     }
                     if (i < tags.length - 1) {
-                        // 处理 sequence 嵌套
                         Sequence seq = current.getSequence(tags[i]);
                         if (seq == null || seq.isEmpty()) {
                             return null;
                         }
-                        // 默认取第一个 item
                         current = seq.get(0);
                     } else {
-                        // 最后一个 tag，直接返回其 dataset
                         Attributes nested = current.getNestedDataset(tags[i]);
                         return (nested != null) ? new MizerDicomObject(nested) : null;
                     }
@@ -1018,7 +1012,6 @@ public class DicomObjectFactory {
                         dataset.setString(org.dcm4che3.data.Tag.MediaStorageSOPInstanceUID, VR.UI, sopInstanceUID);
                     }
 
-                    // 写入整个 DICOM 文件，包括文件头和dataset
                     out.writeDataset(dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID)), dataset);
                 }
             }catch (IOException e) {
@@ -1131,7 +1124,7 @@ public class DicomObjectFactory {
                 TagSequence tagSequence = (TagSequence) tag;
                 java.util.List<Attributes> seq = dataset.getSequence(tagSequence.getTag().asInt());
                 if (seq != null) {
-                    int index = tagSequence.getItemNumberAsInt() - 1; // 转成0基索引
+                    int index = tagSequence.getItemNumberAsInt() - 1; 
                     if (index >= 0 && index < seq.size()) {
                         return seq.get(index) != null;
                     }
