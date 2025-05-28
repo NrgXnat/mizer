@@ -1001,7 +1001,6 @@ public class DicomObjectFactory {
                     dataset.setString(org.dcm4che3.data.Tag.TransferSyntaxUID, VR.UI, tsString);
                 }
                 try (DicomOutputStream out = new DicomOutputStream(os, tsString)) {
-                    // 设置文件元信息中的SOP Class UID (0002,0002) 和 SOP Instance UID (0002,0003)
                     String sopClassUID = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
                     if (sopClassUID != null) {
                         dataset.setString(org.dcm4che3.data.Tag.MediaStorageSOPClassUID, VR.UI, sopClassUID);
@@ -1124,7 +1123,7 @@ public class DicomObjectFactory {
                 TagSequence tagSequence = (TagSequence) tag;
                 java.util.List<Attributes> seq = dataset.getSequence(tagSequence.getTag().asInt());
                 if (seq != null) {
-                    int index = tagSequence.getItemNumberAsInt() - 1; 
+                    int index = tagSequence.getItemNumberAsInt() - 1;
                     if (index >= 0 && index < seq.size()) {
                         return seq.get(index) != null;
                     }

@@ -174,7 +174,7 @@ public abstract class AbstractMizer implements Mizer {
             throw new MizerException("One of the arguments: " + sUniqueId + "," + meaning + "," + schemeDesignator + "," + schemeVersion + " " + "exceeds the size fixed by the DICOM standard.");
         }
 
-        Attributes attrs = dicomObject.getAttributes(); // 假设你暴露了 Attributes 接口
+        Attributes attrs = dicomObject.getAttributes(); 
 
         if (!attrs.contains(Tag.DeidentificationMethodCodeSequence)) {
             attrs.newSequence(Tag.DeidentificationMethodCodeSequence, 1);
