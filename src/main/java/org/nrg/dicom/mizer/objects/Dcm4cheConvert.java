@@ -108,6 +108,36 @@ public class Dcm4cheConvert {
         return tag < 0x00080000; // 非法 DICOM tag，判定为 item index
     }
 
+    public static void setNestedString(Attributes root, int[] tagPath, VR vr, String value) {
+        if (tagPath.length < 1) return;
+
+        Attributes current = root;
+        for (int i = 0; i < tagPath.length - 1; i++) {
+            int tag = tagPath[i];
+
+            if ((i + 1) < tagPath.length && isItemIndex(tagPath[i + 1])) {
+                // 当前是序列，下一位是 item 索引
+                int itemIndex = tagPath[i + 1];
+                Sequence seq = current.getSequence(tag);
+                if (seq == null) {
+                    seq = current.newSequence(tag, itemIndex + 1);
+                }
+                // 补齐 item 数量
+                while (seq.size() <= itemIndex) {
+                    seq.add(new Attributes());
+                }
+                current = seq.get(itemIndex);
+                i++; // 跳过 item index
+            } else {
+                // 非序列层级 — DICOM 路径非法
+                throw new IllegalArgumentException("路径中包含非序列层级，无法解析 tagPath");
+            }
+        }
+
+        int finalTag = tagPath[tagPath.length - 1];
+        current.setString(finalTag, vr, value);
+    }
+
     public static Attributes getNestedAttributes(Attributes attrs, int[] tagPath) {
         Attributes current = attrs;
 
@@ -119,5 +149,16 @@ public class Dcm4cheConvert {
         }
 
         return current;
+    }
+
+    public static Attributes copyAttributesWithTag(Attributes dataset, int tag) {
+        if (!dataset.contains(tag)) {
+            return null;
+        }
+        Attributes copy = new Attributes(1);
+        VR vr = dataset.getVR(tag);
+        Object value = dataset.getValue(tag);
+        copy.setValue(tag, vr, value);
+        return copy;
     }
 }

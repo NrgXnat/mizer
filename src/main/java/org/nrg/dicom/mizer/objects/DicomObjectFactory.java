@@ -35,7 +35,6 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Period;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -812,20 +811,8 @@ public class DicomObjectFactory {
             if (!dataset.contains(tag)) {
                 return null;
             }
-            return new MizerDicomElement(copyAttributesWithTag(dataset,tag), tag);
-        }
-
-        public static Attributes copyAttributesWithTag(Attributes dataset, int tag) {
-            if (!dataset.contains(tag)) {
-                return null;
-            }
-            Attributes copy = new Attributes(1); // 容量1
-            VR vr = dataset.getVR(tag);
-            // 拷贝该 tag 的值（可能是单值或多值）
-            Object value = dataset.getValue(tag);
-            // 这里用 setValue 来设置，确保 VR 一致
-            copy.setValue(tag, vr, value);
-            return copy;
+            // In Dcm4che2, DicomElement is a reference.
+            return new MizerDicomElement(Dcm4cheConvert.copyAttributesWithTag(dataset, tag), tag);
         }
 
         /**
@@ -1029,7 +1016,12 @@ public class DicomObjectFactory {
         }
 
         private void setStrings(int[] tags, VR vr, String s) {
-            Arrays.stream(tags).forEach(tag -> dataset.setString(tag,vr,s));
+            if (tags == null || tags.length == 0) return;
+            if (tags.length == 1) {
+                putString(tags[0], vr, s);
+                return;
+            }
+//            Dcm4cheConvert.setNestedString(dataset, tags, vr, s);
         }
 
         /**
