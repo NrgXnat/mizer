@@ -1,7 +1,6 @@
 package org.nrg.dicom.mizer.objects;
 
 import org.apache.commons.lang3.StringUtils;
-import org.dcm4che2.data.BasicDicomObject;
 import org.dcm4che2.data.DicomElement;
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.data.Attributes;
@@ -43,8 +42,6 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.zip.GZIPInputStream;
-
-import static org.dcm4che2.util.TagUtils.isPrivateDataElement;
 
 /**
  * Instantiate concrete implementations of DicomObjectI.
@@ -98,9 +95,13 @@ public class DicomObjectFactory {
      * @param matchFile   TODO:  What is this? Ignored for now. Where might this be used?
      * @param dicomObject The DICOM object to be processed.
      */
-//    public static DicomObjectI newInstance(final File matchFile, final DicomObject dicomObject) {
-//        return new MizerDicomObject(dicomObject);
-//    }
+    public static DicomObjectI newInstance(final File matchFile, final DicomObject dicomObject) {
+        try {
+            return new MizerDicomObject(dicomObject);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 
     /**
      * Create DicomObjectI from the provided dcm4che2 dicom object.
@@ -110,17 +111,25 @@ public class DicomObjectFactory {
      *
      * @param dicomObject The DICOM object to be processed.
      */
-//    public static DicomObjectI newInstance(final DicomObject dicomObject) {
-//        return new MizerDicomObject(dicomObject);
-//    }
+    public static DicomObjectI newInstance(final DicomObject dicomObject) {
+        try {
+            return new MizerDicomObject(dicomObject);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 
     /**
      * Implementation of {@link DicomObjectI} as inner class backed by the third-party lib dcm4che2.
      */
     public static class MizerDicomObject implements DicomObjectI {
 
-        private Attributes dataset;
+        private Attributes dataset = new Attributes();
         private final DeleteDicomObjectVisitor deleteVisitor = new DeleteDicomObjectVisitor();
+
+        public MizerDicomObject(DicomObject dicomObject) throws Exception {
+            this(DcmConvert.toDcm4che3Attributes(dicomObject));
+        }
 
         /**
          * Create an empty object.
@@ -159,15 +168,6 @@ public class DicomObjectFactory {
                 throw new MizerException(e);
             }
         }
-
-        /**
-         * Create from dcm4che2 DicomObject.
-         *
-         * @param dicomObject dcm4che2 DICOM object.
-         */
-//        public MizerDicomObject(final DicomObject dicomObject) {
-//            this.dobj = dicomObject;
-//        }
 
         /**
          * {@inheritDoc}
@@ -571,13 +571,17 @@ public class DicomObjectFactory {
             visitor.visit(this);
         }
 
-//        /**
-//         * {@inheritDoc}
-//         */
-//        @Override
-//        public DicomObject getDcm4che2Object() {
-//            return dataset;
-//        }
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public DicomObject getDcm4che2Object() {
+            try {
+                return DcmConvert.toDcm4che2DicomObject(dataset);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
 
         /**
          * {@inheritDoc}
@@ -597,71 +601,95 @@ public class DicomObjectFactory {
             return new MizerDicomObject.DOIterator();
         }
 
+        public static int resolvePrivateTag(Attributes attrs, int baseTag, String privateCreator, boolean create) {
+            int group = TagUtils.groupNumber(baseTag);
+            int element = TagUtils.elementNumber(baseTag);
+            if ((element & 0x00FF) == 0) {
+                throw new IllegalArgumentException(String.format("Invalid private tag element offset: 0x%04X", element));
+            }
+
+            // Locate or create private creator slot
+            int creatorTag = TagUtils.creatorTagOf(baseTag);
+            String currentCreator = attrs.getString(creatorTag);
+            if (currentCreator == null) {
+                if (!create) return -1;
+                attrs.setString(creatorTag, null, privateCreator); // VR will be automatically inferred
+            } else if (!currentCreator.equals(privateCreator)) {
+                if (!create) return -1;
+                // Find another free slot
+                for (int i = 0x0010; i <= 0x00FF; i++) {
+                    int candidateCreatorTag = TagUtils.toTag(group, i);
+                    String existing = attrs.getString(candidateCreatorTag);
+                    if (existing == null) {
+                        attrs.setString(candidateCreatorTag, null, privateCreator);
+                        creatorTag = candidateCreatorTag;
+                        break;
+                    }
+                }
+            }
+
+            // Now resolve the actual tag using the creator
+            int creatorSlot = TagUtils.elementNumber(creatorTag);
+            int resolvedTag = TagUtils.toTag(group, (creatorSlot << 8) | (element & 0xFF));
+            return resolvedTag;
+        }
         /**
          * {@inheritDoc}
          */
         @Override
         public Optional<int[]> resolveTagPath(TagPath tagPath) {
-            if (!tagPath.isSingular()) {
-                throw new IllegalArgumentException("TagPath must be singular");
-            }
-            List<Integer> tagArray = new ArrayList<>();
-            DicomObject item = dataset;
-            boolean create = false;
+                if (!tagPath.isSingular()) {
+                    throw new IllegalArgumentException("TagPath must be singular");
+                }
 
-            for (Tag tagItem : tagPath.getTags()) {
-                if (tagItem instanceof TagSequence) {
-                    TagSequence ts = (TagSequence) tagItem;
-                    int itemNumber = ts.getItemNumberAsInt();
-                    Tag tag = ts.getTag();
-                    int theTag = tagItem.asInt();
+                List<Integer> tagList = new ArrayList<>();
+                Attributes current = this.dataset; // assuming `dataset` is of type `Attributes`
 
-                    if (tag instanceof TagPrivate) {
-                        TagPrivate tagPrivate = (TagPrivate) tag;
-                        theTag = item.resolveTag(theTag, tagPrivate.getPvtCreatorID(), create);
-                        if (theTag == -1) {
+                for (Tag tagItem : tagPath.getTags()) {
+                    int resolvedTag;
+
+                    if (tagItem instanceof TagSequence) {
+                        TagSequence ts = (TagSequence) tagItem;
+                        Tag innerTag = ts.getTag();
+                        int itemNumber = ts.getItemNumberAsInt();
+                        resolvedTag = innerTag.asInt();
+
+                        Sequence seq = current.getSequence(resolvedTag);
+                        if (seq == null || seq.size() <= itemNumber) {
                             return Optional.empty();
                         }
-                    }
-                    DicomElement de = item.get(theTag);
-                    if (de == null) {
-                        return Optional.empty();
-                    }
-                    tagArray.add(theTag);
-                    if (hasItem(de, itemNumber)) {
-                        tagArray.add(itemNumber);
-                        item = de.getDicomObject(itemNumber);
+                        tagList.add(resolvedTag);
+                        tagList.add(itemNumber);
+                        current = seq.get(itemNumber); // drill down
+                    } else if (tagItem instanceof TagPrivate) {
+                        TagPrivate tp = (TagPrivate) tagItem;
+                        resolvedTag = resolvePrivateTag(current, tagItem.asInt(), tp.getPvtCreatorID(), false);
+                        if (!current.contains(resolvedTag)) {
+                            return Optional.empty();
+                        }
+                        tagList.add(resolvedTag);
+                    } else if (tagItem instanceof TagPrivateCreator) {
+                        TagPrivateCreator tpc = (TagPrivateCreator) tagItem;
+                        resolvedTag = resolvePrivateTag(current, tagItem.asInt(), tpc.getPvtCreatorID(), false);
+                        if (resolvedTag == -1) {
+                            return Optional.empty();
+                        }
+                        tagList.add(resolvedTag);
+                    } else if (tagItem instanceof TagPublic) {
+                        resolvedTag = tagItem.asInt();
+                        if (!current.contains(resolvedTag)) {
+                            return Optional.empty();
+                        }
+                        tagList.add(resolvedTag);
                     } else {
+                        logger.debug("Unsupported tag type: {}", tagItem);
                         return Optional.empty();
                     }
-                } else if (tagItem instanceof TagPublic) {
-                    if (!item.contains(tagItem.asInt())) {
-                        return Optional.empty();
-                    }
-                    tagArray.add(tagItem.asInt());
-                } else if (tagItem instanceof TagPrivateCreator) {
-                    TagPrivateCreator tpc = (TagPrivateCreator) tagItem;
-                    int resolvedTag = item.resolveTag(tagItem.asInt(), tpc.getPvtCreatorID(), create);
-                    if (resolvedTag == -1) {
-                        return Optional.empty();
-                    }
-                    tagArray.add(resolvedTag);
-                } else if (tagItem instanceof TagPrivate) {
-                    TagPrivate tagPrivate = (TagPrivate) tagItem;
-                    int resolvedTag = item.resolveTag(tagItem.asInt(), tagPrivate.getPvtCreatorID(), create);
-                    if (resolvedTag == -1) {
-                        return Optional.empty();
-                    }
-                    if (!item.contains(resolvedTag)) {
-                        return Optional.empty();
-                    }
-                    tagArray.add(resolvedTag);
-                } else {
-                    logger.debug("Error resolving tag of unimplemented type: {}", tagItem);
                 }
+
+                return Optional.of(tagList.stream().mapToInt(Integer::intValue).toArray());
             }
-            return Optional.of(TagPath.copyListToArray(tagArray));
-        }
+
 
         private boolean hasItem(DicomElement de, int itemNumber) {
             return itemNumber < de.countItems();
@@ -669,53 +697,71 @@ public class DicomObjectFactory {
 
         private int[] resolve(TagPath tagPath, boolean create) {
             List<Integer> tagArray = new ArrayList<>();
-            DicomObject tmpdobj = dataset;
+            Attributes currentAttrs = dataset;
 
             for (Tag t : tagPath.getTags()) {
                 if (t instanceof TagSequence) {
                     TagSequence ts = (TagSequence) t;
-                    Tag tag = ts.getTag();
-                    if (tag instanceof TagPrivate) {
-                        TagPrivate tagPrivate = (TagPrivate) tag;
-                        int resolvedTag = tmpdobj.resolveTag(tag.asInt(), tagPrivate.getPvtCreatorID(), create);
-                        if (resolvedTag == -1) {
-                            DicomElement de = tmpdobj.putSequence(tag.asInt());
-                            tmpdobj.putString(tagPrivate.getPvtCreatorIDTag(), VR.LO, tagPrivate.getPvtCreatorID());
-                            tmpdobj = de.getDicomObject();
-                            resolvedTag = tagPrivate.getPvtCreatorIDTag();
+                    Tag nestedTag = ts.getTag();
+                    int tagCode = nestedTag.asInt();
+                    int itemIndex = ts.getItemNumberAsInt();
+
+                    Sequence seq = currentAttrs.getSequence(tagCode);
+                    if (seq == null) {
+                        if (create) {
+                            seq = currentAttrs.newSequence(tagCode, itemIndex + 1);
+                        } else {
+                            return null; // not found, and not allowed to create
                         }
-                        tagArray.add(resolvedTag);
-                        tagArray.add(ts.getItemNumberAsInt());
-                    } else if (tag instanceof TagPublic) {
-                        DicomElement de = tmpdobj.get(tag.asInt());
-                        if (de == null) {
-                            de = tmpdobj.putSequence(tag.asInt());
-                            de.addDicomObject(new BasicDicomObject());
-                        }
-                        tmpdobj = de.getDicomObject();
-                        tagArray.add(tag.asInt());
-                        tagArray.add(ts.getItemNumberAsInt());
                     }
+
+                    // Expand the sequence if needed
+                    while (seq.size() <= itemIndex) {
+                        seq.add(new Attributes());
+                    }
+
+                    currentAttrs = seq.get(itemIndex);
+                    tagArray.add(tagCode);
+                    tagArray.add(itemIndex);
                 } else if (t instanceof TagPublic) {
-                    tagArray.add(t.asInt());
+                    int tagCode = t.asInt();
+                    tagArray.add(tagCode);
                 } else if (t instanceof TagPrivateCreator) {
                     TagPrivateCreator tpc = (TagPrivateCreator) t;
-                    int resolvedTag = tmpdobj.resolveTag(t.asInt(), tpc.getPvtCreatorID(), false);
-                    tagArray.add(resolvedTag);
+                    String creator = tpc.getPvtCreatorID();
+                    int baseTag = t.asInt();
+                    int privateTag = resolvePrivateTag(currentAttrs, baseTag, creator, true);
+                    if (privateTag == -1) {
+                        if (create) {
+                            currentAttrs.setString(baseTag, VR.LO, creator);
+                            privateTag = resolvePrivateTag(currentAttrs, baseTag, creator, true);
+                        } else {
+                            return null;
+                        }
+                    }
+                    tagArray.add(privateTag);
                 } else if (t instanceof TagPrivate) {
                     TagPrivate tagPrivate = (TagPrivate) t;
-                    int resolvedTag = tmpdobj.resolveTag(t.asInt(), tagPrivate.getPvtCreatorID(), true);
+                    int baseTag = t.asInt();
+                    String creator = tagPrivate.getPvtCreatorID();
+                    int resolvedTag = resolvePrivateTag(currentAttrs, baseTag, creator, true);
                     if (resolvedTag == -1) {
-                        tmpdobj.putString(tagPrivate.getPvtCreatorIDTag(), VR.LO, tagPrivate.getPvtCreatorID());
-                        resolvedTag = tagPrivate.getPvtCreatorIDTag();
+                        if (create) {
+                            currentAttrs.setString(tagPrivate.getPvtCreatorIDTag(), VR.LO, creator);
+                            resolvedTag = resolvePrivateTag(currentAttrs, baseTag, creator, true);
+                        } else {
+                            return null;
+                        }
                     }
                     tagArray.add(resolvedTag);
                 } else {
-                    logger.debug("Error resolving tag of unimplemented type: {}", t);
+                    logger.warn("Unsupported Tag type: {}", t.getClass());
                 }
             }
+
             return TagPath.copyListToArray(tagArray);
         }
+
 
         /**
          * {@inheritDoc}
@@ -799,8 +845,10 @@ public class DicomObjectFactory {
          */
         @Override
         public DicomElementI getElement(int tag) {
-            DicomElement element = dataset.get(tag);
-            return (element != null) ? new MizerDicomElement(element) : null;
+            if (!dataset.contains(tag)) {
+                return null;
+            }
+            return new MizerDicomElement(dataset, tag);
         }
 
         /**
@@ -808,7 +856,7 @@ public class DicomObjectFactory {
          */
         @Override
         public int putCreatorIDString(int tag, String pvtCreatorID, String value) {
-            int t = dataset.resolveTag(tag, pvtCreatorID, true);
+            int t = resolvePrivateTag(tag, pvtCreatorID, true);
             VR vr = vr(t);
             putString(t, vr, value);
             return t;
@@ -946,7 +994,7 @@ public class DicomObjectFactory {
                     // OF can be a stream of floats. There is not an established way to encode multiple floats in
                     // a string, so we assume the string contains a single float. Throws NumberFormatException if
                     // string is not a valid float.
-                    dataset.putFloat(tags, vr, Float.parseFloat(s));
+                    putFloat(dataset, tags, vr, Float.parseFloat(s));
                     break;
                 case "OB":
                 case "OW":
@@ -954,12 +1002,16 @@ public class DicomObjectFactory {
                     // These VRs do not have a dcmche putString implementation since encoding their values in a string is
                     // fraught. Try something basic here.
                     // OD, OL, OV, SV, UC, UV are unknown by dcm4che2
-                    dataset.setBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
+//                    dataset.setBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
+                    Attributes target = findAttributes(dataset, tags, 0);
+                    if (target != null) {
+                        target.setBytes(tags[tags.length - 1], vr, s.getBytes(StandardCharsets.UTF_8));
+                    }
                     break;
                 case "SQ":
                     // Create but do not write a value to sequence tags.
                     if (tags != null && tags.length > 0) {
-                        dataset.putSequence(tags[tags.length - 1]);
+                        dataset.newSequence(tags[tags.length - 1], 0);  // 创建空的 sequence（长度为0）
                     }
                     break;
                 default:
@@ -969,7 +1021,37 @@ public class DicomObjectFactory {
             }
         }
 
-        private void setStrings(int[] tags, VR vr, String[] s) {
+
+
+
+
+        private Attributes findAttributes(Attributes attrs, int[] tags, int index) {
+            if (index == tags.length - 1) {
+                return attrs;
+            }
+            Sequence seq = attrs.getSequence(tags[index]);
+            if (seq == null || seq.isEmpty()) {
+                return null;
+            }
+            return findAttributes(seq.get(0), tags, index + 1);
+        }
+
+        public void putFloat(Attributes rootDataset, int[] tags, VR vr, float value) {
+            if (tags == null || tags.length == 0) return;
+
+            Attributes current = rootDataset;
+            for (int i = 0; i < tags.length - 1; i++) {
+                Attributes nested = current.getNestedDataset(tags[i]);
+                if (nested == null) {
+                    nested = new Attributes();
+                    current.newSequence(tags[i], 1).add(nested);
+                }
+                current = nested;
+            }
+            current.setFloat(tags[tags.length - 1], vr, value);
+        }
+
+        private void setStrings(int[] tags, VR vr, String s) {
             Arrays.stream(tags).forEach(tag -> dataset.setString(tag,vr,s));
         }
 
@@ -986,7 +1068,7 @@ public class DicomObjectFactory {
          */
         @Override
         public void removePrivateTag(int tag, String pvtCreatorID) {
-            dataset.remove(dataset.resolveTag(tag, pvtCreatorID));
+            dataset.remove(resolvePrivateTag(tag, pvtCreatorID, false));
         }
 
         /**
@@ -1024,7 +1106,7 @@ public class DicomObjectFactory {
         @Override
         public void read(InputStream is) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(is)) {
-                dataset = dis.readDicomObject();
+                dataset = dis.readDataset(-1, -1);
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -1036,7 +1118,7 @@ public class DicomObjectFactory {
         @Override
         public void read(File f) throws MizerException {
             try (final InputStream fin = getInputStream(f); final DicomInputStream dis = new DicomInputStream(fin)) {
-                dataset = dis.readDicomObject();
+                dataset = dis.readDataset(-1, -1);
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -1101,7 +1183,7 @@ public class DicomObjectFactory {
          */
         @Override
         public boolean contains(int tag, String pvtCreatorID) {
-            return dataset.contains(dataset.resolveTag(tag, pvtCreatorID));
+            return dataset.contains(resolvePrivateTag(tag, pvtCreatorID, true));
         }
 
         private boolean isEven(int i) {
@@ -1117,7 +1199,7 @@ public class DicomObjectFactory {
                 return dataset.contains(tag.asInt());
             } else if (tag instanceof TagPrivate) {
                 TagPrivate tagPrivate = (TagPrivate) tag;
-                int tagInt = dataset.resolveTag(tagPrivate.asInt(), tagPrivate.getPvtCreatorID(), false);
+                int tagInt = resolvePrivateTag(tagPrivate.asInt(), tagPrivate.getPvtCreatorID(), false);
                 return dataset.contains(tagInt);
             } else if (tag instanceof TagSequence) {
                 TagSequence tagSequence = (TagSequence) tag;
@@ -1282,39 +1364,42 @@ public class DicomObjectFactory {
             return f.getName().endsWith("gz") ? new GZIPInputStream(fin) : fin;
         }
 
-        /**
-         * listPrivateBlock
-         * Return a list of all tags in the specified private block.
-         * Does not descend into sequences.
-         *
-         * @param dicomObject object under scrutiny.
-         * @param tag         tag specifying private block. Can be any tag in the private block including private-creator-id tag. Returned list is empty if tag is not Private.
-         * @return list of private tags in block, excluding private-creator-id tag. List is empty if there are no private tags in block or if specified tag is not a private tag.
-         */
-        private List<Integer> listPrivateBlock(DicomObject dicomObject, int tag) {
-            List<Integer> privateTags = new ArrayList<>();
-            int privateCreatorID;
-            try {
-                privateCreatorID = Tag.getPrivateCreatorIDTag(tag);
-            } catch (IllegalArgumentException e) {
-                String msg = "Tag is not private: " + Integer.toHexString(tag);
-                logger.warn(msg, e);
-                return privateTags;
-            }
-            int group = Tag.getGroup(privateCreatorID);
-            int block = Tag.getPrivateCreatorBlock(privateCreatorID);
 
-            for (Iterator<DicomElement> it = dicomObject.datasetIterator(); it.hasNext(); ) {
-                DicomElement de = it.next();
-                if (Tag.isPrivateDataTag(de.tag()) && !Tag.isPrivateCreatorDataTag(de.tag())) {
-                    if (group == Tag.getGroup(de.tag()) && block == Tag.getPrivateBlock(de.tag())) {
-                        privateTags.add(de.tag());
+        // 获取Group：高16位
+        private int getGroup(int tag) {
+            return (tag >>> 16) & 0xFFFF;
+        }
+
+        // 获取私有块Block号：低16位的第2-3字节（除去element号的最低字节）
+// 私有块号是从私有创建者标签的element号除以16得到的
+        private int getPrivateBlock(int tag) {
+            int element = tag & 0xFFFF;
+            return (element - 0x10) >> 4; // 0x10是私有块起始element号16
+        }
+
+
+        // 判断是否私有创建者标签
+        private boolean isPrivateCreatorTag(int tag) {
+            int group = getGroup(tag);
+            int element = tag & 0xFFFF;
+            return isPrivateTag(tag) && element >= 0x0010 && element <= 0x00FF;
+        }
+
+        private List<Integer> listPrivateBlock(Attributes attrs, int privateCreatorTag) {
+            List<Integer> privateTags = new ArrayList<>();
+
+            int group = getGroup(privateCreatorTag);
+            int block = getPrivateBlock(privateCreatorTag);
+
+            for (int tag : attrs.tags()) {
+                if (isPrivateTag(tag) && !isPrivateCreatorTag(tag)) {
+                    if (getGroup(tag) == group && getPrivateBlock(tag) == block) {
+                        privateTags.add(tag);
                     }
                 }
             }
             return privateTags;
         }
-
         /**
          * {@inheritDoc}
          */
@@ -1323,19 +1408,32 @@ public class DicomObjectFactory {
             return Tag.isPrivateCreatorDataTag(tag) && listPrivateBlock(this.dataset, tag).isEmpty();
         }
 
-        private void deleteAllPrivateTags(org.dcm4che2.data.DicomObject dicomObject) {
+        private void deleteAllPrivateTags(Attributes attrs) {
+            // 收集所有私有标签，避免在迭代时直接删除导致ConcurrentModificationException
+            List<Integer> privateTags = new ArrayList<>();
 
-            for (Iterator<DicomElement> it = dicomObject.datasetIterator(); it.hasNext(); ) {
-                DicomElement de = it.next();
-                if (isPrivateDataElement(de.tag())) {
-                    dicomObject.remove(de.tag());
-                } else if (de.hasItems() && (de.tag() != 0x7FE00010)) {
-                    for (int i = 0; i < de.countItems(); i++) {
-                        deleteAllPrivateTags(de.getDicomObject(i));
+            for (int tag : attrs.tags()) {
+                if (isPrivateTag(tag)) {
+                    privateTags.add(tag);
+                } else if (attrs.contains(tag) && attrs.getVR(tag).equals(org.dcm4che3.data.VR.SQ) && tag != org.dcm4che3.data.Tag.PixelData) {
+                    Sequence seq = attrs.getSequence(tag);
+                    if (seq != null) {
+                        for (Attributes item : seq) {
+                            deleteAllPrivateTags(item);
+                        }
                     }
                 }
-
             }
+            // 删除所有收集到的私有标签
+            for (int tag : privateTags) {
+                attrs.remove(tag);
+            }
+        }
+
+        // 判断是否是私有标签 (group为奇数即为私有标签)
+        private boolean isPrivateTag(int tag) {
+            int group = (tag >>> 16) & 0xFFFF;
+            return (group & 1) == 1;
         }
 
         private class DOIterator implements Iterator<DicomElementI> {

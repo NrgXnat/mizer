@@ -3,6 +3,7 @@ package org.nrg.dicom.mizer.service.impl;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Sets;
 import lombok.extern.slf4j.Slf4j;
+import org.dcm4che2.data.DicomObject;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.AnonymizationResult;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
@@ -195,7 +196,7 @@ public class BaseMizerService implements MizerService {
      * @throws MizerException When an error occurs processing the script.
      */
     @Override
-    public AnonymizationResult anonymize(final File dicomObject, String project, String subject, String session, String scriptString, final boolean ignoreRejection) throws MizerException {
+    public AnonymizationResult anonymize(final DicomObject dicomObject, String project, String subject, String session, String scriptString, final boolean ignoreRejection) throws MizerException {
         final DicomObjectI doi = DicomObjectFactory.newInstance(dicomObject);
         final Properties anonContext = new Properties();
         anonContext.put("project", project);
