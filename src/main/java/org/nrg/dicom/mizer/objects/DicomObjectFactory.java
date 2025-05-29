@@ -985,10 +985,6 @@ public class DicomObjectFactory {
             }
         }
 
-
-
-
-
         private Attributes findAttributes(Attributes attrs, int[] tags, int index) {
             if (index == tags.length - 1) {
                 return attrs;
@@ -1018,10 +1014,10 @@ public class DicomObjectFactory {
         private void setStrings(int[] tags, VR vr, String s) {
             if (tags == null || tags.length == 0) return;
             if (tags.length == 1) {
-                putString(tags[0], vr, s);
+                dataset.setString(tags[0], vr, s);
                 return;
             }
-//            Dcm4cheConvert.setNestedString(dataset, tags, vr, s);
+            Dcm4cheConvert.setNestedString(dataset, tags, vr, s);
         }
 
         /**
