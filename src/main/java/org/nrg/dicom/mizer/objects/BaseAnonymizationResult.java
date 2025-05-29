@@ -11,7 +11,7 @@ import java.util.List;
 
 @Data
 public class BaseAnonymizationResult implements AnonymizationResult {
-    @NonNull private DicomObjectI dicomObject;
+    private DicomObjectI dicomObject;
     @NonNull private AnonymizationResultSeverity severity;
     @NonNull private List<String> messages;
     @Setter
@@ -66,5 +66,10 @@ public class BaseAnonymizationResult implements AnonymizationResult {
 
     public boolean isOtherMoreSevere(AnonymizationResult other) {
         return severity.compareTo(other.getSeverity()) > 0;
+    }
+
+    @Override
+    public void releaseObjectFromMemory() {
+        this.dicomObject=null;
     }
 }
