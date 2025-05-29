@@ -115,8 +115,8 @@ public class TestUtils {
         }
     }
 
-    private static boolean isEven(int i) {
-        return (i | 1) > i;
+    private static boolean isEven(int number) {
+        return (number % 2) == 0;
     }
 
     public static void put(DicomObjectI dobj, TestSeqTagVM tag) {

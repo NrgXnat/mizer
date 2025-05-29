@@ -36,7 +36,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Period;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -128,7 +127,7 @@ public class DicomObjectFactory {
         private final DeleteDicomObjectVisitor deleteVisitor = new DeleteDicomObjectVisitor();
 
         public MizerDicomObject(DicomObject dicomObject) throws Exception {
-            this(DcmConvert.toDcm4che3Attributes(dicomObject));
+            this(Dcm4cheConvert.toDcm4che3Attributes(dicomObject));
         }
 
         /**
@@ -233,27 +232,7 @@ public class DicomObjectFactory {
             if (isVR_UnAndPresentAndEmpty(tagArray)) {
                 return new String[]{};
             }
-            List<String> resultList = new ArrayList<>();
-            try {
-                for (int tag : tagArray) {
-                    String[] values = dataset.getStrings(tag);
-                    if (values != null) {
-                        Collections.addAll(resultList, values);
-                    } else {
-                        String singleValue = dataset.getString(tag);
-                        if (singleValue != null) {
-                            resultList.add(singleValue);
-                        }
-                    }
-                }
-                return resultList.toArray(new String[0]);
-            } catch (UnsupportedOperationException e) {
-                if (tagArray.length == 1) {
-                    String s = dataset.getString(tagArray[0]);
-                    return new String[]{s};
-                }
-                return new String[0];
-            }
+            return Dcm4cheConvert.getNestedStrings(dataset, tagArray);
         }
 
         /**
@@ -577,7 +556,7 @@ public class DicomObjectFactory {
         @Override
         public DicomObject getDcm4che2Object() {
             try {
-                return DcmConvert.toDcm4che2DicomObject(dataset);
+                return Dcm4cheConvert.toDcm4che2DicomObject(dataset);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -848,7 +827,20 @@ public class DicomObjectFactory {
             if (!dataset.contains(tag)) {
                 return null;
             }
-            return new MizerDicomElement(dataset, tag);
+            return new MizerDicomElement(copyAttributesWithTag(dataset,tag), tag);
+        }
+
+        public static Attributes copyAttributesWithTag(Attributes dataset, int tag) {
+            if (!dataset.contains(tag)) {
+                return null;
+            }
+            Attributes copy = new Attributes(1); // 容量1
+            VR vr = dataset.getVR(tag);
+            // 拷贝该 tag 的值（可能是单值或多值）
+            Object value = dataset.getValue(tag);
+            // 这里用 setValue 来设置，确保 VR 一致
+            copy.setValue(tag, vr, value);
+            return copy;
         }
 
         /**
