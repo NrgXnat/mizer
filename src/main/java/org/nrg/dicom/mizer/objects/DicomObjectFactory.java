@@ -996,19 +996,13 @@ public class DicomObjectFactory {
             return findAttributes(seq.get(0), tags, index + 1);
         }
 
-        public void putFloat(Attributes rootDataset, int[] tags, VR vr, float value) {
+        public void putFloat(Attributes attrs, int[] tags, VR vr, float value) {
             if (tags == null || tags.length == 0) return;
-
-            Attributes current = rootDataset;
-            for (int i = 0; i < tags.length - 1; i++) {
-                Attributes nested = current.getNestedDataset(tags[i]);
-                if (nested == null) {
-                    nested = new Attributes();
-                    current.newSequence(tags[i], 1).add(nested);
-                }
-                current = nested;
+            if (tags.length == 1) {
+                dataset.setFloat(tags[0], vr, value);
+                return;
             }
-            current.setFloat(tags[tags.length - 1], vr, value);
+            Dcm4cheConvert.setNestedFloat(attrs, tags, vr, value);
         }
 
         private void setStrings(int[] tags, VR vr, String s) {
