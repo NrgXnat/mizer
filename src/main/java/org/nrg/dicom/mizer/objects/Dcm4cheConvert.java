@@ -156,6 +156,24 @@ public class Dcm4cheConvert {
         current.setFloat(tagPath[tagPath.length - 1], vr, value);
     }
 
+    public static void setNestedBytes(Attributes attrs, int[] tagPath, VR vr, byte[] value) {
+        Attributes current = attrs;
+
+        for (int i = 0; i < tagPath.length - 1; i++) {
+            int tag = tagPath[i];
+            Sequence seq = current.getSequence(tag);
+            if (seq == null) {
+                seq = current.newSequence(tag, 1);
+                seq.add(new Attributes());
+            } else if (seq.isEmpty()) {
+                seq.add(new Attributes());
+            }
+            current = seq.get(0);
+        }
+
+        current.setBytes(tagPath[tagPath.length - 1], vr, value);
+    }
+
     public static Attributes getNestedAttributes(Attributes attrs, int[] tagPath) {
         Attributes current = attrs;
 

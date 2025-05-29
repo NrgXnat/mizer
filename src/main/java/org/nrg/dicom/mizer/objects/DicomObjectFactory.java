@@ -958,7 +958,7 @@ public class DicomObjectFactory {
                     // OF can be a stream of floats. There is not an established way to encode multiple floats in
                     // a string, so we assume the string contains a single float. Throws NumberFormatException if
                     // string is not a valid float.
-                    putFloat(dataset, tags, vr, Float.parseFloat(s));
+                    putFloat(tags, vr, Float.parseFloat(s));
                     break;
                 case "OB":
                 case "OW":
@@ -966,16 +966,12 @@ public class DicomObjectFactory {
                     // These VRs do not have a dcmche putString implementation since encoding their values in a string is
                     // fraught. Try something basic here.
                     // OD, OL, OV, SV, UC, UV are unknown by dcm4che2
-//                    dataset.setBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
-                    Attributes target = findAttributes(dataset, tags, 0);
-                    if (target != null) {
-                        target.setBytes(tags[tags.length - 1], vr, s.getBytes(StandardCharsets.UTF_8));
-                    }
+                    putBytes(tags, vr, s.getBytes(StandardCharsets.UTF_8));
                     break;
                 case "SQ":
                     // Create but do not write a value to sequence tags.
                     if (tags != null && tags.length > 0) {
-                        dataset.newSequence(tags[tags.length - 1], 0);  // 创建空的 sequence（长度为0）
+                        dataset.newSequence(tags[tags.length - 1], 0); 
                     }
                     break;
                 default:
@@ -996,13 +992,22 @@ public class DicomObjectFactory {
             return findAttributes(seq.get(0), tags, index + 1);
         }
 
-        public void putFloat(Attributes attrs, int[] tags, VR vr, float value) {
+        public void putFloat(int[] tags, VR vr, float value) {
             if (tags == null || tags.length == 0) return;
             if (tags.length == 1) {
                 dataset.setFloat(tags[0], vr, value);
                 return;
             }
-            Dcm4cheConvert.setNestedFloat(attrs, tags, vr, value);
+            Dcm4cheConvert.setNestedFloat(dataset, tags, vr, value);
+        }
+
+        public void putBytes(int[] tags, VR vr, byte[] value) {
+            if (tags == null || tags.length == 0) return;
+            if (tags.length == 1) {
+                dataset.setBytes(tags[0], vr, value);
+                return;
+            }
+            Dcm4cheConvert.setNestedBytes(dataset, tags, vr, value);
         }
 
         private void setStrings(int[] tags, VR vr, String s) {
