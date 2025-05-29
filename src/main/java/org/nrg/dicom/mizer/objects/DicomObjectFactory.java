@@ -780,27 +780,12 @@ public class DicomObjectFactory {
          */
         @Override
         public DicomObjectI getItem(int[] tags) {
-            try {
-                Attributes current = this.dataset;
-                for (int i = 0; i < tags.length; i++) {
-                    if (!current.contains(tags[i])) {
-                        return null;
-                    }
-                    if (i < tags.length - 1) {
-                        Sequence seq = current.getSequence(tags[i]);
-                        if (seq == null || seq.isEmpty()) {
-                            return null;
-                        }
-                        current = seq.get(0);
-                    } else {
-                        Attributes nested = current.getNestedDataset(tags[i]);
-                        return (nested != null) ? new MizerDicomObject(nested) : null;
-                    }
-                }
-            } catch (Exception e) {
-                logger.error("Error finding item {}", Arrays.toString(tags), e);
+            Attributes nested = Dcm4cheConvert.getNestedAttributes(dataset, tags);
+            if (nested != null) {
+                return new MizerDicomObject(nested);
+            } else {
+                return null;
             }
-            return null;
         }
 
         /**

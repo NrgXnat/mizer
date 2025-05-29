@@ -107,4 +107,17 @@ public class Dcm4cheConvert {
     private static boolean isItemIndex(int tag) {
         return tag < 0x00080000; // 非法 DICOM tag，判定为 item index
     }
+
+    public static Attributes getNestedAttributes(Attributes attrs, int[] tagPath) {
+        Attributes current = attrs;
+
+        for (int i = 0; i < tagPath.length - 1; i++) {
+            Sequence seq = current.getSequence(tagPath[i]);
+            if (seq == null || seq.isEmpty()) return null;
+            current = seq.get(0); // 默认只取第一个 item
+            if (current == null) return null;
+        }
+
+        return current;
+    }
 }
