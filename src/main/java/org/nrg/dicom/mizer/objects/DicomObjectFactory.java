@@ -968,6 +968,12 @@ public class DicomObjectFactory {
                     break;
                 case "OB":
                 case "OW":
+                case "OD":
+                case "OL":
+                case "OV":
+                case "SV":
+                case "UV":
+                case "UC":
                 case "UN":
                     // These VRs do not have a dcmche putString implementation since encoding their values in a string is
                     // fraught. Try something basic here.
