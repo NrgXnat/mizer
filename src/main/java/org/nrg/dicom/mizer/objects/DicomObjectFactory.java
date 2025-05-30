@@ -235,6 +235,10 @@ public class DicomObjectFactory {
                 return new String[]{};
             }
             if (tagArray.length == 1) {
+                int tag = tagArray[0];
+                if (VR.UN == dataset.getVR(tag)) {
+                    return  new String[]{new String(getBytes(tag),StandardCharsets.UTF_8)};
+                }
                 return dataset.getStrings(tagArray[0]);
             }
             return Dcm4cheConvert.getNestedStrings(dataset, tagArray);
