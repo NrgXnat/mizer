@@ -1113,42 +1113,10 @@ public class DicomObjectFactory {
             if (tagArray == null || tagArray.length == 0) {
                 return false;
             }
-            return containsRecursive(dataset, tagArray, 0);
-        }
-
-        private boolean containsRecursive(Attributes attrs, int[] tagPath, int pos) {
-            if (pos >= tagPath.length) {
-                return false;
+            if (tagArray.length == 1) {
+                return dataset.contains(tagArray[0]);
             }
-
-            int tagOrIndex = tagPath[pos];
-
-            if (pos == tagPath.length - 1) {
-                return attrs.contains(tagOrIndex);
-            }
-
-            int next = tagPath[pos + 1];
-            if (isSequenceIndex(next)) {
-                VR vr = attrs.getVR(tagOrIndex);
-                if (vr == null || !VR.SQ.equals(vr)) {
-                    return false;
-                }
-                java.util.List<Attributes> seq = attrs.getSequence(tagOrIndex);
-                if (seq == null || seq.isEmpty()) {
-                    return false;
-                }
-                int index = next - 1;
-                if (index < 0 || index >= seq.size()) {
-                    return false;
-                }
-                return containsRecursive(seq.get(index), tagPath, pos + 2);
-            } else {
-                return false;
-            }
-        }
-
-        private boolean isSequenceIndex(int value) {
-            return value > 0 && value < 1000000;
+            return Dcm4cheConvert.containsNestedTag(dataset, tagArray);
         }
 
         /**

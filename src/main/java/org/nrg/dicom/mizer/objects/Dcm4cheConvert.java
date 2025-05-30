@@ -202,6 +202,29 @@ public class Dcm4cheConvert {
         current.remove(tagPath[tagPath.length - 1]);
     }
 
+    public static boolean containsNestedTag(Attributes attrs, int[] tagPath) {
+        if (attrs == null || tagPath == null || tagPath.length < 1) return false;
+
+        if (tagPath.length == 1) {
+            return attrs.contains(tagPath[0]);
+        }
+
+        Attributes current = attrs;
+
+        for (int i = 0; i < tagPath.length - 2; i += 2) {
+            int sequenceTag = tagPath[i];
+            int itemIndex = tagPath[i + 1];
+            Sequence seq = current.getSequence(sequenceTag);
+            if (seq == null || seq.size() <= itemIndex) {
+                return false;
+            }
+            current = seq.get(itemIndex);
+            if (current == null) return false;
+        }
+
+        return current.contains(tagPath[tagPath.length - 1]);
+    }
+
     public static Attributes copyAttributesWithTag(Attributes dataset, int tag) {
         if (!dataset.contains(tag)) {
             return null;
