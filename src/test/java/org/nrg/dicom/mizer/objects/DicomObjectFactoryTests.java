@@ -975,8 +975,8 @@ public class DicomObjectFactoryTests {
         put(dobj, AE_VM1);
         put(dobj, AS_VM1);
         dobj.toCompleteString();
-        assertEquals("(0008,0054) AE #8 [AETitle1] Retrieve AE Title\n" +
-                "(0010,1010) AS #4 [064Y] Patient’s Age\n", dobj.toCompleteString());
+        assertEquals("(0008,0054) AE [AETitle1] RetrieveAETitle\n" +
+                "(0010,1010) AS [064Y] PatientAge\n", dobj.toCompleteString());
     }
 
     @Test
@@ -985,8 +985,8 @@ public class DicomObjectFactoryTests {
         put(dobj, AE_VM1);
         put(dobj, AS_VM1);
         dobj.toString();
-        assertEquals("(0008,0054) AE #8 [AETitle1] Retrieve AE Title\n" +
-                "(0010,1010) AS #4 [064Y] Patient’s Age\n", dobj.toCompleteString());
+        assertEquals("(0008,0054) AE [AETitle1] RetrieveAETitle\n" +
+                "(0010,1010) AS [064Y] PatientAge\n", dobj.toCompleteString());
     }
 
     @Test

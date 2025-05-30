@@ -174,19 +174,6 @@ public class Dcm4cheConvert {
         current.setBytes(tagPath[tagPath.length - 1], vr, value);
     }
 
-    public static Attributes getNestedAttributes(Attributes attrs, int[] tagPath) {
-        Attributes current = attrs;
-
-        for (int i = 0; i < tagPath.length - 1; i++) {
-            Sequence seq = current.getSequence(tagPath[i]);
-            if (seq == null || seq.isEmpty()) return null;
-            current = seq.get(0); // 默认只取第一个 item
-            if (current == null) return null;
-        }
-
-        return current;
-    }
-
     public static void removeNestedTag(Attributes attrs, int[] tagPath) {
         if (tagPath == null || tagPath.length < 1) return;
 
@@ -209,6 +196,13 @@ public class Dcm4cheConvert {
             return attrs.contains(tagPath[0]);
         }
 
+        Attributes current = getNestedAttribute(attrs, tagPath);
+        if (current == null) return false;
+
+        return current.contains(tagPath[tagPath.length - 1]);
+    }
+
+    public static Attributes getNestedAttribute(Attributes attrs, int[] tagPath) {
         Attributes current = attrs;
 
         for (int i = 0; i < tagPath.length - 2; i += 2) {
@@ -216,13 +210,12 @@ public class Dcm4cheConvert {
             int itemIndex = tagPath[i + 1];
             Sequence seq = current.getSequence(sequenceTag);
             if (seq == null || seq.size() <= itemIndex) {
-                return false;
+                return null;
             }
             current = seq.get(itemIndex);
-            if (current == null) return false;
+            if (current == null) return null;
         }
-
-        return current.contains(tagPath[tagPath.length - 1]);
+        return current;
     }
 
     public static Attributes copyAttributesWithTag(Attributes dataset, int tag) {

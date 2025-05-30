@@ -793,7 +793,7 @@ public class DicomObjectFactory {
          */
         @Override
         public DicomObjectI getItem(int[] tags) {
-            Attributes nested = Dcm4cheConvert.getNestedAttributes(dataset, tags);
+            Attributes nested = Dcm4cheConvert.getNestedAttribute(dataset, tags);
             if (nested != null) {
                 return new MizerDicomObject(nested);
             } else {
@@ -1218,7 +1218,7 @@ public class DicomObjectFactory {
             if (tagArray.length == 1) {
                 return isEmpty(tagArray[0]);
             }
-            Attributes attr = Dcm4cheConvert.getNestedAttributes(dataset, tagArray);
+            Attributes attr = Dcm4cheConvert.getNestedAttribute(dataset, tagArray);
             if (attr == null) {
                 throw new IllegalArgumentException(String.format("tag is not present: 0x%08X", tagArray));
             }
