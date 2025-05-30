@@ -524,9 +524,13 @@ public class DicomObjectFactory {
          */
         @Override
         public void delete(int[] tags) {
-            for (int tag : tags) {
-                dataset.remove(tag);
+            if (tags == null || tags.length < 1) return;
+
+            if (tags.length == 1) {
+                dataset.remove(tags[0]);
+                return;
             }
+            Dcm4cheConvert.removeNestedTag(dataset, tags);
         }
 
         /**
