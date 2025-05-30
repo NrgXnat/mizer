@@ -1204,41 +1204,7 @@ public class DicomObjectFactory {
             if (!dataset.contains(tag)) {
                 throw new IllegalArgumentException(String.format("tag is not present: 0x%08X", tag));
             }
-            Object value = dataset.getValue(tag);
-            if (value == null) {
-                return true;
-            }
-
-            if (value instanceof byte[]) {
-                return ((byte[]) value).length == 0;
-            }
-            if (value instanceof String) {
-                return ((String) value).isEmpty();
-            }
-            if (value instanceof String[]) {
-                String[] arr = (String[]) value;
-                if (arr.length == 0) return true;
-                for (String s : arr) {
-                    if (s != null && !s.isEmpty()) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-            if (value instanceof int[]) {
-                return ((int[]) value).length == 0;
-            }
-            if (value instanceof float[]) {
-                return ((float[]) value).length == 0;
-            }
-            if (value instanceof double[]) {
-                return ((double[]) value).length == 0;
-            }
-            if (value instanceof java.util.List) {
-                return ((java.util.List<?>) value).isEmpty();
-            }
-
-            return false;
+            return !dataset.containsValue(tag);
         }
 
         /**
@@ -1246,12 +1212,17 @@ public class DicomObjectFactory {
          */
         @Override
         public boolean isEmpty(int[] tagArray) {
-            for (int tag : tagArray) {
-                if (isEmpty(tag)) {
-                    return true;
-                }
+            if (tagArray == null || tagArray.length == 0) {
+                throw new IllegalArgumentException(String.format("tag is not present: 0x%08X", tagArray));
             }
-            return  false;
+            if (tagArray.length == 1) {
+                return isEmpty(tagArray[0]);
+            }
+            Attributes attr = Dcm4cheConvert.getNestedAttributes(dataset, tagArray);
+            if (attr == null) {
+                throw new IllegalArgumentException(String.format("tag is not present: 0x%08X", tagArray));
+            }
+            return !attr.containsValue(tagArray[tagArray.length - 1]);
         }
 
         /**

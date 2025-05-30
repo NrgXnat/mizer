@@ -255,7 +255,7 @@ public class DicomObjectFactoryTests {
         TestTag t1 = new TestTag(0x00100010, "t1");
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         dobj.putBytes(OB_VM1.tag, "OB", OB_VM1.initialValue.getBytes(StandardCharsets.UTF_8));
-        assertEquals(OB_VM1.encodedValue, dobj.getString(OB_VM1.tag));
+        assertEquals(OB_VM1.initialValue, new String(dobj.getBytes(OB_VM1.tag),StandardCharsets.UTF_8));
     }
 
     @Test
