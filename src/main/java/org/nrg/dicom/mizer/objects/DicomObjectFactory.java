@@ -231,6 +231,12 @@ public class DicomObjectFactory {
             if (isVR_UnAndPresentAndEmpty(tagArray)) {
                 return new String[]{};
             }
+            if (tagArray.length == 0) {
+                return new String[]{};
+            }
+            if (tagArray.length == 1) {
+                return dataset.getStrings(tagArray[0]);
+            }
             return Dcm4cheConvert.getNestedStrings(dataset, tagArray);
         }
 
@@ -971,7 +977,7 @@ public class DicomObjectFactory {
                 case "SQ":
                     // Create but do not write a value to sequence tags.
                     if (tags != null && tags.length > 0) {
-                        dataset.newSequence(tags[tags.length - 1], 0); 
+                        dataset.newSequence(tags[tags.length - 1], 0);
                     }
                     break;
                 default:
@@ -979,17 +985,6 @@ public class DicomObjectFactory {
                     logger.error(msg);
                     throw new RuntimeException(msg);
             }
-        }
-
-        private Attributes findAttributes(Attributes attrs, int[] tags, int index) {
-            if (index == tags.length - 1) {
-                return attrs;
-            }
-            Sequence seq = attrs.getSequence(tags[index]);
-            if (seq == null || seq.isEmpty()) {
-                return null;
-            }
-            return findAttributes(seq.get(0), tags, index + 1);
         }
 
         public void putFloat(int[] tags, VR vr, float value) {
