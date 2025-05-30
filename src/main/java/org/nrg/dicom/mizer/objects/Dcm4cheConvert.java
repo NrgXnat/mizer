@@ -195,11 +195,30 @@ public class Dcm4cheConvert {
         if (tagPath.length == 1) {
             return attrs.contains(tagPath[0]);
         }
+        Attributes current = attrs;
+        for (int i = 0; i < tagPath.length; i++) {
+            int tag = tagPath[i];
 
-        Attributes current = getNestedAttribute(attrs, tagPath);
-        if (current == null) return false;
+            if (i == tagPath.length - 1) {
+                return current.contains(tag);
+            }
 
-        return current.contains(tagPath[tagPath.length - 1]);
+            Sequence seq = current.getSequence(tag);
+            if (seq == null) {
+                return false;
+            }
+            i++;
+            if (i >= tagPath.length-1) {
+                return !seq.isEmpty();
+            }
+
+            if (seq.isEmpty()) {
+                return false;
+            }
+            current = seq.get(tagPath[i]);
+            if (current == null) return false;
+        }
+        return false;
     }
 
     public static Attributes getNestedAttribute(Attributes attrs, int[] tagPath) {

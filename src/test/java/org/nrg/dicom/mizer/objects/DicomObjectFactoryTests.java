@@ -478,7 +478,9 @@ public class DicomObjectFactoryTests {
         ClassLoader loader = this.getClass().getClassLoader();
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         dobj.read(loader.getResourceAsStream("dicom/seq/seq_types.dcm"));
+        dobj.putString(new int[]{0x00120064, 0, 0x00080104}, "test");
         assertTrue(dobj.contains(new int[]{0x00120064, 1, 0x00080100}));
+        assertTrue(dobj.contains(new int[]{0x00120064, 0, 0x00080104}));
         assertTrue(dobj.contains(new int[]{0x00120064, 1}));
         assertTrue(dobj.contains(new int[]{0x00120064}));
         assertFalse(dobj.contains(new int[]{0x00081032, 0, 0x00080100}));
