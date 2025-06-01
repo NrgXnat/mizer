@@ -241,6 +241,14 @@ public class DicomObjectFactory {
                 }
                 return dataset.getStrings(tagArray[0]);
             }
+            Attributes current = Dcm4cheConvert.getNestedAttribute(dataset, tagArray);
+            if (current == null) {
+                return new String[]{};
+            }
+            VR vr = current.getVR(tagArray[tagArray.length - 1]);
+            if (VR.UN == vr) {
+                return  new String[]{new String(Dcm4cheConvert.getNestedBytes(dataset, tagArray),StandardCharsets.UTF_8)};
+            }
             return Dcm4cheConvert.getNestedStrings(dataset, tagArray);
         }
 
@@ -1120,7 +1128,14 @@ public class DicomObjectFactory {
             if (tagArray.length == 1) {
                 return dataset.contains(tagArray[0]);
             }
-            return Dcm4cheConvert.containsNestedTag(dataset, tagArray);
+            Attributes current =Dcm4cheConvert.getNestedAttribute(dataset, tagArray);
+            if (current == null) {
+                return false;
+            }
+            if (tagArray.length %2 ==0) {
+                return true;
+            }
+            return current.contains(tagArray[tagArray.length - 1]);
         }
 
         /**

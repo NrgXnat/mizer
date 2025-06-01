@@ -205,8 +205,8 @@ public class DicomObjectFactoryTests {
         // private tags with missing creator id are not a problem.
         assertEquals(SPT_WITHOUT_PCID_PRESENT.initialValue, dobj.getString(SPT_WITHOUT_PCID_PRESENT.tag));
         assertNull(dobj.getString(SPT_WITHOUT_PCID_MISSING.tag));
-        // getting value of sequence tag is unsupported.
-        assertThrows(UnsupportedOperationException.class, () -> dobj.getString(0x00209221));
+        // getting value of sequence tag is unsupported. (Dcm4che5 changed)L
+//        assertThrows(UnsupportedOperationException.class, () -> dobj.getString(0x00209221));
     }
 
     @Test

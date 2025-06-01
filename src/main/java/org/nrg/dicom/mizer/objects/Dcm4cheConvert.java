@@ -13,6 +13,7 @@ import org.dcm4che3.util.UIDUtils;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 
 public class Dcm4cheConvert {
 
@@ -73,36 +74,28 @@ public class Dcm4cheConvert {
         }
     }
 
+    public static byte[] getNestedBytes(Attributes root, int[] tagPath) {
+        Attributes current = getNestedAttribute(root, tagPath);
+        if (current == null) {
+            return new byte[0];
+        }
+        int finalTag = tagPath[tagPath.length - 1];
+        try {
+            return current.getBytes(finalTag);
+        } catch (IOException e) {
+            return new byte[0];
+        }
+    }
+
     public static String[] getNestedStrings(Attributes root, int[] tagPath) {
-        if (tagPath == null || tagPath.length == 0)
-            return null;
-
-        if (tagPath.length == 1) {
-            String s = root.getString(tagPath[0]);
-            return new String[]{s};
+        Attributes current = getNestedAttribute(root, tagPath);
+        if (current == null) {
+            return new String[0];
         }
-
-        Attributes current = root;
-
-        for (int i = 0; i < tagPath.length - 1; i++) {
-            int tag = tagPath[i];
-
-            if ((i + 1) < tagPath.length && isItemIndex(tagPath[i + 1])) {
-                int itemIndex = tagPath[i + 1];
-                Sequence seq = current.getSequence(tag);
-                if (seq == null || itemIndex >= seq.size())
-                    return null;
-                current = seq.get(itemIndex);
-                i++; // skip the index
-            } else {
-                // 非法路径
-                return null;
-            }
-        }
-
         int finalTag = tagPath[tagPath.length - 1];
         return current.getStrings(finalTag);
     }
+
 
     private static boolean isItemIndex(int tag) {
         return tag < 0x00080000; // 非法 DICOM tag，判定为 item index
@@ -111,6 +104,13 @@ public class Dcm4cheConvert {
     public static void setNestedString(Attributes root, int[] tagPath, VR vr, String value) {
         if (tagPath.length < 1) return;
 
+        Attributes current = getOrCreateAttributes(root, tagPath);
+
+        int finalTag = tagPath[tagPath.length - 1];
+        current.setString(finalTag, vr, value);
+    }
+
+    private static Attributes getOrCreateAttributes(Attributes root, int[] tagPath) {
         Attributes current = root;
         for (int i = 0; i < tagPath.length - 1; i++) {
             int tag = tagPath[i];
@@ -133,9 +133,7 @@ public class Dcm4cheConvert {
                 throw new IllegalArgumentException("路径中包含非序列层级，无法解析 tagPath");
             }
         }
-
-        int finalTag = tagPath[tagPath.length - 1];
-        current.setString(finalTag, vr, value);
+        return current;
     }
 
     public static void setNestedFloat(Attributes attrs, int[] tagPath, VR vr, float value) {
@@ -157,20 +155,19 @@ public class Dcm4cheConvert {
     }
 
     public static void setNestedBytes(Attributes attrs, int[] tagPath, VR vr, byte[] value) {
-        Attributes current = attrs;
-
-        for (int i = 0; i < tagPath.length - 1; i++) {
-            int tag = tagPath[i];
-            Sequence seq = current.getSequence(tag);
-            if (seq == null) {
-                seq = current.newSequence(tag, 1);
-                seq.add(new Attributes());
-            } else if (seq.isEmpty()) {
-                seq.add(new Attributes());
-            }
-            current = seq.get(0);
-        }
-
+//        Attributes current = attrs;
+//        for (int i = 0; i < tagPath.length - 1; i++) {
+//            int tag = tagPath[i];
+//            Sequence seq = current.getSequence(tag);
+//            if (seq == null) {
+//                seq = current.newSequence(tag, 1);
+//                seq.add(new Attributes());
+//            } else if (seq.isEmpty()) {
+//                seq.add(new Attributes());
+//            }
+//            current = seq.get(0);
+//        }
+        Attributes current = getOrCreateAttributes(attrs, tagPath);
         current.setBytes(tagPath[tagPath.length - 1], vr, value);
     }
 
@@ -187,38 +184,6 @@ public class Dcm4cheConvert {
         }
 
         current.remove(tagPath[tagPath.length - 1]);
-    }
-
-    public static boolean containsNestedTag(Attributes attrs, int[] tagPath) {
-        if (attrs == null || tagPath == null || tagPath.length < 1) return false;
-
-        if (tagPath.length == 1) {
-            return attrs.contains(tagPath[0]);
-        }
-        Attributes current = attrs;
-        for (int i = 0; i < tagPath.length; i++) {
-            int tag = tagPath[i];
-
-            if (i == tagPath.length - 1) {
-                return current.contains(tag);
-            }
-
-            Sequence seq = current.getSequence(tag);
-            if (seq == null) {
-                return false;
-            }
-            i++;
-            if (i >= tagPath.length-1) {
-                return !seq.isEmpty();
-            }
-
-            if (seq.isEmpty()) {
-                return false;
-            }
-            current = seq.get(tagPath[i]);
-            if (current == null) return false;
-        }
-        return false;
     }
 
     public static Attributes getNestedAttribute(Attributes attrs, int[] tagPath) {
