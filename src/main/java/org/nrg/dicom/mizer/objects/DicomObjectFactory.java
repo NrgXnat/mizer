@@ -825,8 +825,12 @@ public class DicomObjectFactory {
             if (!dataset.contains(tag)) {
                 return null;
             }
-            // In Dcm4che2, DicomElement is a reference.
-            return new MizerDicomElement(Dcm4cheConvert.copyAttributesWithTag(dataset, tag), tag);
+            return new MizerDicomElement(dataset, tag);
+        }
+
+        private DicomElementI getElement(int[] tags) {
+            Attributes nested = Dcm4cheConvert.getNestedAttribute(dataset, tags);
+            return new MizerDicomElement(nested, tags[tags.length-1]);
         }
 
         /**
@@ -1185,7 +1189,7 @@ public class DicomObjectFactory {
                 return false;
             }
             java.util.List<Attributes> seq = dataset.getSequence(tag);
-            return seq != null && !seq.isEmpty();
+            return seq != null;
         }
 
         /**

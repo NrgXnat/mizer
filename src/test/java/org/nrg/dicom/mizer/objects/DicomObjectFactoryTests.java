@@ -650,7 +650,7 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, t1);
         put(dobj, t2_0_t1);
-        assertNull(dobj.getItem(t2_0_t1.tag));
+        assertNull(dobj.getItem(t2_1_t1_missing.tag));
         DicomObjectI item1 = dobj.getItem(new int[]{0x00209221, 0});
         assertEquals(t2_0_t1.initialValue, item1.getString(0x00209164));
         DicomObjectI item2 = dobj.getItem(new int[]{0x00209221, 1});

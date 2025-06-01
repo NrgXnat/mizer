@@ -223,16 +223,22 @@ public class Dcm4cheConvert {
 
     public static Attributes getNestedAttribute(Attributes attrs, int[] tagPath) {
         Attributes current = attrs;
+        for (int i = 0; i < tagPath.length-1; i++) {
+            int tag = tagPath[i];
 
-        for (int i = 0; i < tagPath.length - 2; i += 2) {
-            int sequenceTag = tagPath[i];
-            int itemIndex = tagPath[i + 1];
-            Sequence seq = current.getSequence(sequenceTag);
-            if (seq == null || seq.size() <= itemIndex) {
+            Sequence seq = current.getSequence(tag);
+            if (seq == null || seq.isEmpty()) {
                 return null;
             }
-            current = seq.get(itemIndex);
-            if (current == null) return null;
+
+            i++;
+            if (tagPath[i] >= seq.size()) {
+                return null;
+            }
+            current = seq.get(tagPath[i]);
+            if (current == null) {
+                return null;
+            }
         }
         return current;
     }
