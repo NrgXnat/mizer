@@ -449,7 +449,7 @@ public class DicomObjectFactory {
         public int resolvePrivateTag(int tag, String pvtCreator, boolean create) {
             int group = TagUtils.groupNumber(tag); // 例如 0x0019
             int elementInBlock = TagUtils.elementNumber(tag) & 0x00FF; // 例如 0x50
-            if (!Dcm4cheConvert.isPrivateGroup(tag)) {
+            if (!TagUtils.isPrivateGroup(tag)) {
                 throw new IllegalArgumentException("Not a valid private tag: " + TagUtils.toString(tag));
             }
             // 1. 尝试查找已存在的 Private Creator ID
@@ -1337,36 +1337,18 @@ public class DicomObjectFactory {
             return f.getName().endsWith("gz") ? new GZIPInputStream(fin) : fin;
         }
 
-
-        // 获取Group：高16位
-        private int getGroup(int tag) {
-            return (tag >>> 16) & 0xFFFF;
-        }
-
-        // 获取私有块Block号：低16位的第2-3字节（除去element号的最低字节）
-// 私有块号是从私有创建者标签的element号除以16得到的
-        private int getPrivateBlock(int tag) {
-            int element = tag & 0xFFFF;
-            return (element - 0x10) >> 4; // 0x10是私有块起始element号16
-        }
-
-
-        // 判断是否私有创建者标签
-        private boolean isPrivateCreatorTag(int tag) {
-            int group = getGroup(tag);
-            int element = tag & 0xFFFF;
-            return isPrivateTag(tag) && element >= 0x0010 && element <= 0x00FF;
-        }
-
-        private List<Integer> listPrivateBlock(Attributes attrs, int privateCreatorTag) {
+        private List<Integer> getPrivateTagsInBlock(Attributes attrs, int privateCreatorTag) {
             List<Integer> privateTags = new ArrayList<>();
+            if (!TagUtils.isPrivateCreator(privateCreatorTag)) {
+                return privateTags;
+            }
             int group = TagUtils.groupNumber(privateCreatorTag);
             int block = TagUtils.elementNumber(privateCreatorTag);
 
-
             for (int tag : attrs.tags()) {
-                if (isPrivateTag(tag) && !isPrivateCreatorTag(tag)) {
-                    if (getGroup(tag) == group && (TagUtils.elementNumber(TagUtils.creatorTagOf(tag)) == block)) {
+//                if (Dcm4cheConvert.isPrivateGroup(tag) && !Dcm4cheConvert.isPrivateCreatorTag(tag)) {
+                if(TagUtils.isPrivateTag(tag)) {
+                    if (TagUtils.groupNumber(tag) == group && (TagUtils.elementNumber(TagUtils.creatorTagOf(tag)) == block)) {
                         privateTags.add(tag);
                     }
                 }
@@ -1378,15 +1360,14 @@ public class DicomObjectFactory {
          */
         @Override
         public boolean isEmptyPrivateBlock(int tag) {
-            return Tag.isPrivateCreatorDataTag(tag) && listPrivateBlock(this.dataset, tag).isEmpty();
+            return Tag.isPrivateCreatorDataTag(tag) && getPrivateTagsInBlock(this.dataset, tag).isEmpty();
         }
 
         private void deleteAllPrivateTags(Attributes attrs) {
-            // 收集所有私有标签，避免在迭代时直接删除导致ConcurrentModificationException
             List<Integer> privateTags = new ArrayList<>();
 
             for (int tag : attrs.tags()) {
-                if (isPrivateTag(tag)) {
+                if (TagUtils.isPrivateGroup(tag)) {
                     privateTags.add(tag);
                 } else if (attrs.contains(tag) && attrs.getVR(tag).equals(org.dcm4che3.data.VR.SQ) && tag != org.dcm4che3.data.Tag.PixelData) {
                     Sequence seq = attrs.getSequence(tag);
@@ -1397,16 +1378,9 @@ public class DicomObjectFactory {
                     }
                 }
             }
-            // 删除所有收集到的私有标签
             for (int tag : privateTags) {
                 attrs.remove(tag);
             }
-        }
-
-        // 判断是否是私有标签 (group为奇数即为私有标签)
-        private boolean isPrivateTag(int tag) {
-            int group = (tag >>> 16) & 0xFFFF;
-            return (group & 1) == 1;
         }
 
         private class DOIterator implements Iterator<DicomElementI> {

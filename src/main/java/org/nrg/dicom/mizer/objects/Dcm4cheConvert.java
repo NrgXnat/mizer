@@ -9,7 +9,6 @@ import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.UID;
 import org.dcm4che3.data.VR;
 import org.dcm4che3.io.DicomOutputStream;
-import org.dcm4che3.util.TagUtils;
 import org.dcm4che3.util.UIDUtils;
 
 import java.io.ByteArrayInputStream;
@@ -207,26 +206,4 @@ public class Dcm4cheConvert {
         copy.setValue(tag, vr, value);
         return copy;
     }
-
-    public static boolean isPrivateCreatorTag(int tag) {
-        int group = TagUtils.groupNumber(tag);
-        int element = TagUtils.elementNumber(tag);
-        return (group & 1) != 0 && element >= 0x0010 && element <= 0x00FF;
-    }
-
-    public static boolean isPrivateDataElement(int tag) {
-        int group = TagUtils.groupNumber(tag);
-        int element = TagUtils.elementNumber(tag);
-        return (group & 1) != 0 && element >= 0x1000 && element <= 0x10FF;
-    }
-
-    public static boolean isPrivateGroup(int tag) {
-        int group = TagUtils.groupNumber(tag);
-        return (group & 1) != 0;
-    }
-
-    public static boolean isPrivateTag(int tag) {
-        return isPrivateCreatorTag(tag) || isPrivateDataElement(tag);
-    }
-
 }
