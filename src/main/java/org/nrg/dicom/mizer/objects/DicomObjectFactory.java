@@ -1360,13 +1360,15 @@ public class DicomObjectFactory {
 
         private List<Integer> listPrivateBlock(Attributes attrs, int privateCreatorTag) {
             List<Integer> privateTags = new ArrayList<>();
+            int group = TagUtils.groupNumber(privateCreatorTag);
+            int block = TagUtils.elementNumber(privateCreatorTag);
+//            int group = getGroup(privateCreatorTag);
+//            int block = TagUtils.elementNumber(privateCreatorTag) & 0x00FF;
 
-            int group = getGroup(privateCreatorTag);
-            int block = getPrivateBlock(privateCreatorTag);
 
             for (int tag : attrs.tags()) {
                 if (isPrivateTag(tag) && !isPrivateCreatorTag(tag)) {
-                    if (getGroup(tag) == group && getPrivateBlock(tag) == block) {
+                    if (getGroup(tag) == group && ((TagUtils.elementNumber(tag) & 0xFF00) >>> 8) == block) {
                         privateTags.add(tag);
                     }
                 }
