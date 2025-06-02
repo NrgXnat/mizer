@@ -1362,13 +1362,11 @@ public class DicomObjectFactory {
             List<Integer> privateTags = new ArrayList<>();
             int group = TagUtils.groupNumber(privateCreatorTag);
             int block = TagUtils.elementNumber(privateCreatorTag);
-//            int group = getGroup(privateCreatorTag);
-//            int block = TagUtils.elementNumber(privateCreatorTag) & 0x00FF;
 
 
             for (int tag : attrs.tags()) {
                 if (isPrivateTag(tag) && !isPrivateCreatorTag(tag)) {
-                    if (getGroup(tag) == group && ((TagUtils.elementNumber(tag) & 0xFF00) >>> 8) == block) {
+                    if (getGroup(tag) == group && (TagUtils.elementNumber(TagUtils.creatorTagOf(tag)) == block)) {
                         privateTags.add(tag);
                     }
                 }
