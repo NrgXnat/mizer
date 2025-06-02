@@ -1207,7 +1207,7 @@ public class DicomObjectFactory {
                 TagSequence tagSequence = (TagSequence) tag;
                 java.util.List<Attributes> seq = dataset.getSequence(tagSequence.getTag().asInt());
                 if (seq != null) {
-                    int index = tagSequence.getItemNumberAsInt() - 1;
+                    int index = tagSequence.getItemNumberAsInt();
                     if (index >= 0 && index < seq.size()) {
                         return seq.get(index) != null;
                     }
