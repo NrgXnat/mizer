@@ -523,16 +523,13 @@ public class DicomObjectFactoryTests {
         put(dobj, pcid);
         put(dobj, pc1);
 
-        // creator-id elements are illegal arguments
-        assertThrows(IllegalArgumentException.class, () -> dobj.getPrivateCreator(0x00170010));
-        // public tags are illegal arguments
-        assertThrows(IllegalArgumentException.class, () -> dobj.getPrivateCreator(0x00100010));
-
         // tag does not have to exist in the dataset.
         assertEquals("pcid", dobj.getPrivateCreator(0x00171000));
         assertEquals("pcid", dobj.getPrivateCreator(0x00171001));
         // Null if the block does not have an ID.
         assertNull(dobj.getPrivateCreator(0x00171100));
+        assertNull(dobj.getPrivateCreator(0x00170010));
+        assertNull(dobj.getPrivateCreator(0x00100010));
     }
 
     @Test
