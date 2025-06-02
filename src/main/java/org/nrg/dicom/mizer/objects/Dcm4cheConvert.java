@@ -218,4 +218,38 @@ public class Dcm4cheConvert {
         copy.setValue(tag, vr, value);
         return copy;
     }
+
+    public static boolean isPrivateCreatorTag(int tag) {
+        int group = tag >>> 16;
+        int element = tag & 0xFFFF;
+        return (group & 1) != 0 && element >= 0x0010 && element <= 0x00FF;
+    }
+
+    /**
+     * 判断是否是私有数据元素 (element: 0x1000 ~ 0x10FF)
+     */
+    public static boolean isPrivateDataElement(int tag) {
+        int group = tag >>> 16;
+        int element = tag & 0xFFFF;
+        return (group & 1) != 0 && element >= 0x1000 && element <= 0x10FF;
+    }
+
+    public static boolean isPrivateGroup(int tag) {
+        int group = tag >>> 16;
+        return (group & 1) != 0;
+    }
+
+    /**
+     * 判断是否是任何形式的私有 tag（包含 creator 或私有数据元素）
+     */
+    public static boolean isAnyPrivateTag(int tag) {
+        return isPrivateCreatorTag(tag) || isPrivateDataElement(tag);
+    }
+
+//    /**
+//     * 转为字符串形式，便于日志打印
+//     */
+//    public static String tagToString(int tag) {
+//        return TagUtils.toString(tag);
+//    }
 }
