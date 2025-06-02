@@ -9,6 +9,7 @@ import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.UID;
 import org.dcm4che3.data.VR;
 import org.dcm4che3.io.DicomOutputStream;
+import org.dcm4che3.util.TagUtils;
 import org.dcm4che3.util.UIDUtils;
 
 import java.io.ByteArrayInputStream;
@@ -155,18 +156,6 @@ public class Dcm4cheConvert {
     }
 
     public static void setNestedBytes(Attributes attrs, int[] tagPath, VR vr, byte[] value) {
-//        Attributes current = attrs;
-//        for (int i = 0; i < tagPath.length - 1; i++) {
-//            int tag = tagPath[i];
-//            Sequence seq = current.getSequence(tag);
-//            if (seq == null) {
-//                seq = current.newSequence(tag, 1);
-//                seq.add(new Attributes());
-//            } else if (seq.isEmpty()) {
-//                seq.add(new Attributes());
-//            }
-//            current = seq.get(0);
-//        }
         Attributes current = getOrCreateAttributes(attrs, tagPath);
         current.setBytes(tagPath[tagPath.length - 1], vr, value);
     }
@@ -220,36 +209,24 @@ public class Dcm4cheConvert {
     }
 
     public static boolean isPrivateCreatorTag(int tag) {
-        int group = tag >>> 16;
-        int element = tag & 0xFFFF;
+        int group = TagUtils.groupNumber(tag);
+        int element = TagUtils.elementNumber(tag);
         return (group & 1) != 0 && element >= 0x0010 && element <= 0x00FF;
     }
 
-    /**
-     * 判断是否是私有数据元素 (element: 0x1000 ~ 0x10FF)
-     */
     public static boolean isPrivateDataElement(int tag) {
-        int group = tag >>> 16;
-        int element = tag & 0xFFFF;
+        int group = TagUtils.groupNumber(tag);
+        int element = TagUtils.elementNumber(tag);
         return (group & 1) != 0 && element >= 0x1000 && element <= 0x10FF;
     }
 
     public static boolean isPrivateGroup(int tag) {
-        int group = tag >>> 16;
+        int group = TagUtils.groupNumber(tag);
         return (group & 1) != 0;
     }
 
-    /**
-     * 判断是否是任何形式的私有 tag（包含 creator 或私有数据元素）
-     */
-    public static boolean isAnyPrivateTag(int tag) {
+    public static boolean isPrivateTag(int tag) {
         return isPrivateCreatorTag(tag) || isPrivateDataElement(tag);
     }
 
-//    /**
-//     * 转为字符串形式，便于日志打印
-//     */
-//    public static String tagToString(int tag) {
-//        return TagUtils.toString(tag);
-//    }
 }
