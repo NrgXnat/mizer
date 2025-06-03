@@ -658,7 +658,7 @@ public class DicomObjectFactory {
             String currentCreator = attrs.getString(creatorTag);
             if (currentCreator == null) {
                 if (!create) return -1;
-                attrs.setString(creatorTag, null, privateCreator); // VR will be automatically inferred
+                attrs.setString(creatorTag, VR.LO, privateCreator);
             } else if (!currentCreator.equals(privateCreator)) {
                 if (!create) return -1;
                 // Find another free slot
@@ -775,7 +775,7 @@ public class DicomObjectFactory {
                     TagPrivateCreator tpc = (TagPrivateCreator) t;
                     String creator = tpc.getPvtCreatorID();
                     int baseTag = t.asInt();
-                    int privateTag = resolvePrivateTag(currentAttrs, baseTag, creator, true);
+                    int privateTag = resolvePrivateTag(currentAttrs, baseTag, creator, false);
                     if (privateTag == -1) {
                         if (create) {
                             currentAttrs.setString(baseTag, VR.LO, creator);
