@@ -35,10 +35,13 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Period;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
 /**
@@ -122,7 +125,7 @@ public class DicomObjectFactory {
      */
     public static class MizerDicomObject implements DicomObjectI {
 
-        private Attributes dataset = new Attributes();
+        private Attributes dataset;
         private final DeleteDicomObjectVisitor deleteVisitor = new DeleteDicomObjectVisitor();
 
         public MizerDicomObject(DicomObject dicomObject) throws Exception {
@@ -224,6 +227,7 @@ public class DicomObjectFactory {
          * {@inheritDoc}
          * All implementations of getString and getStrings ultimately rely on this method.
          */
+        private static final Set<VR> BYTES_VRS = new HashSet<>(Arrays.asList(VR.OB, VR.OD, VR.UN, VR.OW, VR.OL,VR.OV, VR.SV, VR.UV, VR.UC));
         @Override
         public String[] getStrings(final int... tagArray) {
             // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
@@ -239,7 +243,7 @@ public class DicomObjectFactory {
             }
             if (tagArray.length == 1) {
                 int tag = tagArray[0];
-                if (VR.UN == dataset.getVR(tag)) {
+                if (BYTES_VRS.contains(dataset.getVR(tag))) {
                     return  new String[]{new String(getBytes(tag),StandardCharsets.UTF_8)};
                 }
                 return dataset.getStrings(tagArray[0]);
