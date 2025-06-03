@@ -623,7 +623,7 @@ public class DicomObjectFactory {
             return new MizerDicomObject.DOIterator();
         }
 
-        public static int resolvePrivateTag(Attributes attrs, int tag, String pvtCreator, boolean create) {
+        public static int resolvePrivateTag(Attributes attrs, int tag, String privateCreator, boolean create) {
 //            int group = TagUtils.groupNumber(baseTag);
 //            int element = TagUtils.elementNumber(baseTag);
 //            if ((element & 0x00FF) == 0) {
@@ -654,6 +654,7 @@ public class DicomObjectFactory {
 //            int creatorSlot = TagUtils.elementNumber(creatorTag);
 //            int resolvedTag = TagUtils.toTag(group, (creatorSlot << 8) | (element & 0xFF));
 //            return resolvedTag;
+
             int group = TagUtils.groupNumber(tag);
             int elementInBlock = TagUtils.elementNumber(tag) & 0x00FF;
             if (!TagUtils.isPrivateGroup(tag)) {
@@ -664,7 +665,7 @@ public class DicomObjectFactory {
                 int creatorTag = (group << 16) | creatorElementOffset;
                 if (attrs.contains(creatorTag)) {
                     String existingCreator = attrs.getString(creatorTag);
-                    if (pvtCreator.equals(existingCreator)) {
+                    if (privateCreator.equals(existingCreator)) {
                         // 找到了匹配的创建者
                         // XX (10-FF)，是 creatorElementOffset 的低字节
                         int blockIdentifier = creatorElementOffset & 0x00FF;
@@ -679,7 +680,7 @@ public class DicomObjectFactory {
                     int creatorTag = (group << 16) | creatorElementOffset;
                     if (!attrs.contains(creatorTag)) { // 找到一个未被使用的槽位
                         // 分配这个槽位给 pvtCreator
-                        attrs.setString(creatorTag, VR.LO, pvtCreator); // LO 通常是私有创建者ID的VR
+                        attrs.setString(creatorTag, VR.LO, privateCreator); // LO 通常是私有创建者ID的VR
 
                         // XX (10-FF)，是 creatorElementOffset 的低字节
                         int blockIdentifier = creatorElementOffset & 0x00FF;
@@ -688,7 +689,7 @@ public class DicomObjectFactory {
                 }
                 // 如果所有创建者槽位都已满
                 System.err.println("Could not allocate new private creator ID slot in group " +
-                        TagUtils.toHexString(group << 16) + " for creator: " + pvtCreator);
+                        TagUtils.toHexString(group << 16) + " for creator: " + privateCreator);
                 return -1;
             }
 
