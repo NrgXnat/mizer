@@ -60,7 +60,8 @@ public class TestUtilTags {
 
     // Attribute Tag AT
     // OriginalImageIdentification    VM 1-n
-    public static TestTag AT_VM1 = new TestTag(0x00205000, "ImageComments", "00205000");
+//    (0020,5000)	AT	Original Image Identification	Retired
+    public static TestTag AT_VM1 = new TestTag(0x00205000, "00205000", "00205000");
     public static TestTag AT_VM1_REPLACED = new TestTag(0x00205000, "StudyInstanceUID", "0020000D");
 
     // Code String CS
@@ -191,7 +192,7 @@ public class TestUtilTags {
     // Tag not in dictionary but with provided VR in vr.dcm
     public static TestTag MYSTERY_TAG_KNOWN_VR = new TestTag(0x66660666, "unknown_tag_with_known_VR", "replaced");
 
-    public static int NUMBER_OF_TAGS_IN_ALL_VRS_OBJECT = 33;
+    public static int NUMBER_OF_TAGS_IN_ALL_VRS_OBJECT = 34;
 
     public static TestTag PRIVATE_CREATOR_ID = new TestTag(0x00170010, "private creator id");
     public static TestTag PRIVATE_TAG = new TestTag(0x0017101A, "private value");
@@ -201,7 +202,7 @@ public class TestUtilTags {
         DicomObjectI dobj = DicomObjectFactory.newInstance();
         put(dobj, AE_VM1);
         put(dobj, AS_VM1);
-//        put(dobj, AT_VM1);
+        put(dobj, AT_VM1);
         put(dobj, CS_VM1);
         put(dobj, DA_VM1);
         put(dobj, DS_VM1);

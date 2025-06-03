@@ -67,8 +67,8 @@ public class DicomObjectFactoryTests {
         DicomObjectI dobj = createDicomObject_All_VRs();
         assertEquals(AE_VM1.initialValue, dobj.getString(AE_VM1.tag));
         assertEquals(AS_VM1.initialValue, dobj.getString(AS_VM1.tag));
-        // use the post value to get the value redirected from the initial value
-//        assertEquals(AT_VM1.postValue, dobj.getString(AT_VM1.tag));
+//         use the post value to get the value redirected from the initial value
+        assertEquals(AT_VM1.initialValue, dobj.getString(AT_VM1.tag));
         assertEquals(CS_VM1.initialValue, dobj.getString(CS_VM1.tag));
         assertEquals(DA_VM1.initialValue, dobj.getString(DA_VM1.tag));
         assertEquals(DT_VM1.initialValue, dobj.getString(DT_VM1.tag));
