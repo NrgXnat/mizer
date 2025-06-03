@@ -180,6 +180,9 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(int tag) {
+            if (VR.SQ == vr(tag)) {
+                throw new UnsupportedOperationException("Sequence tag is unsupported "+ TagUtils.toHexString(tag));
+            }
             int[] tagArray = new int[]{tag};
             final String value = getString(tagArray);
             if (logger.isDebugEnabled()) {
@@ -1346,7 +1349,6 @@ public class DicomObjectFactory {
             int block = TagUtils.elementNumber(privateCreatorTag);
 
             for (int tag : attrs.tags()) {
-//                if (Dcm4cheConvert.isPrivateGroup(tag) && !Dcm4cheConvert.isPrivateCreatorTag(tag)) {
                 if(TagUtils.isPrivateTag(tag)) {
                     if (TagUtils.groupNumber(tag) == group && (TagUtils.elementNumber(TagUtils.creatorTagOf(tag)) == block)) {
                         privateTags.add(tag);
