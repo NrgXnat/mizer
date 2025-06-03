@@ -456,76 +456,47 @@ public class DicomObjectFactory {
          */
         @Override
         public int resolvePrivateTag(int tag, String pvtCreator, boolean create) {
-            int group = TagUtils.groupNumber(tag); // 例如 0x0019
-            int elementInBlock = TagUtils.elementNumber(tag) & 0x00FF; // 例如 0x50
-            if (!TagUtils.isPrivateGroup(tag)) {
-                throw new IllegalArgumentException("Not a valid private tag: " + TagUtils.toString(tag));
-            }
-            // 1. 尝试查找已存在的 Private Creator ID
-            for (int creatorElementOffset = 0x0010; creatorElementOffset <= 0x00FF; creatorElementOffset++) {
-                int creatorTag = (group << 16) | creatorElementOffset;
-                if (dataset.contains(creatorTag)) {
-                    String existingCreator = dataset.getString(creatorTag);
-                    if (pvtCreator.equals(existingCreator)) {
-                        // 找到了匹配的创建者
-                        // XX (10-FF)，是 creatorElementOffset 的低字节
-                        int blockIdentifier = creatorElementOffset & 0x00FF;
-                        return (group << 16) | (blockIdentifier << 8) | elementInBlock;
-                    }
-                }
-            }
-
-            // 2. 如果未找到，并且 create 为 true，则尝试分配新的槽位
-            if (create) {
-                for (int creatorElementOffset = 0x0010; creatorElementOffset <= 0x00FF; creatorElementOffset++) {
-                    int creatorTag = (group << 16) | creatorElementOffset;
-                    if (!dataset.contains(creatorTag)) { // 找到一个未被使用的槽位
-                        // 分配这个槽位给 pvtCreator
-                        dataset.setString(creatorTag, VR.LO, pvtCreator); // LO 通常是私有创建者ID的VR
-
-                        // XX (10-FF)，是 creatorElementOffset 的低字节
-                        int blockIdentifier = creatorElementOffset & 0x00FF;
-                        return (group << 16) | (blockIdentifier << 8) | elementInBlock;
-                    }
-                }
-                // 如果所有创建者槽位都已满
-                System.err.println("Could not allocate new private creator ID slot in group " +
-                        TagUtils.toHexString(group << 16) + " for creator: " + pvtCreator);
-                return -1;
-            }
-
-            // 如果 create 为 false 且未找到匹配的创建者
-            return -1;
-//
-//            int group = tag & -65536;
-//            int element = group & 0xFFFF;
-//
-//            if ((group & 1) == 0) {
+            return resolvePrivateTag(dataset, tag, pvtCreator, create);
+//            int group = TagUtils.groupNumber(tag);
+//            int elementInBlock = TagUtils.elementNumber(tag) & 0x00FF;
+//            if (!TagUtils.isPrivateGroup(tag)) {
 //                throw new IllegalArgumentException("Not a valid private tag: " + TagUtils.toString(tag));
 //            }
-//
-//            int creatorElement = 0x0010;
-//            String existingCreator;
-//            int creatorTag = -1;
-//            for (; creatorElement <= 0x00FF; creatorElement++) {
-//                creatorTag = TagUtils.toTag(group, creatorElement);
-//                existingCreator = dataset.getString(creatorTag);
-//                if (pvtCreator.equals(existingCreator)) {
-//                    break; // found existing creator
-//                } else if (existingCreator == null && create) {
-//                    // write the private creator string
-//                    dataset.setString(creatorTag, VR.LO, pvtCreator);
-//                    break;
+//            // 1. 尝试查找已存在的 Private Creator ID
+//            for (int creatorElementOffset = 0x0010; creatorElementOffset <= 0x00FF; creatorElementOffset++) {
+//                int creatorTag = (group << 16) | creatorElementOffset;
+//                if (dataset.contains(creatorTag)) {
+//                    String existingCreator = dataset.getString(creatorTag);
+//                    if (pvtCreator.equals(existingCreator)) {
+//                        // 找到了匹配的创建者
+//                        // XX (10-FF)，是 creatorElementOffset 的低字节
+//                        int blockIdentifier = creatorElementOffset & 0x00FF;
+//                        return (group << 16) | (blockIdentifier << 8) | elementInBlock;
+//                    }
 //                }
 //            }
 //
-//            if (creatorElement > 0x00FF) {
-//                throw new IllegalStateException("No available slot for private creator: " + pvtCreator);
+//            // 2. 如果未找到，并且 create 为 true，则尝试分配新的槽位
+//            if (create) {
+//                for (int creatorElementOffset = 0x0010; creatorElementOffset <= 0x00FF; creatorElementOffset++) {
+//                    int creatorTag = (group << 16) | creatorElementOffset;
+//                    if (!dataset.contains(creatorTag)) { // 找到一个未被使用的槽位
+//                        // 分配这个槽位给 pvtCreator
+//                        dataset.setString(creatorTag, VR.LO, pvtCreator); // LO 通常是私有创建者ID的VR
+//
+//                        // XX (10-FF)，是 creatorElementOffset 的低字节
+//                        int blockIdentifier = creatorElementOffset & 0x00FF;
+//                        return (group << 16) | (blockIdentifier << 8) | elementInBlock;
+//                    }
+//                }
+//                // 如果所有创建者槽位都已满
+//                System.err.println("Could not allocate new private creator ID slot in group " +
+//                        TagUtils.toHexString(group << 16) + " for creator: " + pvtCreator);
+//                return -1;
 //            }
 //
-//            int creatorIndex = creatorElement - 0x0010;
-//            int finalElement = ((creatorIndex << 8) & 0xFF00) | (element & 0x00FF);
-//            return TagUtils.toTag(group, finalElement);
+////             如果 create 为 false 且未找到匹配的创建者
+//            return -1;
         }
 
         /**
@@ -652,37 +623,77 @@ public class DicomObjectFactory {
             return new MizerDicomObject.DOIterator();
         }
 
-        public static int resolvePrivateTag(Attributes attrs, int baseTag, String privateCreator, boolean create) {
-            int group = TagUtils.groupNumber(baseTag);
-            int element = TagUtils.elementNumber(baseTag);
-            if ((element & 0x00FF) == 0) {
-                throw new IllegalArgumentException(String.format("Invalid private tag element offset: 0x%04X", element));
+        public static int resolvePrivateTag(Attributes attrs, int tag, String pvtCreator, boolean create) {
+//            int group = TagUtils.groupNumber(baseTag);
+//            int element = TagUtils.elementNumber(baseTag);
+//            if ((element & 0x00FF) == 0) {
+//                throw new IllegalArgumentException(String.format("Invalid private tag element offset: 0x%04X", element));
+//            }
+//
+//            // Locate or create private creator slot
+//            int creatorTag = TagUtils.creatorTagOf(baseTag);
+//            String currentCreator = attrs.getString(creatorTag);
+//            if (currentCreator == null) {
+//                if (!create) return -1;
+//                attrs.setString(creatorTag, VR.LO, privateCreator);
+//            } else if (!currentCreator.equals(privateCreator)) {
+//                if (!create) return -1;
+//                // Find another free slot
+//                for (int i = 0x0010; i <= 0x00FF; i++) {
+//                    int candidateCreatorTag = TagUtils.toTag(group, i);
+//                    String existing = attrs.getString(candidateCreatorTag);
+//                    if (existing == null) {
+//                        attrs.setString(candidateCreatorTag, null, privateCreator);
+//                        creatorTag = candidateCreatorTag;
+//                        break;
+//                    }
+//                }
+//            }
+//
+//            // Now resolve the actual tag using the creator
+//            int creatorSlot = TagUtils.elementNumber(creatorTag);
+//            int resolvedTag = TagUtils.toTag(group, (creatorSlot << 8) | (element & 0xFF));
+//            return resolvedTag;
+            int group = TagUtils.groupNumber(tag);
+            int elementInBlock = TagUtils.elementNumber(tag) & 0x00FF;
+            if (!TagUtils.isPrivateGroup(tag)) {
+                throw new IllegalArgumentException("Not a valid private tag: " + TagUtils.toString(tag));
             }
-
-            // Locate or create private creator slot
-            int creatorTag = TagUtils.creatorTagOf(baseTag);
-            String currentCreator = attrs.getString(creatorTag);
-            if (currentCreator == null) {
-                if (!create) return -1;
-                attrs.setString(creatorTag, VR.LO, privateCreator);
-            } else if (!currentCreator.equals(privateCreator)) {
-                if (!create) return -1;
-                // Find another free slot
-                for (int i = 0x0010; i <= 0x00FF; i++) {
-                    int candidateCreatorTag = TagUtils.toTag(group, i);
-                    String existing = attrs.getString(candidateCreatorTag);
-                    if (existing == null) {
-                        attrs.setString(candidateCreatorTag, null, privateCreator);
-                        creatorTag = candidateCreatorTag;
-                        break;
+            // 1. 尝试查找已存在的 Private Creator ID
+            for (int creatorElementOffset = 0x0010; creatorElementOffset <= 0x00FF; creatorElementOffset++) {
+                int creatorTag = (group << 16) | creatorElementOffset;
+                if (attrs.contains(creatorTag)) {
+                    String existingCreator = attrs.getString(creatorTag);
+                    if (pvtCreator.equals(existingCreator)) {
+                        // 找到了匹配的创建者
+                        // XX (10-FF)，是 creatorElementOffset 的低字节
+                        int blockIdentifier = creatorElementOffset & 0x00FF;
+                        return (group << 16) | (blockIdentifier << 8) | elementInBlock;
                     }
                 }
             }
 
-            // Now resolve the actual tag using the creator
-            int creatorSlot = TagUtils.elementNumber(creatorTag);
-            int resolvedTag = TagUtils.toTag(group, (creatorSlot << 8) | (element & 0xFF));
-            return resolvedTag;
+            // 2. 如果未找到，并且 create 为 true，则尝试分配新的槽位
+            if (create) {
+                for (int creatorElementOffset = 0x0010; creatorElementOffset <= 0x00FF; creatorElementOffset++) {
+                    int creatorTag = (group << 16) | creatorElementOffset;
+                    if (!attrs.contains(creatorTag)) { // 找到一个未被使用的槽位
+                        // 分配这个槽位给 pvtCreator
+                        attrs.setString(creatorTag, VR.LO, pvtCreator); // LO 通常是私有创建者ID的VR
+
+                        // XX (10-FF)，是 creatorElementOffset 的低字节
+                        int blockIdentifier = creatorElementOffset & 0x00FF;
+                        return (group << 16) | (blockIdentifier << 8) | elementInBlock;
+                    }
+                }
+                // 如果所有创建者槽位都已满
+                System.err.println("Could not allocate new private creator ID slot in group " +
+                        TagUtils.toHexString(group << 16) + " for creator: " + pvtCreator);
+                return -1;
+            }
+
+//             如果 create 为 false 且未找到匹配的创建者
+            return -1;
         }
         /**
          * {@inheritDoc}
@@ -694,7 +705,7 @@ public class DicomObjectFactory {
                 }
 
                 List<Integer> tagList = new ArrayList<>();
-                Attributes current = this.dataset; // assuming `dataset` is of type `Attributes`
+                Attributes current = this.dataset;
 
                 for (Tag tagItem : tagPath.getTags()) {
                     int resolvedTag;
@@ -703,8 +714,13 @@ public class DicomObjectFactory {
                         TagSequence ts = (TagSequence) tagItem;
                         Tag innerTag = ts.getTag();
                         int itemNumber = ts.getItemNumberAsInt();
-                        resolvedTag = innerTag.asInt();
-
+                        if (TagUtils.isPrivateTag(innerTag.asInt())) {
+                            TagPrivate tp = (TagPrivate) innerTag;
+                            resolvedTag = resolvePrivateTag(current, tp.asInt(), tp.getPvtCreatorID(), false);
+                        } else {
+                            resolvedTag = innerTag.asInt();
+                        }
+//                        resolvePrivateTag()
                         Sequence seq = current.getSequence(resolvedTag);
                         if (seq == null || seq.size() <= itemNumber) {
                             return Optional.empty();
