@@ -139,8 +139,6 @@ public class DicomObjectFactory {
          */
         public MizerDicomObject() {
             this.dataset = new Attributes();
-            dataset.setString(org.dcm4che3.data.Tag.SOPClassUID, VR.UI, UID.SecondaryCaptureImageStorage);
-            dataset.setString(org.dcm4che3.data.Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
         }
 
         public MizerDicomObject(Attributes dataset) {
@@ -1122,13 +1120,13 @@ public class DicomObjectFactory {
                 }
                 try (DicomOutputStream out = new DicomOutputStream(os, tsString)) {
                     String sopClassUID = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
-                    if (sopClassUID != null) {
-                        dataset.setString(org.dcm4che3.data.Tag.MediaStorageSOPClassUID, VR.UI, sopClassUID);
-                    }
-
                     String sopInstanceUID = dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID);
-                    if (sopInstanceUID != null) {
-                        dataset.setString(org.dcm4che3.data.Tag.MediaStorageSOPInstanceUID, VR.UI, sopInstanceUID);
+
+                    if (sopClassUID == null) {
+                        dataset.setString(org.dcm4che3.data.Tag.SOPClassUID, VR.UI, UID.SecondaryCaptureImageStorage);
+                    }
+                    if (sopInstanceUID == null) {
+                        dataset.setString(org.dcm4che3.data.Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
                     }
 
                     out.writeDataset(dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID)), dataset);
