@@ -252,7 +252,7 @@ public class DicomObjectFactory {
                 return new String[]{};
             }
             VR vr = current.getVR(tagArray[tagArray.length - 1]);
-            if (VR.UN == vr) {
+            if (BYTES_VRS.contains(vr)) {
                 return  new String[]{new String(Dcm4cheConvert.getNestedBytes(dataset, tagArray),StandardCharsets.UTF_8)};
             }
             return Dcm4cheConvert.getNestedStrings(dataset, tagArray);
@@ -454,46 +454,6 @@ public class DicomObjectFactory {
         @Override
         public int resolvePrivateTag(int tag, String pvtCreator, boolean create) {
             return resolvePrivateTag(dataset, tag, pvtCreator, create);
-//            int group = TagUtils.groupNumber(tag);
-//            int elementInBlock = TagUtils.elementNumber(tag) & 0x00FF;
-//            if (!TagUtils.isPrivateGroup(tag)) {
-//                throw new IllegalArgumentException("Not a valid private tag: " + TagUtils.toString(tag));
-//            }
-//            // 1. 尝试查找已存在的 Private Creator ID
-//            for (int creatorElementOffset = 0x0010; creatorElementOffset <= 0x00FF; creatorElementOffset++) {
-//                int creatorTag = (group << 16) | creatorElementOffset;
-//                if (dataset.contains(creatorTag)) {
-//                    String existingCreator = dataset.getString(creatorTag);
-//                    if (pvtCreator.equals(existingCreator)) {
-//                        // 找到了匹配的创建者
-//                        // XX (10-FF)，是 creatorElementOffset 的低字节
-//                        int blockIdentifier = creatorElementOffset & 0x00FF;
-//                        return (group << 16) | (blockIdentifier << 8) | elementInBlock;
-//                    }
-//                }
-//            }
-//
-//            // 2. 如果未找到，并且 create 为 true，则尝试分配新的槽位
-//            if (create) {
-//                for (int creatorElementOffset = 0x0010; creatorElementOffset <= 0x00FF; creatorElementOffset++) {
-//                    int creatorTag = (group << 16) | creatorElementOffset;
-//                    if (!dataset.contains(creatorTag)) { // 找到一个未被使用的槽位
-//                        // 分配这个槽位给 pvtCreator
-//                        dataset.setString(creatorTag, VR.LO, pvtCreator); // LO 通常是私有创建者ID的VR
-//
-//                        // XX (10-FF)，是 creatorElementOffset 的低字节
-//                        int blockIdentifier = creatorElementOffset & 0x00FF;
-//                        return (group << 16) | (blockIdentifier << 8) | elementInBlock;
-//                    }
-//                }
-//                // 如果所有创建者槽位都已满
-//                System.err.println("Could not allocate new private creator ID slot in group " +
-//                        TagUtils.toHexString(group << 16) + " for creator: " + pvtCreator);
-//                return -1;
-//            }
-//
-////             如果 create 为 false 且未找到匹配的创建者
-//            return -1;
         }
 
         /**
