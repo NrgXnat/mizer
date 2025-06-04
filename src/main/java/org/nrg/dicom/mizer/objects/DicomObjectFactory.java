@@ -185,9 +185,6 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(int tag) {
-            if (VR.SQ == vr(tag)) {
-                throw new UnsupportedOperationException("Sequence tag is unsupported "+ TagUtils.toHexString(tag));
-            }
             int[] tagArray = new int[]{tag};
             final String value = getString(tagArray);
             if (logger.isDebugEnabled()) {
@@ -692,8 +689,6 @@ public class DicomObjectFactory {
                         TagUtils.toHexString(group << 16) + " for creator: " + privateCreator);
                 return -1;
             }
-
-//             如果 create 为 false 且未找到匹配的创建者
             return -1;
         }
         /**

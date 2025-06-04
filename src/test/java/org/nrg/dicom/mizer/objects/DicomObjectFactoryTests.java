@@ -133,7 +133,8 @@ public class DicomObjectFactoryTests {
         assertEquals(PT_WITHOUT_PCID_PRESENT.initialValue, dobj.getString(PT_WITHOUT_PCID_PRESENT.tag));
         assertNull(dobj.getString(PT_WITHOUT_PCID_MISSING.tag));
         // getting value of sequence tag is unsupported.
-        assertThrows(UnsupportedOperationException.class, () -> dobj.getString(0x00209221));
+        // Attributes doesn't throw exception.
+//        assertThrows(UnsupportedOperationException.class, () -> dobj.getString(0x00209221));
     }
 
     @Test
