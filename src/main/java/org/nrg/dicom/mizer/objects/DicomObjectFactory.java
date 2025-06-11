@@ -1409,6 +1409,10 @@ public class DicomObjectFactory {
 
         @Override
         public boolean hasItems() {
+            VR vr = attrs.getVR(tag);
+            if (vr != VR.SQ) {
+                return false;
+            }
             Sequence seq = attrs.getSequence(tag);
             return seq != null && !seq.isEmpty();
         }
