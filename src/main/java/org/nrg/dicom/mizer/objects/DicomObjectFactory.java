@@ -242,8 +242,19 @@ public class DicomObjectFactory {
             }
             if (tagArray.length == 1) {
                 int tag = tagArray[0];
-                if (BYTES_VRS.contains(dataset.getVR(tag))) {
-                    return  new String[]{new String(getBytes(tag),StandardCharsets.UTF_8)};
+                VR vr = dataset.getVR(tag);
+                if (BYTES_VRS.contains(vr)) {
+                    byte[] byteResult =getBytes(tag);
+                    if (byteResult[byteResult.length-1]==0) {
+                        byteResult = Arrays.copyOf(byteResult, byteResult.length-1);
+                    }
+                    return  new String[]{new String(byteResult,StandardCharsets.UTF_8)};
+                }
+                if (vr == VR.FD) {
+                    return new String[]{String.valueOf(dataset.getDouble(tag, 0.0f))};
+                }
+                if (vr == VR.FL) {
+                    return new String[]{String.valueOf(dataset.getFloat(tag, 0.0f))};
                 }
                 return dataset.getStrings(tagArray[0]);
             }
@@ -722,13 +733,16 @@ public class DicomObjectFactory {
             List<Integer> tagArray = new ArrayList<>();
             Attributes currentAttrs = dataset;
 
-            for (Tag t : tagPath.getTags()) {
-                if (t instanceof TagSequence) {
-                    TagSequence ts = (TagSequence) t;
+            for (Tag tag : tagPath.getTags()) {
+                if (tag instanceof TagSequence) {
+                    TagSequence ts = (TagSequence) tag;
                     Tag nestedTag = ts.getTag();
                     int tagCode = nestedTag.asInt();
                     int itemIndex = ts.getItemNumberAsInt();
-
+                    if (nestedTag instanceof TagPrivate) {
+                        TagPrivate tagPrivate = (TagPrivate) nestedTag;
+                        dataset.setString(tagPrivate.getPvtCreatorIDTag(), VR.LO, tagPrivate.getPvtCreatorID());
+                    }
                     Sequence seq = currentAttrs.getSequence(tagCode);
                     if (seq == null) {
                         if (create) {
@@ -746,13 +760,13 @@ public class DicomObjectFactory {
                     currentAttrs = seq.get(itemIndex);
                     tagArray.add(tagCode);
                     tagArray.add(itemIndex);
-                } else if (t instanceof TagPublic) {
-                    int tagCode = t.asInt();
+                } else if (tag instanceof TagPublic) {
+                    int tagCode = tag.asInt();
                     tagArray.add(tagCode);
-                } else if (t instanceof TagPrivateCreator) {
-                    TagPrivateCreator tpc = (TagPrivateCreator) t;
+                } else if (tag instanceof TagPrivateCreator) {
+                    TagPrivateCreator tpc = (TagPrivateCreator) tag;
                     String creator = tpc.getPvtCreatorID();
-                    int baseTag = t.asInt();
+                    int baseTag = tag.asInt();
                     int privateTag = resolvePrivateTag(currentAttrs, baseTag, creator, false);
                     if (privateTag == -1) {
                         if (create) {
@@ -763,9 +777,9 @@ public class DicomObjectFactory {
                         }
                     }
                     tagArray.add(privateTag);
-                } else if (t instanceof TagPrivate) {
-                    TagPrivate tagPrivate = (TagPrivate) t;
-                    int baseTag = t.asInt();
+                } else if (tag instanceof TagPrivate) {
+                    TagPrivate tagPrivate = (TagPrivate) tag;
+                    int baseTag = tag.asInt();
                     String creator = tagPrivate.getPvtCreatorID();
                     int resolvedTag = resolvePrivateTag(currentAttrs, baseTag, creator, true);
                     if (resolvedTag == -1) {
@@ -778,7 +792,7 @@ public class DicomObjectFactory {
                     }
                     tagArray.add(resolvedTag);
                 } else {
-                    logger.warn("Unsupported Tag type: {}", t.getClass());
+                    logger.warn("Unsupported Tag type: {}", tag.getClass());
                 }
             }
 
@@ -1419,6 +1433,10 @@ public class DicomObjectFactory {
 
         @Override
         public int countItems() {
+            VR vr = attrs.getVR(tag);
+            if (vr != VR.SQ) {
+                return 0;
+            }
             Sequence seq = attrs.getSequence(tag);
             return seq != null ? seq.size() : 0;
         }
