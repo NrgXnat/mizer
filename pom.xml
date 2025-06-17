@@ -118,12 +118,10 @@
         <dependency>
             <groupId>org.dcm4che</groupId>
             <artifactId>dcm4che-core</artifactId>
-            <version>5.33.1</version>
         </dependency>
         <dependency>
             <groupId>org.dcm4che</groupId>
             <artifactId>dcm4che-imageio</artifactId>
-            <version>5.33.1</version>
         </dependency>
 
         <!-- BEGIN Test dependencies -->
@@ -178,10 +176,6 @@
     </build>
 
     <repositories>
-            <repository>
-                <id>dcm4che-org</id>
-                <url>https://www.dcm4che.org/maven2</url>
-            </repository>
         <repository>
             <id>org.nrg.maven.artifacts.release</id>
             <name>XNAT Release Maven Repo</name>

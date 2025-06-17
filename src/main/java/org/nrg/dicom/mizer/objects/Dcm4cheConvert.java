@@ -37,11 +37,10 @@ public class Dcm4cheConvert {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (DicomOutputStream dos = new DicomOutputStream(baos, tsuid)) {
             Attributes fmi = attrs.createFileMetaInformation(tsuid);
-
             dos.writeDataset(fmi, attrs);
         }
 
-        // Step 2: Read back as dcm4che2 DicomObject
+        // Step 2: Read back as dcm4che2 DicomObject, Not include pixelData
         ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
         try (DicomInputStream dis = new DicomInputStream(bais)) {
             dis.setHandler(new StopTagInputHandler(Tag.PixelData));
@@ -110,29 +109,6 @@ public class Dcm4cheConvert {
         current.setString(finalTag, vr, value);
     }
 
-    private static Attributes getOrCreateAttributes(Attributes root, int[] tagPath) {
-        Attributes current = root;
-        for (int i = 0; i < tagPath.length - 1; i++) {
-            int tag = tagPath[i];
-
-            if ((i + 1) < tagPath.length && isItemIndex(tagPath[i + 1])) {
-                int itemIndex = tagPath[i + 1];
-                Sequence seq = current.getSequence(tag);
-                if (seq == null) {
-                    seq = current.newSequence(tag, itemIndex + 1);
-                }
-                while (seq.size() <= itemIndex) {
-                    seq.add(new Attributes());
-                }
-                current = seq.get(itemIndex);
-                i++;
-            } else {
-                throw new IllegalArgumentException("The path contains non-sequence levels and the tagPath cannot be resolved.");
-            }
-        }
-        return current;
-    }
-
     public static void setNestedFloat(Attributes attrs, int[] tagPath, VR vr, float value) {
         Attributes current = attrs;
 
@@ -169,6 +145,29 @@ public class Dcm4cheConvert {
         }
 
         current.remove(tagPath[tagPath.length - 1]);
+    }
+
+    public static Attributes getOrCreateAttributes(Attributes root, int[] tagPath) {
+        Attributes current = root;
+        for (int i = 0; i < tagPath.length - 1; i++) {
+            int tag = tagPath[i];
+
+            if ((i + 1) < tagPath.length && isItemIndex(tagPath[i + 1])) {
+                int itemIndex = tagPath[i + 1];
+                Sequence seq = current.getSequence(tag);
+                if (seq == null) {
+                    seq = current.newSequence(tag, itemIndex + 1);
+                }
+                while (seq.size() <= itemIndex) {
+                    seq.add(new Attributes());
+                }
+                current = seq.get(itemIndex);
+                i++;
+            } else {
+                throw new IllegalArgumentException("The path contains non-sequence levels and the tagPath cannot be resolved.");
+            }
+        }
+        return current;
     }
 
     public static Attributes getNestedAttribute(Attributes attrs, int[] tagPath) {
