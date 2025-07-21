@@ -128,6 +128,7 @@ public class DicomObjectFactory {
     public static class MizerDicomObject implements DicomObjectI {
 
         private Attributes dataset;
+        private Attributes fmi;
         private final DeleteDicomObjectVisitor deleteVisitor = new DeleteDicomObjectVisitor();
 
         public MizerDicomObject(DicomObject dicomObject) throws Exception {
@@ -152,7 +153,9 @@ public class DicomObjectFactory {
          */
         public MizerDicomObject(File file) throws MizerException {
             try (final InputStream fin = getInputStream(file); final DicomInputStream dis = new DicomInputStream(fin)) {
+                fmi = dis.getFileMetaInformation();
                 dataset = dis.readDataset(-1, -1);
+//                fixUidMismatch(fmi, dataset);
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -166,7 +169,9 @@ public class DicomObjectFactory {
          */
         public MizerDicomObject(final InputStream inputStream) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(inputStream)) {
+                fmi = dis.getFileMetaInformation();
                 dataset = dis.readDataset(-1, -1);
+//                fixUidMismatch(fmi, dataset);
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -1077,6 +1082,21 @@ public class DicomObjectFactory {
             Dcm4cheConvert.setNestedString(dataset, tags, vr, s);
         }
 
+        private static void fixUidMismatch(Attributes fmi, Attributes dataset) {
+            String datasetSopClass = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
+            String metaSopClass = fmi.getString(org.dcm4che3.data.Tag.MediaStorageSOPClassUID);
+
+            if (datasetSopClass !=null && !datasetSopClass.equals(metaSopClass)) {
+                fmi.setString(org.dcm4che3.data.Tag.MediaStorageSOPClassUID, VR.UI, datasetSopClass);
+            }
+
+            String datasetSopInstance = dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID);
+            String metaSopInstance = fmi.getString(org.dcm4che3.data.Tag.MediaStorageSOPInstanceUID);
+
+            if (datasetSopInstance !=null && !datasetSopInstance.equals(metaSopInstance)) {
+                fmi.setString(org.dcm4che3.data.Tag.MediaStorageSOPInstanceUID, VR.UI, datasetSopInstance);
+            }
+        }
         /**
          * {@inheritDoc}
          */
@@ -1107,15 +1127,17 @@ public class DicomObjectFactory {
                 try (DicomOutputStream out = new DicomOutputStream(os, tsString)) {
                     String sopClassUID = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
                     String sopInstanceUID = dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID);
-
+//                    fixUidMismatch(fmi, dataset);
                     if (sopClassUID == null) {
                         dataset.setString(org.dcm4che3.data.Tag.SOPClassUID, VR.UI, UID.SecondaryCaptureImageStorage);
                     }
                     if (sopInstanceUID == null) {
                         dataset.setString(org.dcm4che3.data.Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
                     }
-
-                    out.writeDataset(dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID)), dataset);
+//                    out.writeDataset(fmi, dataset);
+                    Attributes newFmi = dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID));
+//                    newFmi.setString(org.dcm4che3.data.Tag.SourceApplicationEntityTitle, VR.AE, fmi.getString(org.dcm4che3.data.Tag.SourceApplicationEntityTitle));
+                    out.writeDataset(newFmi, dataset);
                 }
             }catch (IOException e) {
                 throw new MizerException(e);
