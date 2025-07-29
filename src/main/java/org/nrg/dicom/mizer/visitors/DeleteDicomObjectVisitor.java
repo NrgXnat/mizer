@@ -1,5 +1,6 @@
 package org.nrg.dicom.mizer.visitors;
 
+import org.nrg.dicom.mizer.objects.Dcm4cheConvert;
 import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -27,6 +28,10 @@ public class DeleteDicomObjectVisitor extends DicomObjectVisitor {
 
     @Override
     public void visitTag(TagPath tagPath, DicomElementI dicomElement, DicomObjectI dicomObject) {
+        if (Dcm4cheConvert.isFileMetaInformationTag(this.tagPathToDelete)) {
+            dicomObject.delete(this.tagPathToDelete.getTags().get(0).asInt());
+            return;
+        }
         logger.debug("Testing {} against {} with regex {}", tagPath, tagPathToDelete, tagPathToDelete.getRegex());
         // don't delete private creator ID tags here. Delete "empty" tags at end if desired.
         if( ! tagPath.isPrivateCreatorID() && tagPathToDelete.isExtendedMatch(tagPath)) {

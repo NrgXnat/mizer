@@ -153,9 +153,9 @@ public class DicomObjectFactory {
          */
         public MizerDicomObject(File file) throws MizerException {
             try (final InputStream fin = getInputStream(file); final DicomInputStream dis = new DicomInputStream(fin)) {
-                fmi = dis.getFileMetaInformation();
-                dataset = dis.readDataset(-1, -1);
-//                fixUidMismatch(fmi, dataset);
+                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
+                fmi = dis.readFileMetaInformation();
+                dataset = dis.readDataset();
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -169,9 +169,9 @@ public class DicomObjectFactory {
          */
         public MizerDicomObject(final InputStream inputStream) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(inputStream)) {
-                fmi = dis.getFileMetaInformation();
-                dataset = dis.readDataset(-1, -1);
-//                fixUidMismatch(fmi, dataset);
+                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
+                fmi = dis.readFileMetaInformation();
+                dataset = dis.readDataset();
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -261,6 +261,13 @@ public class DicomObjectFactory {
                 if (vr == VR.FL) {
                     return new String[]{String.valueOf(dataset.getFloat(tag, 0.0f))};
                 }
+//                if (vr == VR.LT) {
+//                    String value = dataset.getString(tagArray[0]);
+//                    if (value != null) {
+//                        value = StringUtils.stripEnd(value, null);
+//                    }
+//                    return new String[]{value};
+//                }
                 return dataset.getStrings(tagArray[0]);
             }
             Attributes current = Dcm4cheConvert.getNestedAttribute(dataset, tagArray);
@@ -519,7 +526,11 @@ public class DicomObjectFactory {
          */
         @Override
         public void delete(int tag) {
-            dataset.remove(tag);
+            if (Dcm4cheConvert.isFileMetaInformationTag(tag)) {
+                fmi.remove(tag);
+            } else {
+                dataset.remove(tag);
+            }
         }
 
         /**
@@ -530,10 +541,14 @@ public class DicomObjectFactory {
             if (tags == null || tags.length < 1) return;
 
             if (tags.length == 1) {
-                dataset.remove(tags[0]);
+                delete(tags[0]);
                 return;
             }
-            Dcm4cheConvert.removeNestedTag(dataset, tags);
+            if (Dcm4cheConvert.isFileMetaInformationTag(tags[0])) {
+                Dcm4cheConvert.removeNestedTag(fmi, tags);
+            } else{
+                Dcm4cheConvert.removeNestedTag(dataset, tags);
+            }
         }
 
         /**
@@ -553,6 +568,10 @@ public class DicomObjectFactory {
          */
         @Override
         public void delete(final TagPath tagPathToDelete) {
+            if (Dcm4cheConvert.isFileMetaInformationTag(tagPathToDelete)) {
+                fmi.remove(tagPathToDelete.getTags().get(0).asInt());
+                return;
+            }
             deleteVisitor.setTagPathToDelete(tagPathToDelete);
             deleteVisitor.visit(this);
         }
@@ -1102,7 +1121,7 @@ public class DicomObjectFactory {
          */
         @Override
         public void removeTag(int tag) {
-            dataset.remove(tag);
+            delete(tag);
         }
 
         /**
@@ -1134,10 +1153,12 @@ public class DicomObjectFactory {
                     if (sopInstanceUID == null) {
                         dataset.setString(org.dcm4che3.data.Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
                     }
-//                    out.writeDataset(fmi, dataset);
                     Attributes newFmi = dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID));
-//                    newFmi.setString(org.dcm4che3.data.Tag.SourceApplicationEntityTitle, VR.AE, fmi.getString(org.dcm4che3.data.Tag.SourceApplicationEntityTitle));
-                    out.writeDataset(newFmi, dataset);
+                    if (fmi == null) {
+                        fmi = new Attributes(newFmi);
+                    }
+                    fmi.addAll(newFmi);
+                    out.writeDataset(fmi, dataset);
                 }
             }catch (IOException e) {
                 throw new MizerException(e);

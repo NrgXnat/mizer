@@ -9,10 +9,12 @@ import org.dcm4che3.data.UID;
 import org.dcm4che3.data.VR;
 import org.dcm4che3.io.DicomOutputStream;
 import org.dcm4che3.util.UIDUtils;
+import org.nrg.dicom.mizer.tags.TagPath;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.List;
 
 public class Dcm4cheConvert {
 
@@ -190,4 +192,14 @@ public class Dcm4cheConvert {
         }
         return current;
     }
+
+    public static boolean isFileMetaInformationTag(int tag) {
+        return (tag >>> 16) == 0x0002;
+    }
+    public static boolean isFileMetaInformationTag(TagPath tag) {
+        List<org.nrg.dicom.mizer.tags.Tag> tags = tag.getTags();
+        if (tags.size() != 1) return false;
+        return tags.get(0).asString().startsWith("0002");
+    }
+
 }
