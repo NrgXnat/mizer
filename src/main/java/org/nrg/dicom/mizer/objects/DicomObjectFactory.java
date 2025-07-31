@@ -152,7 +152,12 @@ public class DicomObjectFactory {
          */
         public MizerDicomObject(File file) throws MizerException {
             try (final InputStream fin = getInputStream(file); final DicomInputStream dis = new DicomInputStream(fin)) {
-                dataset = dis.readDataset(-1, -1);
+                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
+                Attributes fmi = dis.readFileMetaInformation();
+                dataset = dis.readDataset();
+                if (fmi != null) {
+                    dataset.addAll(fmi);
+                }
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -166,7 +171,12 @@ public class DicomObjectFactory {
          */
         public MizerDicomObject(final InputStream inputStream) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(inputStream)) {
-                dataset = dis.readDataset(-1, -1);
+                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
+                Attributes fmi = dis.readFileMetaInformation();
+                dataset = dis.readDataset();
+                if (fmi != null) {
+                    dataset.addAll(fmi);
+                }
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -1100,10 +1110,10 @@ public class DicomObjectFactory {
         public void write(OutputStream os) throws MizerException {
             try {
                 String tsString = dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID);
-                if (tsString == null) {
+//                if (tsString == null) {
                     tsString = "1.2.840.10008.1.2.1"; // Explicit VR Little Endian
                     dataset.setString(org.dcm4che3.data.Tag.TransferSyntaxUID, VR.UI, tsString);
-                }
+//                }
                 try (DicomOutputStream out = new DicomOutputStream(os, tsString)) {
                     String sopClassUID = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
                     String sopInstanceUID = dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID);
@@ -1114,8 +1124,11 @@ public class DicomObjectFactory {
                     if (sopInstanceUID == null) {
                         dataset.setString(org.dcm4che3.data.Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
                     }
-
-                    out.writeDataset(dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID)), dataset);
+                    Dcm4cheConvert.SplitAttributes split = Dcm4cheConvert.splitFmiAndDataset(dataset);
+                    split.fmi.setString(0x00020002, VR.UI, dataset.getString(0x00080016));
+                    split.fmi.setString(0x00020003, VR.UI, dataset.getString(0x00080018));
+                    out.writeDataset(split.fmi, split.onlyDataset);
+//                    out.writeDataset(dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID)), dataset);
                 }
             }catch (IOException e) {
                 throw new MizerException(e);

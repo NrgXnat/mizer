@@ -191,4 +191,34 @@ public class Dcm4cheConvert {
         }
         return current;
     }
+
+    public static class SplitAttributes {
+        public final Attributes fmi;
+        public final Attributes onlyDataset;
+
+        public SplitAttributes(Attributes fmi, Attributes onlyDataset) {
+            this.fmi = fmi;
+            this.onlyDataset = onlyDataset;
+        }
+    }
+
+    public static SplitAttributes splitFmiAndDataset(Attributes dataset) {
+        Attributes fmi = new Attributes();
+        Attributes onlyDataset = new Attributes();
+
+        for (int tag : dataset.tags()) {
+            int group = tag >>> 16;
+            VR vr = dataset.getVR(tag);
+            Object value = dataset.getValue(tag);
+
+            if (group == 0x0002) {
+                fmi.setValue(tag, vr, value);
+            } else {
+                onlyDataset.setValue(tag, vr, value);
+            }
+        }
+
+        return new SplitAttributes(fmi, onlyDataset);
+    }
+
 }
