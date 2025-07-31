@@ -1139,7 +1139,12 @@ public class DicomObjectFactory {
         @Override
         public void read(InputStream is) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(is)) {
-                dataset = dis.readDataset(-1, -1);
+                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
+                Attributes fmi = dis.readFileMetaInformation();
+                dataset = dis.readDataset();
+                if (fmi != null) {
+                    dataset.addAll(fmi);
+                }
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -1151,7 +1156,12 @@ public class DicomObjectFactory {
         @Override
         public void read(File f) throws MizerException {
             try (final InputStream fin = getInputStream(f); final DicomInputStream dis = new DicomInputStream(fin)) {
-                dataset = dis.readDataset(-1, -1);
+                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
+                Attributes fmi = dis.readFileMetaInformation();
+                dataset = dis.readDataset();
+                if (fmi != null) {
+                    dataset.addAll(fmi);
+                }
             } catch (IOException e) {
                 throw new MizerException(e);
             }
