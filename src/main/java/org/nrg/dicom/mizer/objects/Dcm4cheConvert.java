@@ -36,8 +36,9 @@ public class Dcm4cheConvert {
         String tsuid = UID.ExplicitVRLittleEndian;
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (DicomOutputStream dos = new DicomOutputStream(baos, tsuid)) {
-            Attributes fmi = attrs.createFileMetaInformation(tsuid);
-            dos.writeDataset(fmi, attrs);
+            SplitAttributes split = splitFmiAndDataset(attrs);
+            dos.writeDataset(split.fmi, split.onlyDataset);
+            attrs.addAll(split.fmi);
         }
 
         // Step 2: Read back as dcm4che2 DicomObject, Not include pixelData
@@ -204,7 +205,7 @@ public class Dcm4cheConvert {
 
     public static SplitAttributes splitFmiAndDataset(Attributes dataset) {
         Attributes fmi = new Attributes();
-        Attributes onlyDataset = new Attributes();
+        Attributes onlyDataset = dataset;
 
         for (int tag : dataset.tags()) {
             int group = tag >>> 16;
@@ -213,10 +214,14 @@ public class Dcm4cheConvert {
 
             if (group == 0x0002) {
                 fmi.setValue(tag, vr, value);
-            } else {
-                onlyDataset.setValue(tag, vr, value);
+                onlyDataset.remove(tag);
             }
         }
+        if (fmi.isEmpty()) {
+            fmi = dataset.createFileMetaInformation(UID.ExplicitVRLittleEndian);
+        }
+        fmi.setString(0x00020002, VR.UI, dataset.getString(0x00080016));
+        fmi.setString(0x00020003, VR.UI, dataset.getString(0x00080018));
 
         return new SplitAttributes(fmi, onlyDataset);
     }

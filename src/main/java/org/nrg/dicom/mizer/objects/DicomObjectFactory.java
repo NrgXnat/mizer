@@ -1125,10 +1125,8 @@ public class DicomObjectFactory {
                         dataset.setString(org.dcm4che3.data.Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
                     }
                     Dcm4cheConvert.SplitAttributes split = Dcm4cheConvert.splitFmiAndDataset(dataset);
-                    split.fmi.setString(0x00020002, VR.UI, dataset.getString(0x00080016));
-                    split.fmi.setString(0x00020003, VR.UI, dataset.getString(0x00080018));
                     out.writeDataset(split.fmi, split.onlyDataset);
-//                    out.writeDataset(dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID)), dataset);
+                    dataset.addAll(split.fmi);
                 }
             }catch (IOException e) {
                 throw new MizerException(e);
