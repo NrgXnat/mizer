@@ -140,10 +140,12 @@ public class DicomObjectFactory {
          */
         public MizerDicomObject() {
             this.dataset = new Attributes();
+            this.fmi = new Attributes();
         }
 
         public MizerDicomObject(Attributes dataset) {
             this.dataset = dataset;
+            this.fmi = new Attributes();
         }
         /**
          * Create from the DICOM object in file.
@@ -155,6 +157,9 @@ public class DicomObjectFactory {
             try (final InputStream fin = getInputStream(file); final DicomInputStream dis = new DicomInputStream(fin)) {
                 dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
                 fmi = dis.readFileMetaInformation();
+                if (fmi == null) {
+                    fmi = new Attributes();
+                }
                 dataset = dis.readDataset();
             } catch (IOException e) {
                 throw new MizerException(e);
@@ -171,6 +176,9 @@ public class DicomObjectFactory {
             try (final DicomInputStream dis = new DicomInputStream(inputStream)) {
                 dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
                 fmi = dis.readFileMetaInformation();
+                if (fmi == null) {
+                    fmi = new Attributes();
+                }
                 dataset = dis.readDataset();
             } catch (IOException e) {
                 throw new MizerException(e);
@@ -247,6 +255,9 @@ public class DicomObjectFactory {
             }
             if (tagArray.length == 1) {
                 int tag = tagArray[0];
+                if (Dcm4cheConvert.isFileMetaInformationTag(tag)) {
+                    return fmi.getStrings(tag);
+                }
                 VR vr = dataset.getVR(tag);
                 if (BYTES_VRS.contains(vr)) {
                     byte[] byteResult =getBytes(tag);
@@ -604,7 +615,7 @@ public class DicomObjectFactory {
          */
         @Override
         public void addMetaHeader() {
-            dataset.setString(0x00020010, VR.UI, "1.2.840.10008.1.2.1");
+            fmi.setString(0x00020010, VR.UI, "1.2.840.10008.1.2.1");
         }
 
         /**
@@ -1077,7 +1088,11 @@ public class DicomObjectFactory {
         public void putFloat(int[] tags, VR vr, float value) {
             if (tags == null || tags.length == 0) return;
             if (tags.length == 1) {
-                dataset.setFloat(tags[0], vr, value);
+                if (Dcm4cheConvert.isFileMetaInformationTag(tags[0])) {
+                    fmi.setFloat(tags[0], vr, value);
+                } else {
+                    dataset.setFloat(tags[0], vr, value);
+                }
                 return;
             }
             Dcm4cheConvert.setNestedFloat(dataset, tags, vr, value);
@@ -1086,7 +1101,11 @@ public class DicomObjectFactory {
         public void putBytes(int[] tags, VR vr, byte[] value) {
             if (tags == null || tags.length == 0) return;
             if (tags.length == 1) {
-                dataset.setBytes(tags[0], vr, value);
+                if (Dcm4cheConvert.isFileMetaInformationTag(tags[0])) {
+                    fmi.setBytes(tags[0], vr, value);
+                } else {
+                    dataset.setBytes(tags[0], vr, value);
+                }
                 return;
             }
             Dcm4cheConvert.setNestedBytes(dataset, tags, vr, value);
@@ -1095,27 +1114,31 @@ public class DicomObjectFactory {
         private void setStrings(int[] tags, VR vr, String s) {
             if (tags == null || tags.length == 0) return;
             if (tags.length == 1) {
-                dataset.setString(tags[0], vr, s);
+                if (Dcm4cheConvert.isFileMetaInformationTag(tags[0])) {
+                    fmi.setString(tags[0], vr, s);
+                } else {
+                    dataset.setString(tags[0], vr, s);
+                }
                 return;
             }
             Dcm4cheConvert.setNestedString(dataset, tags, vr, s);
         }
 
-        private static void fixUidMismatch(Attributes fmi, Attributes dataset) {
-            String datasetSopClass = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
-            String metaSopClass = fmi.getString(org.dcm4che3.data.Tag.MediaStorageSOPClassUID);
-
-            if (datasetSopClass !=null && !datasetSopClass.equals(metaSopClass)) {
-                fmi.setString(org.dcm4che3.data.Tag.MediaStorageSOPClassUID, VR.UI, datasetSopClass);
-            }
-
-            String datasetSopInstance = dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID);
-            String metaSopInstance = fmi.getString(org.dcm4che3.data.Tag.MediaStorageSOPInstanceUID);
-
-            if (datasetSopInstance !=null && !datasetSopInstance.equals(metaSopInstance)) {
-                fmi.setString(org.dcm4che3.data.Tag.MediaStorageSOPInstanceUID, VR.UI, datasetSopInstance);
-            }
-        }
+//        private static void fixUidMismatch(Attributes fmi, Attributes dataset) {
+//            String datasetSopClass = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
+//            String metaSopClass = fmi.getString(org.dcm4che3.data.Tag.MediaStorageSOPClassUID);
+//
+//            if (datasetSopClass !=null && !datasetSopClass.equals(metaSopClass)) {
+//                fmi.setString(org.dcm4che3.data.Tag.MediaStorageSOPClassUID, VR.UI, datasetSopClass);
+//            }
+//
+//            String datasetSopInstance = dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID);
+//            String metaSopInstance = fmi.getString(org.dcm4che3.data.Tag.MediaStorageSOPInstanceUID);
+//
+//            if (datasetSopInstance !=null && !datasetSopInstance.equals(metaSopInstance)) {
+//                fmi.setString(org.dcm4che3.data.Tag.MediaStorageSOPInstanceUID, VR.UI, datasetSopInstance);
+//            }
+//        }
         /**
          * {@inheritDoc}
          */
@@ -1138,22 +1161,15 @@ public class DicomObjectFactory {
         @Override
         public void write(OutputStream os) throws MizerException {
             try {
-                String tsString = dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID);
-                if (tsString == null) {
-                    tsString = "1.2.840.10008.1.2.1"; // Explicit VR Little Endian
-                    dataset.setString(org.dcm4che3.data.Tag.TransferSyntaxUID, VR.UI, tsString);
-                }
+                String tsString =  UID.ExplicitVRLittleEndian;
                 try (DicomOutputStream out = new DicomOutputStream(os, tsString)) {
-                    String sopClassUID = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
-                    String sopInstanceUID = dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID);
-//                    fixUidMismatch(fmi, dataset);
-                    if (sopClassUID == null) {
+                    if (dataset.getString(org.dcm4che3.data.Tag.SOPClassUID)==null) {
                         dataset.setString(org.dcm4che3.data.Tag.SOPClassUID, VR.UI, UID.SecondaryCaptureImageStorage);
-                    }
-                    if (sopInstanceUID == null) {
+                    };
+                    if (dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID) == null) {
                         dataset.setString(org.dcm4che3.data.Tag.SOPInstanceUID, VR.UI, UIDUtils.createUID());
                     }
-                    Attributes newFmi = dataset.createFileMetaInformation(dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID));
+                    Attributes newFmi = dataset.createFileMetaInformation(tsString);
                     if (fmi == null) {
                         fmi = new Attributes(newFmi);
                     }
@@ -1194,6 +1210,9 @@ public class DicomObjectFactory {
          */
         @Override
         public boolean contains(int tag) {
+            if (Dcm4cheConvert.isFileMetaInformationTag(tag)) {
+                return fmi.contains(tag);
+            }
             return dataset.contains(tag);
         }
 
@@ -1206,6 +1225,9 @@ public class DicomObjectFactory {
                 return false;
             }
             if (tagArray.length == 1) {
+                if (Dcm4cheConvert.isFileMetaInformationTag(tagArray[0])) {
+                    return fmi.contains(tagArray[0]);
+                }
                 return dataset.contains(tagArray[0]);
             }
             Attributes current =Dcm4cheConvert.getNestedAttribute(dataset, tagArray);
