@@ -1110,11 +1110,11 @@ public class DicomObjectFactory {
         public void write(OutputStream os) throws MizerException {
             try {
                 String tsString = dataset.getString(org.dcm4che3.data.Tag.TransferSyntaxUID);
-//                if (tsString == null) {
+                if (tsString == null) {
                     tsString = "1.2.840.10008.1.2.1"; // Explicit VR Little Endian
                     dataset.setString(org.dcm4che3.data.Tag.TransferSyntaxUID, VR.UI, tsString);
-//                }
-                try (DicomOutputStream out = new DicomOutputStream(os, tsString)) {
+                }
+                try (DicomOutputStream out = new DicomOutputStream(os, UID.ExplicitVRLittleEndian)) {
                     String sopClassUID = dataset.getString(org.dcm4che3.data.Tag.SOPClassUID);
                     String sopInstanceUID = dataset.getString(org.dcm4che3.data.Tag.SOPInstanceUID);
 
