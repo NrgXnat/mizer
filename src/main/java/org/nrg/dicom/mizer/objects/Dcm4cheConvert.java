@@ -33,9 +33,12 @@ public class Dcm4cheConvert {
         }
 
         // Step 1: Serialize dcm4che3 Attributes into byte[]
-        String tsuid = UID.ExplicitVRLittleEndian;
+        if (attrs.getString(org.dcm4che3.data.Tag.TransferSyntaxUID) == null) {
+            attrs.setString(org.dcm4che3.data.Tag.TransferSyntaxUID, VR.UI, UID.ExplicitVRLittleEndian);
+        }
+
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        try (DicomOutputStream dos = new DicomOutputStream(baos, tsuid)) {
+        try (DicomOutputStream dos = new DicomOutputStream(baos, UID.ExplicitVRLittleEndian)) {
             SplitAttributes split = splitFmiAndDataset(attrs);
             dos.writeDataset(split.fmi, split.onlyDataset);
             attrs.addAll(split.fmi);
