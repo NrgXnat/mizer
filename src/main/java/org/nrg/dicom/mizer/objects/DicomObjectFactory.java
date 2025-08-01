@@ -151,13 +151,8 @@ public class DicomObjectFactory {
          * @throws MizerException on error.
          */
         public MizerDicomObject(File file) throws MizerException {
-            try (final InputStream fin = getInputStream(file); final DicomInputStream dis = new DicomInputStream(fin)) {
-                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
-                Attributes fmi = dis.readFileMetaInformation();
-                dataset = dis.readDataset();
-                if (fmi != null) {
-                    dataset.addAll(fmi);
-                }
+            try (final InputStream fin = getInputStream(file)) {
+                loadAttributes(fin);
             } catch (IOException e) {
                 throw new MizerException(e);
             }
@@ -170,6 +165,10 @@ public class DicomObjectFactory {
          * @throws MizerException on error.
          */
         public MizerDicomObject(final InputStream inputStream) throws MizerException {
+            loadAttributes(inputStream);
+        }
+
+        private void loadAttributes(InputStream inputStream) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(inputStream)) {
                 dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
                 Attributes fmi = dis.readFileMetaInformation();
@@ -1138,16 +1137,7 @@ public class DicomObjectFactory {
          */
         @Override
         public void read(InputStream is) throws MizerException {
-            try (final DicomInputStream dis = new DicomInputStream(is)) {
-                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
-                Attributes fmi = dis.readFileMetaInformation();
-                dataset = dis.readDataset();
-                if (fmi != null) {
-                    dataset.addAll(fmi);
-                }
-            } catch (IOException e) {
-                throw new MizerException(e);
-            }
+            loadAttributes(is);
         }
 
         /**
