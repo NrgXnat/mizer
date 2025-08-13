@@ -1,8 +1,6 @@
 package org.nrg.dicom.mizer.objects;
 
 import org.apache.commons.lang3.StringUtils;
-import org.dcm4che2.data.DicomElement;
-import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.ElementDictionary;
 import org.dcm4che3.data.Sequence;
@@ -98,13 +96,13 @@ public class DicomObjectFactory {
      * @param matchFile   TODO:  What is this? Ignored for now. Where might this be used?
      * @param dicomObject The DICOM object to be processed.
      */
-    public static DicomObjectI newInstance(final File matchFile, final DicomObject dicomObject) {
-        try {
-            return new MizerDicomObject(dicomObject);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
+//    public static DicomObjectI newInstance(final File matchFile, final DicomObject dicomObject) {
+//        try {
+//            return new MizerDicomObject(dicomObject);
+//        } catch (Exception e) {
+//            throw new RuntimeException(e);
+//        }
+//    }
 
     /**
      * Create DicomObjectI from the provided dcm4che2 dicom object.
@@ -114,13 +112,13 @@ public class DicomObjectFactory {
      *
      * @param dicomObject The DICOM object to be processed.
      */
-    public static DicomObjectI newInstance(final DicomObject dicomObject) {
-        try {
-            return new MizerDicomObject(dicomObject);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
+//    public static DicomObjectI newInstance(final DicomObject dicomObject) {
+//        try {
+//            return new MizerDicomObject(dicomObject);
+//        } catch (Exception e) {
+//            throw new RuntimeException(e);
+//        }
+//    }
 
     /**
      * Implementation of {@link DicomObjectI} as inner class backed by the third-party lib dcm4che2.
@@ -130,9 +128,9 @@ public class DicomObjectFactory {
         private Attributes dataset;
         private final DeleteDicomObjectVisitor deleteVisitor = new DeleteDicomObjectVisitor();
 
-        public MizerDicomObject(DicomObject dicomObject) throws Exception {
-            this(Dcm4cheConvert.toDcm4che3Attributes(dicomObject));
-        }
+//        public MizerDicomObject(DicomObject dicomObject) throws Exception {
+//            this(Dcm4cheConvert.toDcm4che3Attributes(dicomObject));
+//        }
 
         /**
          * Create an empty object.
@@ -573,14 +571,14 @@ public class DicomObjectFactory {
         /**
          * {@inheritDoc}
          */
-        @Override
-        public DicomObject getDcm4che2Object() {
-            try {
-                return Dcm4cheConvert.toDcm4che2DicomObject(dataset);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        }
+//        @Override
+//        public DicomObject getDcm4che2Object() {
+//            try {
+//                return Dcm4cheConvert.toDcm4che2DicomObject(dataset);
+//            } catch (Exception e) {
+//                throw new RuntimeException(e);
+//            }
+//        }
 
         /**
          * {@inheritDoc}
@@ -703,9 +701,9 @@ public class DicomObjectFactory {
             }
 
 
-        private boolean hasItem(DicomElement de, int itemNumber) {
-            return itemNumber < de.countItems();
-        }
+//        private boolean hasItem(DicomElement de, int itemNumber) {
+//            return itemNumber < de.countItems();
+//        }
 
         private int[] resolve(TagPath tagPath, boolean create) {
             List<Integer> tagArray = new ArrayList<>();

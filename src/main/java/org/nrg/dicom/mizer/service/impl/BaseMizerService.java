@@ -196,13 +196,13 @@ public class BaseMizerService implements MizerService {
      * @throws MizerException When an error occurs processing the script.
      */
     @Override
-    public AnonymizationResult anonymize(final DicomObject dicomObject, String project, String subject, String session, String scriptString, final boolean ignoreRejection) throws MizerException {
-        final DicomObjectI doi = DicomObjectFactory.newInstance(dicomObject);
+    public AnonymizationResult anonymize(final DicomObjectI dicomObject, String project, String subject, String session, String scriptString, final boolean ignoreRejection) throws MizerException {
+//        final DicomObjectI doi = DicomObjectFactory.newInstance(dicomObject);
         final Properties anonContext = new Properties();
         anonContext.put("project", project);
         anonContext.put("subject", subject);
         anonContext.put("session", session);
-        return anonymize(doi, anonContext, scriptString, ignoreRejection);
+        return anonymize(dicomObject, anonContext, scriptString, ignoreRejection);
     }
 
     @Override

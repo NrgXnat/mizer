@@ -1,8 +1,5 @@
 package org.nrg.dicom.mizer.objects;
 
-import org.dcm4che2.data.BasicDicomObject;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.VR;
 import org.junit.Assert;
 import org.junit.Test;
 import org.nrg.dicom.mizer.exceptions.MizerException;
@@ -12,7 +9,11 @@ import org.nrg.dicom.mizer.tags.TagSequence;
 import org.nrg.dicom.mizer.values.ConstantValue;
 import org.nrg.dicom.mizer.values.Value;
 
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,9 +21,122 @@ import java.time.Period;
 import java.util.Iterator;
 import java.util.Optional;
 
-import static org.junit.Assert.*;
-import static org.nrg.dicom.mizer.TestUtils.*;
-import static org.nrg.dicom.mizer.TestUtilTags.*;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.nrg.dicom.mizer.TestUtilTags.AE_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.AE_VM2;
+import static org.nrg.dicom.mizer.TestUtilTags.AS_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.AT_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.CS_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.DA_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.DT_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.FD_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.FL_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.IS_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.KNOWN_SEQ_TAG_ITEM;
+import static org.nrg.dicom.mizer.TestUtilTags.KNOWN_SEQ_TAG_NO_ITEMS;
+import static org.nrg.dicom.mizer.TestUtilTags.KNOWN_SEQ_TAG_WITH_POPULATED_ITEM;
+import static org.nrg.dicom.mizer.TestUtilTags.LO_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.LT_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.NUMBER_OF_TAGS_IN_ALL_VRS_OBJECT;
+import static org.nrg.dicom.mizer.TestUtilTags.OB_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.OD_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.OF_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.OL_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.OV_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.OW_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.PCID;
+import static org.nrg.dicom.mizer.TestUtilTags.PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.PN_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.PRIVATE_CREATOR_ID;
+import static org.nrg.dicom.mizer.TestUtilTags.PRIVATE_TAG;
+import static org.nrg.dicom.mizer.TestUtilTags.PT_WITHOUT_PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.PT_WITHOUT_PCID_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.PT_WITH_ONE_ITEM_TAG_WITH_VALUE;
+import static org.nrg.dicom.mizer.TestUtilTags.PT_WITH_PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.PT_WITH_PCID_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.SH_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.SL_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.SPCID;
+import static org.nrg.dicom.mizer.TestUtilTags.SPT_WITHOUT_PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.SPT_WITHOUT_PCID_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.SPT_WITH_PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.SPT_WITH_PCID_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.SS_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.STAG_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.STAG_PRESENT_NO_ITEMS;
+import static org.nrg.dicom.mizer.TestUtilTags.STAG_PRESENT_ONE_ITEM_EMPTY;
+import static org.nrg.dicom.mizer.TestUtilTags.STAG_PRESENT_ONE_ITEM_TAG_EMPTY_VALUE;
+import static org.nrg.dicom.mizer.TestUtilTags.STAG_PRESENT_ONE_ITEM_TAG_WITH_VALUE;
+import static org.nrg.dicom.mizer.TestUtilTags.STAG_PRESENT_ONE_ITEM_WITH_TAG_NOT_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.ST_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.SV_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_MATCHES_MULTIPLE_TAGS;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_PT_WITHOUT_PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_PT_WITHOUT_PCID_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_PT_WITH_PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_PT_WITH_PCID_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_SPT_WITHOUT_PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_SPT_WITHOUT_PCID_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_SPT_WITH_PCID_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_SPT_WITH_PCID_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_STAG_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_STAG_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_STAG_PRESENT_EMPTY;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_TAG_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_TAG_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_TAG_PRESENT_EMPTY;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_UNKNOWN_STAG_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_UNKNOWN_STAG_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_UNKNOWN_STAG_PRESENT_EMPTY;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_UNKNOWN_TAG_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_UNKNOWN_TAG_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAGPATH_UNKNOWN_TAG_PRESENT_EMPTY;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_MISSING_PCID;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PCID_IN_MISSING_PCID_GROUP;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PRESENT_EMPTY;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PRIVATE_CREATOR_ID;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PRIVATE_WITHOUT_ID;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PRIVATE_WITHOUT_ID_AFTER_CREATION;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PRIVATE_WITH_ID;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PRIVATE_WITH_WRONG_PVT_BLOCK;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PUBLIC_KNOWN;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_PUBLIC_UNKNOWN;
+import static org.nrg.dicom.mizer.TestUtilTags.TAG_SEQ_KNOWN;
+import static org.nrg.dicom.mizer.TestUtilTags.TM_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.UC_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.UI_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.UL_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_SEQ_TAG_WITH_EMPTY_ITEM;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_SEQ_TAG_WITH_POPULATED_ITEM;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_STAG_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_STAG_ONE_ITEM_TAG_EMPTY_VALUE;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_STAG_ONE_ITEM_TAG_WITH_VALUE;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_STAG_ONE_ITEM_WITH_TAG_NOT_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_STAG_PRESENT_NO_ITEMS;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_STAG_PRESENT_ONE_ITEM_EMPTY;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_TAG_MISSING;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_TAG_PRESENT;
+import static org.nrg.dicom.mizer.TestUtilTags.UNKNOWN_TAG_PRESENT_EMPTY;
+import static org.nrg.dicom.mizer.TestUtilTags.UN_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.UR_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.US_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.UT_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.UV_VM1;
+import static org.nrg.dicom.mizer.TestUtilTags.createDicomObject_All_VRs;
+import static org.nrg.dicom.mizer.TestUtilTags.createDicomObject_TagTypes;
+import static org.nrg.dicom.mizer.TestUtils.TestSeqTag;
+import static org.nrg.dicom.mizer.TestUtils.TestSeqTagVM;
+import static org.nrg.dicom.mizer.TestUtils.TestTag;
+import static org.nrg.dicom.mizer.TestUtils.encodeHex;
+import static org.nrg.dicom.mizer.TestUtils.put;
 
 /**
  * This class is expected to test 100% of the public methods in DicomObjectFactory. The goal here is basic coverage
@@ -46,21 +160,21 @@ public class DicomObjectFactoryTests {
         assertFalse(dobj.isEmpty());
     }
 
-    @Test
-    public void createFromDcm4ch2Object() {
-        DicomObject dicomObject = new BasicDicomObject();
-        dicomObject.putString(AE_VM1.tag, VR.AE, "ae1");
-        DicomObjectI dobj = DicomObjectFactory.newInstance(dicomObject);
-        assertFalse(dobj.isEmpty());
-    }
-
-    @Test
-    public void createFromDcm4ch2Object2() {
-        DicomObject dicomObject = new BasicDicomObject();
-        dicomObject.putString(AE_VM1.tag, VR.AE, "ae1");
-        DicomObjectI dobj = DicomObjectFactory.newInstance(new File("ignored"), dicomObject);
-        assertFalse(dobj.isEmpty());
-    }
+//    @Test
+//    public void createFromDcm4ch2Object() {
+//        DicomObject dicomObject = new BasicDicomObject();
+//        dicomObject.putString(AE_VM1.tag, VR.AE, "ae1");
+//        DicomObjectI dobj = DicomObjectFactory.newInstance(dicomObject);
+//        assertFalse(dobj.isEmpty());
+//    }
+//
+//    @Test
+//    public void createFromDcm4ch2Object2() {
+//        DicomObject dicomObject = new BasicDicomObject();
+//        dicomObject.putString(AE_VM1.tag, VR.AE, "ae1");
+//        DicomObjectI dobj = DicomObjectFactory.newInstance(new File("ignored"), dicomObject);
+//        assertFalse(dobj.isEmpty());
+//    }
 
     @Test
     public void getStringWithTag_All_VR() {
@@ -1001,12 +1115,12 @@ public class DicomObjectFactoryTests {
         }
     }
 
-    @Test
-    public void getDcm4che2Object() {
-        DicomObjectI dobj = DicomObjectFactory.newInstance();
-        put(dobj, AS_VM1);
-        assertTrue(dobj.getDcm4che2Object() instanceof DicomObject);
-    }
+//    @Test
+//    public void getDcm4che2Object() {
+//        DicomObjectI dobj = DicomObjectFactory.newInstance();
+//        put(dobj, AS_VM1);
+//        assertTrue(dobj.getDcm4che2Object() instanceof DicomObject);
+//    }
 
     // DicomElementI methods
     @Test

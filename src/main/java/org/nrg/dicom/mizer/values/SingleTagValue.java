@@ -9,7 +9,7 @@
 package org.nrg.dicom.mizer.values;
 
 import com.google.common.collect.ImmutableSortedSet;
-import org.dcm4che2.util.TagUtils;
+import org.dcm4che3.util.TagUtils;
 import org.dcm4che3.data.Attributes;
 import org.nrg.dicom.mizer.exceptions.ScriptEvaluationException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;

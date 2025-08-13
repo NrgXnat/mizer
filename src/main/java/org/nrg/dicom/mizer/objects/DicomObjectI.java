@@ -9,7 +9,6 @@
 
 package org.nrg.dicom.mizer.objects;
 
-import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.data.Attributes;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.tags.Tag;
@@ -593,7 +592,7 @@ public interface DicomObjectI {
      *
      * @return Dcm4che2 instance of a Dicom Object.
      */
-    DicomObject getDcm4che2Object();
+//    DicomObject getDcm4che2Object();
 
     Attributes getAttributes();
 }
