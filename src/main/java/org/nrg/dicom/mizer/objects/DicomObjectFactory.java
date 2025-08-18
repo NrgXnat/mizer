@@ -194,12 +194,15 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(int tag) {
+            if (!dataset.contains(tag)) {
+                return null;
+            }
             int[] tagArray = new int[]{tag};
             final String value = getString(tagArray);
             if (logger.isDebugEnabled()) {
                 logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
             }
-            return value;
+            return value == null ? "null" : value;
         }
 
         /**
@@ -1398,10 +1401,12 @@ public class DicomObjectFactory {
     private static class MizerDicomElement implements DicomElementI {
         private final Attributes attrs;
         private final int tag;
+        private final VR vr;
 
         public MizerDicomElement(Attributes attrs, int tag) {
             this.attrs = attrs;
             this.tag = tag;
+            this.vr = attrs.getVR(tag);
         }
 
         @Override
@@ -1452,12 +1457,17 @@ public class DicomObjectFactory {
 
         @Override
         public boolean isUID() {
-            VR vr = ElementDictionary.getStandardElementDictionary().vrOf(tag);
-            return vr == VR.UI;
+            if (this.vr != null) {
+                return vr == VR.UI;
+            }
+            return VR.UI == ElementDictionary.getStandardElementDictionary().vrOf(tag);
         }
 
         @Override
         public String getVRAsString() {
+            if (this.vr != null) {
+                return this.vr.toString();
+            }
             VR vr = ElementDictionary.getStandardElementDictionary().vrOf(tag);
             return vr != null ? vr.toString() : "UN";
         }
