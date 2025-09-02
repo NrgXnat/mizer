@@ -40,5 +40,6 @@ public interface DicomElementI {
     boolean isUID();
 
     String getVRAsString();
+    String getValueAsString();
 
 }

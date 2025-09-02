@@ -1448,5 +1448,9 @@ public class DicomObjectFactory {
             return vr != null ? vr.toString() : "UN";
         }
 
+        @Override
+        public String getValueAsString() {
+            return attrs.getString(tag);
+        }
     }
 }
