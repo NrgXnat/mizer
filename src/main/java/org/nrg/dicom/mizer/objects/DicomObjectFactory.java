@@ -74,6 +74,10 @@ public class DicomObjectFactory {
         return new MizerDicomObject(file);
     }
 
+    public static DicomObjectI newInstance(final File file, boolean includeBulkData) throws MizerException {
+        return new MizerDicomObject(file, includeBulkData);
+    }
+
     /**
      * Create DicomObjectI representing DICOM object in {@link InputStream}.
      *
@@ -143,33 +147,45 @@ public class DicomObjectFactory {
         public MizerDicomObject(Attributes dataset) {
             this.dataset = dataset;
         }
+
+
         /**
          * Create from the DICOM object in file.
          *
          * @param file DICOM object file.
          * @throws MizerException on error.
          */
-        public MizerDicomObject(File file) throws MizerException {
+        public MizerDicomObject(File file, boolean includeBulkData) throws MizerException {
             try (final InputStream fin = getInputStream(file)) {
-                loadAttributes(fin);
+                loadAttributes(fin, includeBulkData);
             } catch (IOException e) {
                 throw new MizerException(e);
             }
         }
 
-        /**
-         * Create from DICOM object in {@link InputStream}
-         *
-         * @param inputStream to DICOM object.
-         * @throws MizerException on error.
-         */
+        public MizerDicomObject(File file) throws MizerException {
+            this(file, true);
+        }
+            /**
+             * Create from DICOM object in {@link InputStream}
+             *
+             * @param inputStream to DICOM object.
+             * @throws MizerException on error.
+             */
         public MizerDicomObject(final InputStream inputStream) throws MizerException {
-            loadAttributes(inputStream);
+            this(inputStream, true);
         }
 
-        private void loadAttributes(InputStream inputStream) throws MizerException {
+        public MizerDicomObject(final InputStream inputStream, boolean includeBulkData) throws MizerException {
+            loadAttributes(inputStream, includeBulkData);
+        }
+        private void loadAttributes(InputStream inputStream, boolean includeBulkData) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(inputStream)) {
-                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
+                if (includeBulkData) {
+                    dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES); // or NO / URI / DEFERRED
+                } else {
+                    dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.NO); // or NO / URI / DEFERRED
+                }
                 Attributes fmi = dis.readFileMetaInformation();
                 dataset = dis.readDataset();
                 if (fmi != null) {
@@ -954,7 +970,7 @@ public class DicomObjectFactory {
          * @param vr  the VR encoding to use
          * @param s   the string to be written.
          */
-        private void putString(int tag, VR vr, String s) {
+        public void putString(int tag, VR vr, String s) {
             putString(new int[]{tag}, vr, s);
         }
 
@@ -1105,7 +1121,7 @@ public class DicomObjectFactory {
          */
         @Override
         public void read(InputStream is) throws MizerException {
-            loadAttributes(is);
+            loadAttributes(is, true);
         }
 
         /**
