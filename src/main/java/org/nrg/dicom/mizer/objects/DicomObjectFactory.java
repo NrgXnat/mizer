@@ -74,10 +74,14 @@ public class DicomObjectFactory {
         return new MizerDicomObject(file);
     }
 
+
     public static DicomObjectI newInstance(final File file, boolean includeBulkData) throws MizerException {
         return new MizerDicomObject(file, includeBulkData);
     }
 
+    public static DicomObjectI newInstance(final File file, int stopTag) throws MizerException {
+        return new MizerDicomObject(file, stopTag);
+    }
     /**
      * Create DicomObjectI representing DICOM object in {@link InputStream}.
      *
@@ -89,6 +93,9 @@ public class DicomObjectFactory {
         return new MizerDicomObject(inputStream);
     }
 
+    public static DicomObjectI newInstance(final InputStream inputStream, int stopTag) throws MizerException {
+        return new MizerDicomObject(inputStream, stopTag);
+    }
     /**
      * Create DicomObjectI from the provided dcm4che2 dicom object and match file.
      * <p>
@@ -166,6 +173,14 @@ public class DicomObjectFactory {
         public MizerDicomObject(File file) throws MizerException {
             this(file, true);
         }
+
+        public MizerDicomObject(File file, int stopTag) throws MizerException {
+            try (final InputStream fin = getInputStream(file)) {
+                loadAttributes(fin, stopTag);
+            } catch (IOException e) {
+                throw new MizerException(e);
+            }
+        }
             /**
              * Create from DICOM object in {@link InputStream}
              *
@@ -179,6 +194,24 @@ public class DicomObjectFactory {
         public MizerDicomObject(final InputStream inputStream, boolean includeBulkData) throws MizerException {
             loadAttributes(inputStream, includeBulkData);
         }
+
+        public MizerDicomObject(final InputStream inputStream, int stopTag) throws MizerException {
+            loadAttributes(inputStream, stopTag);
+        }
+
+        private void loadAttributes(InputStream inputStream, int stopTag) throws MizerException {
+            try (final DicomInputStream dis = new DicomInputStream(inputStream)) {
+                dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.NO);
+                Attributes fmi = dis.readFileMetaInformation();
+                dataset = dis.readDataset(stopTag);
+                if (fmi != null) {
+                    dataset.addAll(fmi);
+                }
+            } catch (IOException e) {
+                throw new MizerException(e);
+            }
+        }
+
         private void loadAttributes(InputStream inputStream, boolean includeBulkData) throws MizerException {
             try (final DicomInputStream dis = new DicomInputStream(inputStream)) {
                 if (includeBulkData) {
