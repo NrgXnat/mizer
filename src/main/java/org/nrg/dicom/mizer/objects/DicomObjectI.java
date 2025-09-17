@@ -430,6 +430,8 @@ public interface DicomObjectI {
      */
     DicomElementI getElement(int tag);
 
+    DicomElementI getElement(int[] tagPath);
+
     /**
      * Put the string value to the specified tag.
      * The tag will be created if not present or updated. The VR will be that found in the dictionary, otherwise UN.

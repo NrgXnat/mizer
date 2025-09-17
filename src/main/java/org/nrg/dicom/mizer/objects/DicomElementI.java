@@ -9,6 +9,8 @@
 
 package org.nrg.dicom.mizer.objects;
 
+import org.dcm4che3.data.VR;
+
 /**
  * Interface representing elements within DICOM Ojbects.
  *
@@ -20,6 +22,7 @@ public interface DicomElementI {
 
     int tag();
 
+    byte[] getBytes();
     /**
      * @return  hex string representation of this element
      */
@@ -40,6 +43,7 @@ public interface DicomElementI {
     boolean isUID();
 
     String getVRAsString();
+    VR getVR();
     String getValueAsString();
-
+    String[] getStrings();
 }

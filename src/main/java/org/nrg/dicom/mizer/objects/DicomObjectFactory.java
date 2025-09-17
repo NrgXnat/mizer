@@ -899,7 +899,8 @@ public class DicomObjectFactory {
             return new MizerDicomElement(dataset, tag);
         }
 
-        private DicomElementI getElement(int[] tags) {
+        @Override
+        public DicomElementI getElement(int[] tags) {
             Attributes nested = Dcm4cheConvert.getNestedAttribute(dataset, tags);
             return new MizerDicomElement(nested, tags[tags.length-1]);
         }
@@ -1431,76 +1432,10 @@ public class DicomObjectFactory {
 
     }
 
-    private static class MizerDicomElement implements DicomElementI {
-        private final Attributes attrs;
-        private final int tag;
+    private static class MizerDicomElement extends AbstractDicomElement implements DicomElementI {
 
         public MizerDicomElement(Attributes attrs, int tag) {
-            this.attrs = attrs;
-            this.tag = tag;
-        }
-
-        @Override
-        public int tag() {
-            return tag;
-        }
-
-        public String tagString() {
-            return Integer.toHexString(tag);
-        }
-
-        @Override
-        public boolean hasItems() {
-            VR vr = attrs.getVR(tag);
-            if (vr != VR.SQ) {
-                return false;
-            }
-            Sequence seq = attrs.getSequence(tag);
-            return seq != null && !seq.isEmpty();
-        }
-
-        @Override
-        public int countItems() {
-            VR vr = attrs.getVR(tag);
-            if (vr != VR.SQ) {
-                return 0;
-            }
-            Sequence seq = attrs.getSequence(tag);
-            return seq != null ? seq.size() : 0;
-        }
-
-        @Override
-        public DicomObjectI getDicomObject(int i) {
-            List<Attributes> sequence = attrs.getSequence(tag);
-            if (sequence != null && i < sequence.size()) {
-                return new MizerDicomObject(sequence.get(i));
-            }
-            return null;
-        }
-
-        @Override
-        public void removeItem(int i) {
-            List<Attributes> sequence = attrs.getSequence(tag);
-            if (sequence != null && i < sequence.size()) {
-                sequence.remove(i);
-            }
-        }
-
-        @Override
-        public boolean isUID() {
-            VR vr = ElementDictionary.getStandardElementDictionary().vrOf(tag);
-            return vr == VR.UI;
-        }
-
-        @Override
-        public String getVRAsString() {
-            VR vr = ElementDictionary.getStandardElementDictionary().vrOf(tag);
-            return vr != null ? vr.toString() : "UN";
-        }
-
-        @Override
-        public String getValueAsString() {
-            return attrs.getString(tag);
+            super(attrs, tag);
         }
     }
 }

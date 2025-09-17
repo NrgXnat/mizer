@@ -73,7 +73,13 @@ public class Dcm4cheConvert {
 
         ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
         try (org.dcm4che3.io.DicomInputStream dis = new org.dcm4che3.io.DicomInputStream(bais)) {
-            return dis.readDataset(-1, -1);
+            dis.setIncludeBulkData(org.dcm4che3.io.DicomInputStream.IncludeBulkData.YES);
+            Attributes fmi = dis.readFileMetaInformation();
+            Attributes dataset = dis.readDataset();
+            if (fmi != null) {
+                dataset.addAll(fmi);
+            }
+            return dataset;
         }
     }
 
