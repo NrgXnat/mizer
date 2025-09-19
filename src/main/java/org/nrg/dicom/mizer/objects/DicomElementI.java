@@ -9,6 +9,7 @@
 
 package org.nrg.dicom.mizer.objects;
 
+import org.dcm4che3.data.SpecificCharacterSet;
 import org.dcm4che3.data.VR;
 
 /**
@@ -46,4 +47,5 @@ public interface DicomElementI {
     VR getVR();
     String getValueAsString();
     String[] getStrings();
+    SpecificCharacterSet getSpecificCharacterSet();
 }

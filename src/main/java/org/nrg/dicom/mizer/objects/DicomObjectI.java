@@ -11,6 +11,7 @@ package org.nrg.dicom.mizer.objects;
 
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.data.Attributes;
+import org.dcm4che3.data.SpecificCharacterSet;
 import org.dcm4che3.data.VR;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.tags.Tag;
@@ -609,4 +610,6 @@ public interface DicomObjectI {
     DicomObject getDcm4che2Object();
 
     Attributes getAttributes();
+
+    SpecificCharacterSet getSpecificCharacterSet();
 }

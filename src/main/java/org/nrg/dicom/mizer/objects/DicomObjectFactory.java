@@ -5,6 +5,7 @@ import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.ElementDictionary;
 import org.dcm4che3.data.Sequence;
+import org.dcm4che3.data.SpecificCharacterSet;
 import org.dcm4che3.data.UID;
 import org.dcm4che3.data.VR;
 import org.dcm4che3.io.DicomInputStream;
@@ -41,6 +42,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
@@ -1354,6 +1356,24 @@ public class DicomObjectFactory {
         @Override
         public Attributes getAttributes() {
             return dataset;
+        }
+
+        @Override
+        public SpecificCharacterSet getSpecificCharacterSet() {
+            return this.dataset.getSpecificCharacterSet();
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (o == null || getClass() != o.getClass()) return false;
+
+            MizerDicomObject that = (MizerDicomObject) o;
+            return Objects.equals(dataset, that.dataset);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(dataset);
         }
 
         private InputStream getInputStream(final File f) throws IOException {

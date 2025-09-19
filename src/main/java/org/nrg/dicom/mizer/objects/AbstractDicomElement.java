@@ -3,6 +3,7 @@ package org.nrg.dicom.mizer.objects;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.ElementDictionary;
 import org.dcm4che3.data.Sequence;
+import org.dcm4che3.data.SpecificCharacterSet;
 import org.dcm4che3.data.VR;
 
 import java.io.IOException;
@@ -97,5 +98,10 @@ public abstract class AbstractDicomElement implements DicomElementI {
     public String[] getStrings() {
         String[] result = attrs.getStrings(tag);
         return result == null? new String[0]: result;
+    }
+
+    @Override
+    public SpecificCharacterSet getSpecificCharacterSet() {
+        return this.attrs.getSpecificCharacterSet();
     }
 }
