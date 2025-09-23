@@ -1,6 +1,6 @@
 package org.nrg.dicom.mizer.service.impl;
 
-import org.dcm4che2.data.Tag;
+import org.dcm4che3.data.Tag;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
