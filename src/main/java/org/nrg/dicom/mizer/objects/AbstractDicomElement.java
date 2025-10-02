@@ -12,10 +12,12 @@ import java.util.List;
 public abstract class AbstractDicomElement implements DicomElementI {
     protected final Attributes attrs;
     protected final int tag;
+    protected final VR vr;
 
     public AbstractDicomElement(Attributes attrs, int tag) {
         this.attrs = attrs;
         this.tag = tag;
+        this.vr = attrs.getVR(tag);
     }
 
     @Override
@@ -75,14 +77,19 @@ public abstract class AbstractDicomElement implements DicomElementI {
 
     @Override
     public boolean isUID() {
-        VR vr = ElementDictionary.getStandardElementDictionary().vrOf(tag);
-        return vr == VR.UI;
+        if (this.vr != null) {
+            return vr == VR.UI;
+        }
+        return VR.UI == ElementDictionary.getStandardElementDictionary().vrOf(tag);
     }
 
     @Override
     public String getVRAsString() {
-        VR vr = ElementDictionary.getStandardElementDictionary().vrOf(tag);
-        return vr != null ? vr.toString() : "UN";
+        if (this.vr != null) {
+            return this.vr.toString();
+        }
+        VR vr2 = ElementDictionary.getStandardElementDictionary().vrOf(tag);
+        return vr2 != null ? vr2.toString() : "UN";
     }
 
     @Override
