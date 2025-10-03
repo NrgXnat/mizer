@@ -244,12 +244,15 @@ public class DicomObjectFactory {
          */
         @Override
         public String getString(int tag) {
+            if (!dataset.contains(tag)) {
+                return null;
+            }
             int[] tagArray = new int[]{tag};
             final String value = getString(tagArray);
             if (logger.isDebugEnabled()) {
                 logger.debug("Got: {} = {}", TagPath.toString(tagArray), value);
             }
-            return value;
+            return value == null ? "null" : value;
         }
 
         /**
@@ -451,6 +454,18 @@ public class DicomObjectFactory {
                     return VR.LT;
                 case "OB":
                     return VR.OB;
+                case "OD":
+                    return VR.OD;
+                case "OL":
+                    return VR.OL;
+                case "OV":
+                    return VR.OV;
+                case "SV":
+                    return VR.SV;
+                case "UV":
+                    return VR.UV;
+                case "UC":
+                    return VR.UC;
                 case "OF":
                     return VR.OF;
                 case "OW":

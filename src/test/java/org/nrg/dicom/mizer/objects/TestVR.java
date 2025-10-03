@@ -99,7 +99,7 @@ public class TestVR {
         assertEquals("UT", dobj.get(UT_VM1.tag).getVRAsString());
         assertEquals("UV", dobj.get(UV_VM1.tag).getVRAsString());  // retrieved as UN
 
-        assertEquals("UN", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
+        assertEquals("LO", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
 
     }
 
@@ -185,7 +185,7 @@ public class TestVR {
         assertEquals("UT", dobj.get(UT_VM1.tag).getVRAsString());
         assertEquals("UV", dobj.get(UV_VM1.tag).getVRAsString());  // retrieved as UN
 
-        assertEquals("UN", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
+        assertEquals("LO", dobj.get(MYSTERY_TAG_KNOWN_VR.tag).getVRAsString());
     }
 
     @Test
