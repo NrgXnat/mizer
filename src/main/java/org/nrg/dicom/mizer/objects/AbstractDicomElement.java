@@ -96,10 +96,21 @@ public abstract class AbstractDicomElement implements DicomElementI {
     public VR getVR() {
         return ElementDictionary.getStandardElementDictionary().vrOf(tag);
     }
+
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getValueAsString() {
-        return attrs.getString(tag);
-    }
+        if (VR.SQ.equals(vr)) {
+            return null;
+        }
+        if ("UN".equals(getVRAsString())) {
+            return attrs.getString(tag);
+        }
+        final String[] values = attrs.getStrings(tag);
+        return null == values ? null : String.join("\\", values);
+     }
 
     @Override
     public String[] getStrings() {

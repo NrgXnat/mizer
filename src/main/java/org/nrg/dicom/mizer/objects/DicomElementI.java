@@ -45,6 +45,14 @@ public interface DicomElementI {
 
     String getVRAsString();
     VR getVR();
+
+    /**
+     * Retrieve the value of this element, as a String.
+     * If the element has VR SQ, return null.
+     * If the element has VM > 1, concatenate all values, separated by \
+     *
+     * @return String representation of the value
+     */
     String getValueAsString();
     String[] getStrings();
     SpecificCharacterSet getSpecificCharacterSet();
