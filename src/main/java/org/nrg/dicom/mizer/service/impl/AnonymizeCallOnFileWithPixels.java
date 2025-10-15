@@ -59,6 +59,7 @@ public class AnonymizeCallOnFileWithPixels extends CallOnFile<AnonymizationResul
             if (!(result instanceof AnonymizationResultReject) && !(result instanceof AnonymizationResultError)) {
                 result.getDicomObject().write( output);
             }
+            result.releaseObjectFromMemory();
             return result;
         } catch (DicomStreamException e) {
             throw new IOException(e);

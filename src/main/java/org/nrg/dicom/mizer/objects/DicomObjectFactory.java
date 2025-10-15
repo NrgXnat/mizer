@@ -730,7 +730,6 @@ public class DicomObjectFactory {
                         } else {
                             resolvedTag = innerTag.asInt();
                         }
-//                        resolvePrivateTag()
                         Sequence seq = current.getSequence(resolvedTag);
                         if (seq == null || seq.size() <= itemNumber) {
                             return Optional.empty();
@@ -766,11 +765,6 @@ public class DicomObjectFactory {
 
                 return Optional.of(tagList.stream().mapToInt(Integer::intValue).toArray());
             }
-
-
-//        private boolean hasItem(DicomElement de, int itemNumber) {
-//            return itemNumber < de.countItems();
-//        }
 
         private int[] resolve(TagPath tagPath, boolean create) {
             List<Integer> tagArray = new ArrayList<>();
