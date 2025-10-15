@@ -40,7 +40,6 @@ public class AlterPixelsTest {
             final File testFile = File.createTempFile("mizer.", ".dcm");
             Files.copy(DICOM_TEST.toPath(), testFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             final DicomObjectI dcm4che2Object = DicomObjectFactory.newInstance(testFile);
-//            final DicomObject dcm4che2Object = dicom.getDcm4che2Object();
 
             assertEquals("head^DHead", dcm4che2Object.getString(Tag.StudyDescription));
             assertEquals("Sample Patient", dcm4che2Object.getString(Tag.PatientName));
@@ -59,8 +58,6 @@ public class AlterPixelsTest {
             assertEquals(4, variables.size());
 
             _service.anonymize(testFile, contexts);
-
-//            assertNotNull(dicom);
 
             System.out.println("Currently have to open file in image viewer to confirm pixel edits. " + testFile.getAbsolutePath());
             // TODO: currently have to open the tempFile in an image viewer and confirm the pixel edits.

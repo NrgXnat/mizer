@@ -84,9 +84,6 @@ public class BaseMizerServiceTest {
         assertEquals(TestMizer.RESULT_MESSAGE, service.anonymize(dobj, scriptContext).getMessage());
         assertEquals(TestMizer.RESULT_MESSAGE, service.anonymize(dobj, Arrays.asList(scriptContext)).getMessage());
 
-//        DicomObject dobj2 = new BasicDicomObject();
-//        assertEquals(TestMizer.RESULT_MESSAGE, service.anonymize(dobj2, "project", "subject", "session", SCRIPT_STRING, ignoreRejection).getMessage());
-
         Properties properties = new Properties();
         // Attempt at adding script via properties doesn't work.
         properties.setProperty("statements", SCRIPT_STRING);

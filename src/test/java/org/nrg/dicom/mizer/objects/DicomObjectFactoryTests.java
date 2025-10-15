@@ -160,22 +160,6 @@ public class DicomObjectFactoryTests {
         assertFalse(dobj.isEmpty());
     }
 
-//    @Test
-//    public void createFromDcm4ch2Object() {
-//        DicomObject dicomObject = new BasicDicomObject();
-//        dicomObject.putString(AE_VM1.tag, VR.AE, "ae1");
-//        DicomObjectI dobj = DicomObjectFactory.newInstance(dicomObject);
-//        assertFalse(dobj.isEmpty());
-//    }
-//
-//    @Test
-//    public void createFromDcm4ch2Object2() {
-//        DicomObject dicomObject = new BasicDicomObject();
-//        dicomObject.putString(AE_VM1.tag, VR.AE, "ae1");
-//        DicomObjectI dobj = DicomObjectFactory.newInstance(new File("ignored"), dicomObject);
-//        assertFalse(dobj.isEmpty());
-//    }
-
     @Test
     public void getStringWithTag_All_VR() {
         DicomObjectI dobj = createDicomObject_All_VRs();
@@ -1114,13 +1098,6 @@ public class DicomObjectFactoryTests {
             assertEquals(22, file.length());
         }
     }
-
-//    @Test
-//    public void getDcm4che2Object() {
-//        DicomObjectI dobj = DicomObjectFactory.newInstance();
-//        put(dobj, AS_VM1);
-//        assertTrue(dobj.getDcm4che2Object() instanceof DicomObject);
-//    }
 
     // DicomElementI methods
     @Test
