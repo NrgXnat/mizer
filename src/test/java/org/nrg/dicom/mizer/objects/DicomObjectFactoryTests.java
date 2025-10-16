@@ -1,5 +1,6 @@
 package org.nrg.dicom.mizer.objects;
 
+import org.dcm4che2.data.Tag;
 import org.junit.Assert;
 import org.junit.Test;
 import org.nrg.dicom.mizer.exceptions.MizerException;
@@ -20,6 +21,7 @@ import java.nio.file.Files;
 import java.time.Period;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -1175,4 +1177,130 @@ public class DicomObjectFactoryTests {
         assertEquals("UI", dobj.getElement(UI_VM1.tag).getVRAsString());
     }
 
+    private final static double epsilon = 0.001;
+
+    @Test
+    public void putAndGetStringFLMultiple() {
+        final float[] vals = new float[]{1.1f, 2.2f};
+        final String[] strvals = new String[vals.length];
+        for (int i = 0; i < vals.length; i++) {
+            strvals[i] = Float.toString(vals[i]);
+        }
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{Tag.ObjectPixelSpacingInCenterOfBeam};
+        assertEquals("FL", o.getVR(tp[tp.length-1]));
+        o.putString(tp, String.join("\\", strvals));
+        final String[] out = o.getString(tp).split("\\\\");
+        IntStream.range(0, vals.length).forEach(i -> assertEquals(vals[i], Float.parseFloat(out[i]), epsilon));
+    }
+
+    @Test
+    public void putAndGetStringFLSingle() {
+        final float val = 10.0f;
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{Tag.ExaminedBodyThickness};
+        assertEquals("FL", o.getVR(tp[tp.length-1]));
+        o.putString(tp, Float.toString(val));
+        assertEquals(val, Float.parseFloat(o.getString(tp)), epsilon);
+    }
+
+    @Test
+    public void putAndGetStringFDMultiple() {
+        final double[] vals = new double[]{0.0, 1.1, 2.2, 3.3, 4.4, 5.5, 6.6};
+        final String[] strvals = new String[vals.length];
+        for (int i = 0; i < vals.length; i++) {
+            strvals[i] = Double.toString(vals[i]);
+        }
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{Tag.ImageOrientationVolume};
+        assertEquals("FD", o.getVR(tp[tp.length-1]));
+        o.putString(tp, String.join("\\", strvals));
+        final String[] out = o.getString(tp).split("\\\\");
+        IntStream.range(0, vals.length).forEach(i -> assertEquals(vals[i], Double.parseDouble(out[i]), epsilon));
+    }
+
+    @Test
+    public void putAndGetStringFDSingle() {
+        final double val = 1.2;
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{Tag.EventTimeOffset};
+        assertEquals("FD", o.getVR(tp[tp.length-1]));
+        o.putString(tp, Double.toString(val));
+        assertEquals(val, Double.parseDouble(o.getString(tp)), epsilon);
+    }
+
+    @Test
+    public void putAndGetStringSLMultiple() {
+        final int[] vals = new int[]{1, 2, 3, 4, 5, 6};
+        final String[] strvals = new String[vals.length];
+        for (int i = 0; i < vals.length; i++) {
+            strvals[i] = Integer.toString(vals[i]);
+        }
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{Tag.PixelCoordinatesSetTrial};
+        assertEquals("SL", o.getVR(tp[tp.length-1]));
+        o.putString(tp, String.join("\\", strvals));
+        final String[] out = o.getString(tp).split("\\\\");
+        IntStream.range(0, vals.length).forEach(i -> assertEquals(vals[i], Double.parseDouble(out[i]), epsilon));
+    }
+
+    @Test
+    public void putAndGetStringSLSingle() {
+        final int val = 42;
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{Tag.SelectorSLValue};
+        assertEquals("SL", o.getVR(tp[tp.length-1]));
+        o.putString(tp, Integer.toString(val));
+        assertEquals(val, Integer.parseInt(o.getString(tp)));
+    }
+
+    @Test
+    public void putAndGetStringSSMultiple() {
+        final short[] vals = new short[]{9,10};
+        final String[] strvals = new String[vals.length];
+        for (int i = 0; i < vals.length; i++) {
+            strvals[i] = Short.toString(vals[i]);
+        }
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{Tag.CenterOfCircularExposureControlSensingRegion};
+        assertEquals("SS", o.getVR(tp[tp.length-1]));
+        o.putString(tp, String.join("\\", strvals));
+        final String[] out = o.getString(tp).split("\\\\");
+        IntStream.range(0, vals.length).forEach(i -> assertEquals(vals[i], Short.parseShort(out[i]), epsilon));
+    }
+
+    @Test
+    public void putAndGetStringSSSingle() {
+        final short val = 19;
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{Tag.TagAngleSecondAxis};
+        assertEquals("SS", o.getVR(tp[tp.length-1]));
+        o.putString(tp, Short.toString(val));
+        assertEquals(val, Short.parseShort(o.getString(tp)));
+    }
+
+    @Test
+    public void putAndGetStringSVMultiple() {
+        final long[] vals = new long[]{10,12};
+        final String[] strvals = new String[vals.length];
+        for (int i = 0; i < vals.length; i++) {
+            strvals[i] = Long.toString(vals[i]);
+        }
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{0x00720082}; // Selector SV Value
+        assertEquals("SV", o.getVR(tp[tp.length-1]));
+        o.putString(tp, String.join("\\", strvals));
+        final String[] out = o.getString(tp).split("\\\\");
+        IntStream.range(0, vals.length).forEach(i -> assertEquals(vals[i], Long.parseLong(out[i]), epsilon));
+    }
+
+    @Test
+    public void putAndGetStringSVSingle() {
+        final long val = 23;
+        final DicomObjectI o = DicomObjectFactory.newInstance();
+        final int[] tp = new int[]{0x00720082}; // Selector SV Value
+        assertEquals("SV", o.getVR(tp[tp.length-1]));
+        o.putString(tp, Long.toString(val));
+        assertEquals(val, Long.parseLong(o.getString(tp)));
+    }
 }

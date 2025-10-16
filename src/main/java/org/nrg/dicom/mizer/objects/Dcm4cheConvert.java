@@ -110,31 +110,13 @@ public class Dcm4cheConvert {
         return tag < 0x00080000;
     }
 
-    public static void setNestedString(Attributes root, int[] tagPath, VR vr, String value) {
+    public static void setNestedString(Attributes root, int[] tagPath, VR vr, String...values) {
         if (tagPath.length < 1) return;
 
         Attributes current = getOrCreateAttributes(root, tagPath);
 
         int finalTag = tagPath[tagPath.length - 1];
-        current.setString(finalTag, vr, value);
-    }
-
-    public static void setNestedFloat(Attributes attrs, int[] tagPath, VR vr, float value) {
-        Attributes current = attrs;
-
-        for (int i = 0; i < tagPath.length - 1; i++) {
-            int tag = tagPath[i];
-            Sequence seq = current.getSequence(tag);
-            if (seq == null) {
-                seq = current.newSequence(tag, 1);
-                seq.add(new Attributes());
-            } else if (seq.isEmpty()) {
-                seq.add(new Attributes());
-            }
-            current = seq.get(0);
-        }
-
-        current.setFloat(tagPath[tagPath.length - 1], vr, value);
+        current.setString(finalTag, vr, values);
     }
 
     public static void setNestedBytes(Attributes attrs, int[] tagPath, VR vr, byte[] value) {

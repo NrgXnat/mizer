@@ -288,7 +288,7 @@ public class DicomObjectFactory {
          * {@inheritDoc}
          * All implementations of getString and getStrings ultimately rely on this method.
          */
-        private static final Set<VR> BYTES_VRS = new HashSet<>(Arrays.asList(VR.OB, VR.OD, VR.UN, VR.OW, VR.OL,VR.OV, VR.SV, VR.UV, VR.UC));
+        private static final Set<VR> BYTES_VRS = new HashSet<>(Arrays.asList(VR.OB, VR.UN, VR.OW, VR.UC));
         @Override
         public String[] getStrings(final int... tagArray) {
             // tags with VR == UN do not have an implementation of getStrings(). Are there other VRs that do this?
@@ -311,12 +311,6 @@ public class DicomObjectFactory {
                         byteResult = Arrays.copyOf(byteResult, byteResult.length-1);
                     }
                     return  new String[]{new String(byteResult,StandardCharsets.UTF_8)};
-                }
-                if (vr == VR.FD) {
-                    return new String[]{String.valueOf(dataset.getDouble(tag, 0.0f))};
-                }
-                if (vr == VR.FL) {
-                    return new String[]{String.valueOf(dataset.getFloat(tag, 0.0f))};
                 }
                 return dataset.getStrings(tagArray[0]);
             }
@@ -1037,37 +1031,39 @@ public class DicomObjectFactory {
                 case "DA":
                 case "DS":
                 case "DT":
-                case "FD":
-                case "FL":
+
                 case "IS":
                 case "LO":
                 case "LT":
                 case "PN":
                 case "SH":
-                case "SL":
-                case "SS":
                 case "ST":
                 case "TM":
-                case "UL":
-                case "US":
                 case "UT":
                 case "UI":
                 case "UR":
                     setStrings(tags, vr, s);
                     break;
+
                 case "OF":
-                    // OF can be a stream of floats. There is not an established way to encode multiple floats in
-                    // a string, so we assume the string contains a single float. Throws NumberFormatException if
-                    // string is not a valid float.
-                    putFloat(tags, vr, Float.parseFloat(s));
-                    break;
-                case "OB":
-                case "OW":
+                case "FL":
                 case "OD":
+                case "FD":
                 case "OL":
+                case "SL":
+                case "UL":
+                case "OS":
+                case "SS":
+                case "US":
                 case "OV":
                 case "SV":
                 case "UV":
+                    // Numeric VRs can have VM>1, but dcm4che doesn't handle setting \-separated
+                    Dcm4cheConvert.setNestedString(dataset, tags, vr, s.split("\\\\"));
+                    break;
+
+                case "OB":
+                case "OW":
                 case "UC":
                 case "UN":
                     // These VRs do not have a dcmche putString implementation since encoding their values in a string is
@@ -1086,15 +1082,6 @@ public class DicomObjectFactory {
                     logger.error(msg);
                     throw new RuntimeException(msg);
             }
-        }
-
-        public void putFloat(int[] tags, VR vr, float value) {
-            if (tags == null || tags.length == 0) return;
-            if (tags.length == 1) {
-                dataset.setFloat(tags[0], vr, value);
-                return;
-            }
-            Dcm4cheConvert.setNestedFloat(dataset, tags, vr, value);
         }
 
         public void putBytes(int[] tags, VR vr, byte[] value) {
