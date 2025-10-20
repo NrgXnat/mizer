@@ -186,10 +186,10 @@ public abstract class AbstractMizer implements Mizer {
         }
 
         Attributes item = new Attributes();
-        item.setString(org.dcm4che3.data.Tag.CodeValue, VR.SH, sUniqueId);
-        item.setString(org.dcm4che3.data.Tag.CodeMeaning, VR.LO, meaning);
-        item.setString(org.dcm4che3.data.Tag.CodingSchemeDesignator, VR.SH, schemeDesignator);
-        item.setString(org.dcm4che3.data.Tag.CodingSchemeVersion, VR.SH, schemeVersion);
+        item.setString(Tag.CodeValue, VR.SH, sUniqueId);
+        item.setString(Tag.CodeMeaning, VR.LO, meaning);
+        item.setString(Tag.CodingSchemeDesignator, VR.SH, schemeDesignator);
+        item.setString(Tag.CodingSchemeVersion, VR.SH, schemeVersion);
 
         sequence.add(item);
 

@@ -1227,7 +1227,7 @@ public class DicomObjectFactory {
                 return dataset.contains(tagInt);
             } else if (tag instanceof TagSequence) {
                 TagSequence tagSequence = (TagSequence) tag;
-                java.util.List<Attributes> seq = dataset.getSequence(tagSequence.getTag().asInt());
+                List<Attributes> seq = dataset.getSequence(tagSequence.getTag().asInt());
                 if (seq != null) {
                     int index = tagSequence.getItemNumberAsInt();
                     if (index >= 0 && index < seq.size()) {
@@ -1267,7 +1267,7 @@ public class DicomObjectFactory {
             if (!VR.SQ.equals(vr)) {
                 return false;
             }
-            java.util.List<Attributes> seq = dataset.getSequence(tag);
+            List<Attributes> seq = dataset.getSequence(tag);
             return seq != null;
         }
 

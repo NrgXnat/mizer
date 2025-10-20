@@ -1,8 +1,8 @@
 package org.nrg.dicom.mizer.objects;
 
 import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.StopTagInputHandler;
+import org.dcm4che3.io.DicomInputStream;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Sequence;
 import org.dcm4che3.data.Tag;
@@ -33,8 +33,8 @@ public class Dcm4cheConvert {
         }
 
         // Step 1: Serialize dcm4che3 Attributes into byte[]
-        if (attrs.getString(org.dcm4che3.data.Tag.TransferSyntaxUID) == null) {
-            attrs.setString(org.dcm4che3.data.Tag.TransferSyntaxUID, VR.UI, UID.ExplicitVRLittleEndian);
+        if (attrs.getString(Tag.TransferSyntaxUID) == null) {
+            attrs.setString(Tag.TransferSyntaxUID, VR.UI, UID.ExplicitVRLittleEndian);
         }
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -46,7 +46,7 @@ public class Dcm4cheConvert {
 
         // Step 2: Read back as dcm4che2 DicomObject, Not include pixelData
         ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
-        try (DicomInputStream dis = new DicomInputStream(bais)) {
+        try (org.dcm4che2.io.DicomInputStream dis = new org.dcm4che2.io.DicomInputStream(bais)) {
             dis.setHandler(new StopTagInputHandler(Tag.PixelData));
             return dis.readDicomObject();
         }
@@ -72,8 +72,8 @@ public class Dcm4cheConvert {
         }
 
         ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
-        try (org.dcm4che3.io.DicomInputStream dis = new org.dcm4che3.io.DicomInputStream(bais)) {
-            dis.setIncludeBulkData(org.dcm4che3.io.DicomInputStream.IncludeBulkData.YES);
+        try (DicomInputStream dis = new DicomInputStream(bais)) {
+            dis.setIncludeBulkData(DicomInputStream.IncludeBulkData.YES);
             Attributes fmi = dis.readFileMetaInformation();
             Attributes dataset = dis.readDataset();
             if (fmi != null) {
