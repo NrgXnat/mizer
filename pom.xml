@@ -49,17 +49,6 @@
   </properties>
 
     <dependencies>
-        <!--BEGIN  NRG dependencies -->
-        <dependency>
-            <groupId>org.nrg</groupId>
-            <artifactId>dicomtools</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>framework</artifactId>
@@ -68,8 +57,6 @@
             <groupId>org.nrg</groupId>
             <artifactId>transaction</artifactId>
         </dependency>
-        <!--END  NRG dependencies -->
-
         <dependency>
             <groupId>dcm4che</groupId>
             <artifactId>dcm4che-core</artifactId>
@@ -116,6 +103,14 @@
             <groupId>com.google.code.findbugs</groupId>
             <artifactId>jsr305</artifactId>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.dcm4che</groupId>
+            <artifactId>dcm4che-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.dcm4che</groupId>
+            <artifactId>dcm4che-imageio</artifactId>
         </dependency>
 
         <!-- BEGIN Test dependencies -->
