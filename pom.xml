@@ -13,12 +13,11 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.9.4-SNAPSHOT</version>
+        <version>1.10.0-RC-SNAPSHOT</version>
     </parent>
 
     <groupId>org.nrg.dicom</groupId>
     <artifactId>mizer</artifactId>
-    <version>1.9.4-SNAPSHOT</version>
 
     <name>NRG Mizer Framework</name>
     <description>Common Service API For anonymizing DICOM images</description>
@@ -45,19 +44,11 @@
         <name>Neuroinformatics Research Group</name>
         <url>https://nrg.wustl.edu</url>
     </organization>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+  </properties>
 
     <dependencies>
-        <!--BEGIN  NRG dependencies -->
-        <dependency>
-            <groupId>org.nrg</groupId>
-            <artifactId>dicomtools</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>framework</artifactId>
@@ -66,8 +57,6 @@
             <groupId>org.nrg</groupId>
             <artifactId>transaction</artifactId>
         </dependency>
-        <!--END  NRG dependencies -->
-
         <dependency>
             <groupId>dcm4che</groupId>
             <artifactId>dcm4che-core</artifactId>
@@ -115,6 +104,14 @@
             <artifactId>jsr305</artifactId>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>org.dcm4che</groupId>
+            <artifactId>dcm4che-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.dcm4che</groupId>
+            <artifactId>dcm4che-imageio</artifactId>
+        </dependency>
 
         <!-- BEGIN Test dependencies -->
         <dependency>
@@ -137,11 +134,6 @@
             <artifactId>spring-test</artifactId>
             <scope>test</scope>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>org.nrg.dicom</groupId>-->
-<!--            <artifactId>dicom-edit6</artifactId>-->
-<!--            <scope>test</scope>-->
-<!--        </dependency>-->
         <!-- END Test dependencies -->
     </dependencies>
 
